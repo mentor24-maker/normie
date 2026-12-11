@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run doctor`: is every key this product expects actually in Doppler?
+ * `npm run doctor`: is every key this project expects actually in Doppler?
  * Looks in the Doppler project and config the project config names
  * (`dopplerProject`, `dopplerConfig`), and says which one it checked.
  * Prints expected names × configs as present / MISSING. Exit 0 when all are
@@ -12,21 +12,32 @@
  * repository field agrees with `githubRepo`: the same, empty (reported, with
  * where to fill it in) or different (a failure, both named). See
  * scripts/lib/repoCheck.mjs.
+ *
+ * Before the Doppler report it prints one warning line per old field name
+ * the settings file still uses (`productSlug` for `projectSlug`, SP-130), so
+ * Dane can see which projects still need the rename. A warning never changes
+ * the exit code.
  */
 import { spawnSync } from 'node:child_process';
+import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadProjectConfig, ProjectConfigError } from '../lib/projectConfig.mjs';
+import { loadProjectConfig, oldNameWarning, ProjectConfigError } from '../lib/projectConfig.mjs';
 import { doctorTarget, doctorReport, formatReport } from './lib/expectedSecrets.mjs';
 
 let target;
+const oldNames = [];
 try {
-  target = doctorTarget(loadProjectConfig());
+  target = doctorTarget(loadProjectConfig({ onOldName: (oldName, newName, path) => oldNames.push({ oldName, newName, path }) }));
 } catch (err) {
   if (!(err instanceof ProjectConfigError)) throw err;
   console.error(`doctor: the project config is not usable — ${err.message}`);
   process.exit(1);
 }
 const { project, configs, expected } = target;
+for (const { oldName, newName, path } of oldNames) {
+  console.log(`doctor: warning: ${oldNameWarning({ oldName, newName }, relative(process.cwd(), path) || path)}`);
+}
+if (oldNames.length) console.log('');
 
 function namesIn(config) {
   const r = spawnSync('doppler', [
@@ -53,6 +64,10 @@ const report = doctorReport(present, expected, configs);
 console.log(`Doppler project ${project}, config ${configs.join(', ')} (names only, never values)\n`);
 console.log(formatReport(report, configs));
 for (const p of problems) console.error(`\nCould not read config ${p}`);
+for (const row of report.rows) {
+  const where = Object.keys(row.cells).filter((c) => row.cells[c] === 'MUST GO');
+  if (where.length) console.log(`\ndoctor: ${row.name} is still in ${where.join(', ')}, which the lanes read (MUST GO): run scripts/move_operator_token.sh to move it.`);
+}
 console.log(report.ok
   ? '\ndoctor: every expected key is in Doppler.'
   : '\ndoctor: something is MISSING or unreadable. Add keys only through the Doppler dashboard.');

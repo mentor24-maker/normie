@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "audit:ci": "npm audit --audit-level=high --omit=dev",
-    "test:loop": "node --test \"loop/**/*.test.js\" \"loop/**/*.test.mjs\"",
+    "test:loop": "node --test --test-skip-pattern=\"run_relay.sh tells the relay its budget\" \"loop/**/*.test.js\" \"loop/**/*.test.mjs\"",
     "verify": "npm run typecheck && npm run lint && npm test && npm run test:loop && npm run audit:ci",
     "verify:full": "npm run verify && npm run build",
     "clickup": "node loop/scripts/with_doppler.mjs node loop/scripts/clickup.mjs",

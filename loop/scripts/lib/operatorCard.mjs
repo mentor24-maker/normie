@@ -33,6 +33,11 @@ import sharedCard from '../../lib/operatorCard.js';
 // The one-line move ("Your move: Close — …") is the shared module's rule, read
 // from there so the card `ask` posts and the card the page reads agree (SP-68).
 export const { YOUR_MOVES, readYourMove, yourMoveProblems } = sharedCard;
+// No Doppler write command on a card (DOCTRINE 4.1): the shared module's rule,
+// read from there so `ask` refuses what the shared validateCard refuses.
+export const { dopplerWriteProblems } = sharedCard;
+// A card offering a merge as a lettered choice names the letter (SP-506).
+export const { mergeChoiceProblems, readMergeChoice, mergeChoiceOutsideNeededProblems } = sharedCard;
 
 export const MARKERS = ['ASKED', 'WHEN', 'CONTEXT', 'NEEDED', 'EVIDENCE'];
 export const CONTEXT_MIN_WORDS = 50;
@@ -84,6 +89,178 @@ export function findBlockquoteLines(text) {
     if (role === 'prose' && /^\s*>/.test(line)) found.push(i + 1);
   });
   return found;
+}
+
+const GITHUB_FILE_LINK = /https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/(?:blob|tree)\/([^\s/)\]>"'`<]+)[^\s)\]>"'`<]*/g;
+
+/**
+ * GitHub file links, outside fences, that name a branch: every
+ * `https://github.com/<owner>/<repo>/(blob|tree)/<ref>/...` whose `<ref>` is
+ * neither a commit id (7 to 40 hex characters) nor `main`. The relay merges
+ * with --delete-branch, so a branch link 404s the moment Dane merges (SP-178).
+ */
+export function findBranchLinks(text) {
+  const found = [];
+  for (const { line, role } of fenceLines(text)) {
+    if (role !== 'prose') continue;
+    for (const m of line.matchAll(GITHUB_FILE_LINK)) {
+      const ref = m[1];
+      if (ref === 'main' || /^[0-9a-f]{7,40}$/i.test(ref)) continue;
+      found.push(m[0]);
+    }
+  }
+  return found;
+}
+
+/** The refusal for a body holding branch links: each link, and what to use instead. */
+export function branchLinkRefusal(links, nothing) {
+  return [
+    `The body links GitHub files by branch, and the branch is deleted when Dane merges, so these go dead (a 404). ${nothing}`,
+    ...links.map((l) => `  ${l}`),
+    'Link by commit instead: https://github.com/<owner>/<repo>/blob/<commit>/<path>, where <commit> is `git rev-parse HEAD` on the pushed branch;',
+    'or `main` for a file already on main; or the pull request\'s files tab, https://github.com/<owner>/<repo>/pull/<n>/files.',
+  ].join('\n');
+}
+
+/** The run block's first line, exactly as DOCTRINE 6.5 gives it. */
+export const SQL_BLOCK_HEAD = '#################### RUN SQL IN SUPABASE ####################';
+const SQL_BLOCK_FOOT = '#'.repeat(58);
+// More than six #, so the page cannot read the row as a heading (DOCTRINE 6.5).
+const SQL_BLOCK_ROW = /^#{7,}$/;
+const GITHUB_SQL_LINK = /https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/(?:blob|tree|raw)\/([^\s/)\]>"'`<*]+)\/([^\s)\]>"'`<*]+\.sql)\b/gi;
+const SQL_PATH = /(?:[\w.-]+\/)*[\w.-]+\.sql\b/gi;
+const isCommitOrMain = (ref) => ref === 'main' || /^[0-9a-f]{7,40}$/i.test(ref);
+
+/**
+ * Every `.sql` file `text` names outside a fence, as the repository path it
+ * names (a GitHub file link counts by the path after its ref), in the order
+ * first named. A fenced mention is quoting, not a handoff, so it is left out.
+ */
+export function findSqlFiles(text) {
+  const found = [];
+  const add = (p) => { if (!found.includes(p)) found.push(p); };
+  for (const { line, role } of fenceLines(text)) {
+    if (role !== 'prose') continue;
+    for (const m of line.matchAll(GITHUB_SQL_LINK)) add(m[2]);
+    for (const m of line.replace(GITHUB_SQL_LINK, ' ').replace(/https?:\/\/\S+/g, ' ').matchAll(SQL_PATH)) add(m[0]);
+  }
+  return found;
+}
+
+/**
+ * The repository paths that carry a correct run block in `text` (DOCTRINE
+ * 6.5): the head line, a blank line, a GitHub link to the file by commit or
+ * by `main` and nothing else, a blank line, a row of `#`, all outside a fence.
+ */
+export function sqlBlockFiles(text) {
+  const lines = fenceLines(text);
+  const covered = [];
+  const prose = (i) => (lines[i] && lines[i].role === 'prose' ? lines[i].line.trim() : null);
+  for (let i = 0; i < lines.length; i += 1) {
+    if (prose(i) !== SQL_BLOCK_HEAD) continue;
+    if (prose(i + 1) !== '' || prose(i + 3) !== '' || !SQL_BLOCK_ROW.test(prose(i + 4) ?? '')) continue;
+    const link = prose(i + 2) ?? '';
+    const m = new RegExp(`^${GITHUB_SQL_LINK.source}$`, 'i').exec(link);
+    if (m && isCommitOrMain(m[1])) covered.push(m[2]);
+  }
+  return covered;
+}
+
+/**
+ * The `.sql` files `text` names that have no run block of their own: a bare
+ * path, a bold numbered list, a fenced block, a branch link or one block for
+ * two files all leave a file here. A bare file name counts as covered by a
+ * block for a path ending in it.
+ */
+export function sqlFilesWithoutBlock(text) {
+  const covered = sqlBlockFiles(text);
+  return findSqlFiles(text).filter((file) => !covered.some((c) => c === file || c.endsWith(`/${file}`)));
+}
+
+/** A repository path as it goes in an address: a space or bracket would end the link. */
+export function urlPath(file) {
+  return String(file).split('/')
+    .map((part) => encodeURIComponent(part).replace(/[()'*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`))
+    .join('/');
+}
+
+/** The run block for one file, ready to paste, with `<commit>` for what cannot be known. */
+export function sqlBlockFor(file, repo, commit = '<commit>') {
+  const slug = repo && /^[^\s/]+\/[^\s/]+$/.test(repo) ? repo : '<owner>/<repo>';
+  return [SQL_BLOCK_HEAD, '', `https://github.com/${slug}/blob/${commit}/${urlPath(file)}`, '', SQL_BLOCK_FOOT].join('\n');
+}
+
+/**
+ * The database files among a pull request's files, as GitHub lists them
+ * (`{ filename, status, changes }`): every `.sql` file added or changed. With
+ * `sqlPaths` (the project's folders for SQL run by hand) only those inside one
+ * count. A removed file, or one only renamed, has nothing new to run.
+ */
+export function databaseFiles(files, sqlPaths = []) {
+  const folders = (sqlPaths || []).map((p) => `${p.replace(/^(\.?\/)+/, '').replace(/\/+$/, '')}/`);
+  return (files || []).filter((f) => /\.sql$/i.test(f?.filename || '')
+    && f.status !== 'removed' && !(f.status === 'renamed' && !f.changes)
+    && (!folders.length || folders.some((dir) => f.filename.startsWith(dir))));
+}
+
+export const NO_SQL_DESCRIPTION = 'No description in the file';
+
+/**
+ * A database file's `-- FEATURE:` and `-- RUN AFTER` header lines as one plain
+ * sentence. Another file is named without its folder or `.sql`, so the
+ * sentence is never read as a second file handed over to run.
+ */
+export function sqlHeaderSentence(text) {
+  const lines = String(text || '').split(/\r?\n/);
+  const plain = (s) => s.replace(/(?:[\w.-]+\/)*([\w.-]+)\.sql\b/gi, '$1').trim().replace(/[\s.;,]+$/, '');
+  const header = (re) => lines.map((l) => re.exec(l)?.[1]).filter(Boolean);
+  const feature = plain(header(/^\s*--\s*FEATURE\s*:\s*(.+)$/i)[0] || '');
+  const after = header(/^\s*--\s*RUN AFTER\b\s*:?\s*(.+)$/i)
+    .map((l) => plain(l.split(/\s+(?:—|–|--)\s+|\s+\(/)[0])).filter(Boolean);
+  const what = feature ? feature[0].toUpperCase() + feature.slice(1) : NO_SQL_DESCRIPTION;
+  return `${what}${after.length ? `; run after ${after.join(' and ')}` : ''}.`;
+}
+
+/**
+ * Which of `paths` have no run block in a card's `@@NEEDED`. Read as the card
+ * will show it: the banner's label joins the first line, so a block that opens
+ * `@@NEEDED` is broken on the page and does not count.
+ */
+export function sqlFilesMissingFromNeeded(paths, needed) {
+  const covered = sqlBlockFiles(`${BANNER_LABEL}${needed || ''}`).map((p) => {
+    try { return decodeURIComponent(p); } catch { return p; }
+  });
+  return paths.filter((p) => !covered.includes(p));
+}
+
+/**
+ * The refusal for a Ready to launch card whose pull request has database files
+ * and no run block for them. `missing` is `[{ path, commit, sentence }]`.
+ */
+export function launchSqlRefusal(missing, nothing, repo) {
+  const blocks = missing.map((m) => `${m.path.split('/').pop().replace(/\.sql$/i, '')}: ${m.sentence}\n\n\n${sqlBlockFor(m.path, repo, m.commit)}\n\n`).join('\n');
+  return [
+    `This pull request adds or changes a database file, and the card does not hand it to Dane to run (DOCTRINE 6.5). ${nothing}`,
+    ...missing.map((m) => `  no block for: ${m.path}`),
+    'Put this at the TOP of @@NEEDED, above the merge instructions, one block per file in the order they run:',
+    '',
+    'Run this before you test.',
+    '',
+    blocks,
+  ].join('\n');
+}
+
+/** The refusal for a body handing over SQL files without their run blocks. */
+export function sqlHandoffRefusal(files, nothing, repo) {
+  const blocks = files.map((f) => `\n\n${sqlBlockFor(f, repo)}\n\n`).join('');
+  return [
+    `The body hands over SQL to run without the run block DOCTRINE 6.5 asks for, so there is no link to click. ${nothing}`,
+    ...files.map((f) => `  no block for: ${f}`),
+    'Put one block per file in the body, in the order they run, outside any fence, with two blank lines above and below each.',
+    'Replace <commit> with `git rev-parse HEAD` on the pushed branch, or with `main` for a file already on main:',
+    blocks,
+    'Add one line outside each block saying what the file changes and whether it touches anything that exists.',
+  ].join('\n');
 }
 
 /**
@@ -194,6 +371,9 @@ export function validateCard(card) {
   else if (words > CONTEXT_MAX_WORDS) problems.push(`@@CONTEXT is ${words} words; the ceiling is ${CONTEXT_MAX_WORDS}. The long version belongs in the description (use describe).`);
   if (!card.needed) problems.push('@@NEEDED is empty. State the specific ask. "Nothing right now" is a fine answer, but write it down.');
   problems.push(...yourMoveProblems(card.needed));
+  problems.push(...mergeChoiceProblems(card.needed));
+  problems.push(...mergeChoiceOutsideNeededProblems(card));
+  problems.push(...dopplerWriteProblems(card));
   problems.push(...evidenceProblems(card));
   // @@ASKED is exempt: the card puts his words in a fence of its own, where a
   // "> " line of his is literal text and survives.

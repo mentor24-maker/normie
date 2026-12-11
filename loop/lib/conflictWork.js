@@ -2,6 +2,8 @@
 
 const { CODES: CATCH_UP_CODES } = require('./branchCatchUp.js');
 const { operatorName } = require('./substrateConfig.js');
+const { REWORK, QUEUED, BUILDING, IN_REVIEW, LIVE, statusOf, DISPLAY, PRIORITY_RANK } = require('./loopStatuses.js');
+const { LOOP_FILING_CLASS } = require('./ticketClass.js');
 
 /**
  * conflictWork — turning a merge conflict into work somebody actually picks up.
@@ -412,13 +414,19 @@ function conflictTicketName({ pr, branch, localVerdict }) {
  * never carried — that Dane's merge word is already given and must not be
  * asked for again.
  */
-function conflictTicketBody({ task, pr, branch, localVerdict, commentId }) {
+function conflictTicketBody({ task, pr, branch, localVerdict, commentId, ahead = null }) {
   // Three answers, three sentences. The middle one used to swallow the third:
   // a ticket filed off a `PUSH_FAILED` said the machine "could not check" when
   // it had checked and found nothing, and a ticket filed off `WRONG_REPO` says
   // it could not check, which is the truth. Only a real overlap gets to claim
   // the branches changed the same lines.
-  const what = isRealOverlap(localVerdict)
+  // Filed right after a merge, before his word (SP-294): `git merge-tree`
+  // found the overlap, so this is a real conflict and every line below says
+  // so. It names the merge that triggered the check, not a cause: the check
+  // ran against main's tip, which may hold earlier merges too.
+  const what = ahead
+    ? `\`git merge-tree\` on the relay machine says this branch and \`main\` have both changed the same lines${ahead.files && ahead.files.length ? `, in: ${ahead.files.map((f) => `\`${f}\``).join(', ')}` : ''}. It checked against \`main\` as it stood right after PR #${ahead.mergedNumber} merged, so the overlap may come from that merge or an earlier one. That was an in-memory merge: nothing was resolved, and the branch was not touched.`
+    : isRealOverlap(localVerdict)
     ? `This branch and \`main\` have both changed the same lines — ${localVerdict.reason}`
     : isSelfHealing(localVerdict)
       ? `GitHub called it a conflict, but the relay machine merged it here with no overlap at all — ${localVerdict.reason}`
@@ -436,7 +444,7 @@ function conflictTicketBody({ task, pr, branch, localVerdict, commentId }) {
   //
   // The real-overlap branch is the wording that shipped, unchanged.
   const where = branch || 'the branch';
-  const realOverlap = isRealOverlap(localVerdict);
+  const realOverlap = Boolean(ahead) || isRealOverlap(localVerdict);
   const scope = realOverlap
     ? `Catch \`${where}\` up with \`main\`, resolve the overlap by hand, and push. Nothing else — this is not a licence to change what the PR does.`
     : `FIRST find out whether \`${where}\` and \`main\` actually conflict — the relay machine never established that. Then act on the answer: if they do overlap, resolve it by hand and push; if they do not, catch the branch up and push. Nothing else — this is not a licence to change what the PR does.${isPermanent(localVerdict) ? ` Do this on a machine that HAS a checkout of that repo; the relay machine does not, which is why the question is still open.` : ''}`;
@@ -452,7 +460,9 @@ function conflictTicketBody({ task, pr, branch, localVerdict, commentId }) {
     '',
     what,
     '',
-    `The merge step never resolves a conflict blind (task 86bbjd5nn, binding), so it filed this instead of guessing. This ticket IS the agent session the old bus post used to ask an empty room for (task 86bbq0fh8).`,
+    ahead
+      ? `The relay never resolves a conflict blind (task 86bbjd5nn, binding), so it filed this the moment it found the overlap, while the pull request waits in Ready to launch, instead of guessing.`
+      : `The merge step never resolves a conflict blind (task 86bbjd5nn, binding), so it filed this instead of guessing. This ticket IS the agent session the old bus post used to ask an empty room for (task 86bbq0fh8).`,
     '',
     '## The branch',
     '',
@@ -471,14 +481,24 @@ function conflictTicketBody({ task, pr, branch, localVerdict, commentId }) {
     `- [ ] CI is green on PR #${pr.number}`,
     `- [ ] Nothing on ${task.url} is changed — its status stays Ready to launch`,
     '',
-    `## Do NOT ask ${operatorName()} to say "merge" again`,
-    '',
-    `He already authorized it (his comment ${commentId} on ${task.url}). The merge marker there is re-decidable, so the next relay pass merges it on that original word the moment this branch is clean and green. Asking twice is the failure task 86bbk0g4u removed.`,
+    ...(commentId ? [
+      `## Do NOT ask ${operatorName()} to say "merge" again`,
+      '',
+      `He already authorized it (his comment ${commentId} on ${task.url}). The merge marker there is re-decidable, so the next relay pass merges it on that original word the moment this branch is clean and green. Asking twice is the failure task 86bbk0g4u removed.`,
+    ] : [
+      `## Do NOT ask ${operatorName()} for anything`,
+      '',
+      `He has not said "merge" on ${task.url} yet. This was filed the moment \`main\` moved (SP-294), so the branch is clean and green before he does, instead of the conflict surfacing at his word. His ticket, its status and his word stay his.`,
+    ]),
     '',
     '## How to test',
     '',
     `1. \`gh pr view ${pr.number} --json mergeable,mergeStateStatus\` — mergeable, not CONFLICTING.`,
-    `2. \`npm run clickup -- bus-relay --dry-run --only-task ${task.id}\` — it must say it would merge, not hand off.`,
+    // Before his word the relay never says "would merge", so that step could
+    // not pass here; the in-memory merge is the check that can.
+    ahead
+      ? `2. \`git fetch origin && git merge-tree --write-tree origin/main origin/${where}\` — exits 0 (git finds nothing left to resolve).`
+      : `2. \`npm run clickup -- bus-relay --dry-run --only-task ${task.id}\` — it must say it would merge, not hand off.`,
   ].join('\n');
 }
 
@@ -498,6 +518,81 @@ function unstuckPullRequest(description) {
   const m = /^\s*[-*]\s+PR:\s+(https:\/\/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+))\b/m
     .exec((end === -1 ? section : section.slice(0, end)).join('\n'));
   return m ? { url: m[1], owner: m[2], repo: m[3], number: Number(m[4]) } : null;
+}
+
+/**
+ * A CATCH-UP TICKET WHOSE PULL REQUEST ALREADY MERGED CLOSES ITSELF (SP-288).
+ *
+ * WHY (2026-11-13). The relay merged PR #212 on Dane's original word while
+ * its catch-up ticket, SP-284, was still with the loops. The review then
+ * moved SP-284 to Ready to launch, assigned it to him and posted a card
+ * (twice) saying "NOTHING TO MERGE: THIS WORK IS ALREADY LIVE ... Your move:
+ * Close". So his Waiting on You list asked him to tidy up after work he had
+ * already approved. SP-283 (PR #210's) went the same way the same morning.
+ *
+ * So: a ticket with no PR of its own, whose description names the PR it was
+ * filed to unstick (unstuckPullRequest), and whose PR GitHub reads as MERGED,
+ * goes to Live by the pass that finds it, with one note naming the merge.
+ * Never a card, never his statuses. Anything else is left as it is today.
+ *
+ * ITS OWN PR, TOO (SP-406). On 11/24 seventeen WaveCenter catch-up tickets
+ * (WC-215 to WC-233) carried a `PR opened:` line naming the PR they were
+ * filed to unstick, so this read them as "not a catch-up ticket"; review
+ * noted each PR merged and still parked them on Dane with a Merge card. So a
+ * ticket whose OWN recorded PR is merged closes the same way, unless that
+ * merge belongs to an earlier round (`earlierRound`: its merge is recorded
+ * anywhere on the ticket, mergeRecordedOnTicket) or the description names a next
+ * slice (`nextSlice`: where it goes then is the relay's call, never Live).
+ *
+ * Only Rework, Queued, Building or In review is ever moved: Ready to launch
+ * and Needs your input are Dane's, and no loop takes a ticket out of them.
+ *
+ * @param status   the ticket's status now
+ * @param ownPr    the ticket's own recorded PR (findPullRequest), or null
+ * @param unstuck  unstuckPullRequest(description), or null
+ * @param live     GitHub's reading of the PR in question (`ownPr` when there
+ *                 is one, else `unstuck`): { state, mergedAt }, with state
+ *                 null when it could not be read (a failed read is never a
+ *                 guess)
+ * @param earlierRound  ownPr's merge is recorded here from an earlier round
+ * @param nextSlice     the description has a "Next slice:" line naming more
+ * @returns { act, why, pr }  (`pr` is the pull request the answer is about)
+ *          act: 'not-catch-up' (no PR to judge, or its own PR's merge is not this pass's to close)
+ *             | 'not-mine'     (Live already, or in one of Dane's statuses: left alone)
+ *             | 'open'         (its PR is not merged: carry on as today)
+ *             | 'cannot-tell'  (GitHub could not be read)
+ *             | 'close'        (move it to Live, with fixupLiveNote)
+ */
+function catchUpClosePlan({ status, ownPr, unstuck, live, earlierRound = false, nextSlice = false }) {
+  const pr = ownPr || unstuck || null;
+  if (!pr) return { act: 'not-catch-up', why: 'it has no "PR opened:" line and its description names no pull request it was filed to unstick (no "- PR:" line under "## The branch")', pr };
+  const now = statusOf(String(status || ''));
+  if (now === LIVE) return { act: 'not-mine', why: 'it is already Live', pr };
+  if (![REWORK, QUEUED, BUILDING, IN_REVIEW].includes(now)) {
+    return { act: 'not-mine', why: `it is in "${status || '?'}", not a status a loop moves (${operatorName()}'s two statuses are only ever left by his own move)`, pr };
+  }
+  if (ownPr && earlierRound) return { act: 'not-catch-up', why: `PR #${ownPr.number}'s merge is already recorded on this ticket, so the ticket is in a later round (a next slice, or a question between slices) and its work is not done`, pr };
+  if (ownPr && nextSlice) return { act: 'not-catch-up', why: `its description names a next slice, so where it goes after PR #${ownPr.number} is the relay's to decide, never Live`, pr };
+  const which = ownPr ? `PR #${ownPr.number}, its own pull request,` : `PR #${unstuck.number}, the pull request it was filed to unstick,`;
+  const state = String((live && live.state) || '').trim().toUpperCase();
+  if (!state) return { act: 'cannot-tell', why: `GitHub could not be read for PR #${pr.number}, so whether its work is merged is unknown`, pr };
+  if (state !== 'MERGED') return { act: 'open', why: `PR #${pr.number} is ${state.toLowerCase()}, not merged`, pr };
+  return { act: 'close', why: `${which} is merged`, pr };
+}
+
+/** The one note a self-closed ticket carries (SP-288; its own PR, SP-406). */
+function fixupLiveNote({ unstuck, own = null, mergedAt, from }) {
+  const when = mergedAt ? ` at ${mergedAt}` : '';
+  if (own) {
+    return [
+      `CLOSED, WORK ALREADY LIVE: PR #${own.number} (${own.url}), this ticket's own pull request, was merged into main${when}, under another ticket's merge or by hand.`,
+      `Nothing is left for ${operatorName()} to merge or close: it moved from "${from}" to Live by itself (SP-406).`,
+    ].join('\n\n');
+  }
+  return [
+    `CLOSED, WORK ALREADY LIVE: PR #${unstuck.number} (${unstuck.url}), the pull request this ticket was filed to unstick, was merged into main${when}.`,
+    `This ticket has no pull request of its own, so there is nothing left for ${operatorName()} to merge or close: it moved from "${from}" to Live by itself (SP-288).`,
+  ].join('\n\n');
 }
 
 /** "3 days", "26 hours", "40 minutes" — plain enough for a report line. */
@@ -676,7 +771,35 @@ function stalledSummaryClause(kinds) {
   return parts.length ? `, ${parts.join(', ')}` : '';
 }
 
+/**
+ * The verdict for a conflict `git merge-tree` found right after a merge,
+ * before Dane's merge word (SP-294). It is a finding, not an open question,
+ * so the ticket's name, the trail comment and the filing plan all use the
+ * real-conflict words ("Resolve the merge conflict ...").
+ */
+function aheadConflictVerdict({ mergedNumber, files = [] }) {
+  return {
+    kind: VERDICT_KINDS.REAL_CONFLICT,
+    reason: `git merge-tree found an overlap against main right after PR #${mergedNumber} merged${files.length ? ` (${files.join(', ')})` : ''}`,
+  };
+}
+
+/**
+ * What the merge step files as a catch-up ticket: its name and body, in
+ * Queued at High, and (on the tracker, `keepsClass`) its class, Operational
+ * and started by an agent session (SP-346): the ticket exists only because
+ * two pull requests collided, so it is the loop's own operational work.
+ */
+function catchUpTicketFields({ name, body, keepsClass }) {
+  return {
+    name, markdown_description: body, status: DISPLAY[QUEUED], priority: PRIORITY_RANK.high,
+    ...(keepsClass ? LOOP_FILING_CLASS : {}),
+  };
+}
+
 module.exports = {
+  catchUpTicketFields,
+  aheadConflictVerdict,
   CONFLICT_TICKET_TRAIL,
   VERDICT_KINDS,
   CATCH_UP_VERDICTS,
@@ -698,6 +821,8 @@ module.exports = {
   conflictTicketName,
   conflictTicketBody,
   unstuckPullRequest,
+  catchUpClosePlan,
+  fixupLiveNote,
   ageText,
   handOffStalled,
   stalledHandOffLine,

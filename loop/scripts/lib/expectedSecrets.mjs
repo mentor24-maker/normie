@@ -1,5 +1,5 @@
 /**
- * The ONE list of secret names a product expects in Doppler. A ticket that
+ * The ONE list of secret names a project expects in Doppler. A ticket that
  * adds a key adds a line here, so `npm run doctor` starts reporting it the
  * moment the code depends on it. Names only: no value ever appears in this
  * repository (it is public). Which Doppler project and config to look in is
@@ -12,16 +12,23 @@
  * Doppler. The tracker's hand-over email needs the Resend key and the
  * address it goes to (tracker/notify.mjs).
  *
- * A key marked `trackerHome` is needed only by the product that runs the
+ * A key marked `trackerHome` is needed only by the project that runs the
  * tracker service (its config sets `trackerPort`): the operator's own
- * sign-in and the hand-over email. Any other product never needs them.
+ * sign-in and the hand-over email. Any other project never needs them.
  *
- * A key marked `clickup` is needed only by a product that still talks to
+ * A key marked `lanesHome` is needed only by the project whose folder every
+ * lane on the machine runs from (scripts/loop_runner.sh): Spirality's. That is
+ * the same project that runs the tracker, so it is told the same way, by
+ * `trackerPort`. The lanes' long-lived Claude sign-in (SP-385) is one: one
+ * token, read by the runner in that folder, serves every project's lanes.
+ *
+ * A key marked `clickup` is needed only by a project that still talks to
  * ClickUp (usesClickUp): its `tracker` is `"clickup"`, or its
- * `loopQueueListId` names a real ClickUp list (not `"0"`), as Spirality's
- * does, kept as the record to compare the tracker against. A product never
- * on ClickUp (`tracker` `"api"`, ClickUp ids `"0"`) is never asked for it.
+ * `loopQueueListId` names a real ClickUp list (not `"0"`). A project never
+ * on ClickUp, or one whose list is now an archive (Spirality since SP-22),
+ * has `tracker` `"api"` and ClickUp ids `"0"`, and is never asked for it.
  */
+import { ProjectConfigError } from '../../lib/projectConfig.mjs';
 
 /**
  * Who signs in to the tracker, and the Doppler secret holding each one's
@@ -29,10 +36,20 @@
  * the operator's actor takes the project config's `operatorName`. The
  * `handRun` seat is the one a session started by hand signs in as, when no
  * runner names a seat (scripts/tracker/apiTracker.mjs, trackerTokenEnv).
- * `tracker/signins.mjs create` makes exactly these for the product that
- * runs the tracker. Any other product signs in with the machine seats only,
+ * `tracker/signins.mjs create` makes exactly these for the project that
+ * runs the tracker. Any other project signs in with the machine seats only,
  * under the same secret names in its own Doppler project, its actors named
  * for it (`normie loop-build`): seatsForConfig in tracker/signins.mjs.
+ *
+ * The `app` seat is the project's live website (StarCaster's on Vercel):
+ * it files the site's bug reports as tickets and posts its alarms to the
+ * project's bus (SP-279). It is a seat of its own so those read as the
+ * website's, never as `hand-run`. Its token is made here like any other;
+ * putting it into the website's host is the operator's paste.
+ *
+ * These are the built-in seats every project has. A project that runs a lane
+ * of its own adds a machine seat for it by naming it in its project config's
+ * `projectLanes` (laneSeats below); no project's lane names live here.
  */
 export const TRACKER_SEATS = [
   { secret: 'TRACKER_TOKEN_OPERATOR', kind: 'human', name: null, what: "the operator's own tracker sign-in, for the page" },
@@ -41,19 +58,48 @@ export const TRACKER_SEATS = [
   { secret: 'TRACKER_TOKEN_LOOP_INTAKE', kind: 'machine', name: 'loop-intake', what: "the intake loop's tracker sign-in" },
   { secret: 'TRACKER_TOKEN_RELAY', kind: 'machine', name: 'relay', what: "the relay's tracker sign-in" },
   { secret: 'TRACKER_TOKEN_HAND_RUN', kind: 'machine', name: 'hand-run', handRun: true, what: "a hand-run session's tracker sign-in" },
+  { secret: 'TRACKER_TOKEN_APP', kind: 'machine', name: 'app', app: true, what: "the project's live website's tracker sign-in, for its bug reports and alarms" },
 ];
+
+/** The secret a lane's runner names (scripts/loop_runner.sh): loop-handoff -> TRACKER_TOKEN_LOOP_HANDOFF. */
+export const laneSecret = (lane) => `TRACKER_TOKEN_${String(lane).toUpperCase().replaceAll('-', '_')}`;
+
+/**
+ * The machine seats a project's own lanes sign in with, one per name in its
+ * config's `projectLanes` (lib/projectConfig.mjs checks each name's form).
+ * A lane whose name or secret is already a built-in seat's is refused: it
+ * would share that seat's token, so two lanes' writes would read as one.
+ */
+export function laneSeats(config, seats = TRACKER_SEATS) {
+  return (config?.projectLanes ?? []).map((lane) => {
+    const secret = laneSecret(lane);
+    // lib/projectConfig.mjs already refuses these when the config loads
+    // (RESERVED_LANE_NAMES); this is the backstop for a config built by hand.
+    const taken = seats.find((s) => s.secret === secret || s.name === lane);
+    if (taken || secret === 'TRACKER_TOKEN_NAME') {
+      throw new ProjectConfigError(`"projectLanes" names "${lane}", whose secret ${secret} is already ${taken ? 'a built-in tracker seat\'s' : 'the variable every runner sets to say which secret to read'}; a project's own lane needs a name of its own`);
+    }
+    return { secret, kind: 'machine', name: lane, projectLane: true, what: `the ${lane} lane's tracker sign-in (named in projectLanes)` };
+  });
+}
+
+/** Every seat one project signs in with: the built-in ones, then its own lanes' (laneSeats). */
+export function projectSeats(config, seats = TRACKER_SEATS) {
+  return [...seats, ...laneSeats(config, seats)];
+}
 
 export const EXPECTED_SECRETS = [
   { name: 'CLICKUP_API_TOKEN', clickup: true, what: 'the ClickUp token, for scripts only' },
   ...TRACKER_SEATS.map(({ secret, kind, what }) => ({ name: secret, what, ...(kind === 'human' ? { trackerHome: true } : {}) })),
   { name: 'RESEND_API_KEY', trackerHome: true, what: 'the Resend key the tracker sends the hand-over email with' },
   { name: 'TRACKER_NOTIFY_TO', trackerHome: true, what: "the operator's address for the hand-over email" },
+  { name: 'CLAUDE_CODE_OAUTH_TOKEN', lanesHome: true, what: "the lanes' long-lived Claude sign-in (claude setup-token), stored by scripts/claude_token_to_doppler.sh" },
 ];
 
 /**
- * Whether a product still talks to ClickUp, from its project config alone:
+ * Whether a project still talks to ClickUp, from its project config alone:
  * its tracker is ClickUp (`tracker` left out means `"clickup"`), or its
- * `loopQueueListId` is a real list rather than the `"0"` of a product that
+ * `loopQueueListId` is a real list rather than the `"0"` of a project that
  * was never there.
  */
 export function usesClickUp(config) {
@@ -61,19 +107,35 @@ export function usesClickUp(config) {
 }
 
 /**
- * What doctor checks for one product, from its project config: the Doppler
- * project and config to look in, and the keys that product needs there
- * (the `trackerHome` ones only when it runs the tracker, `trackerPort` set;
- * the `clickup` ones only when usesClickUp).
+ * What doctor checks for one project, from its project config: the Doppler
+ * project and config to look in, and the keys that project needs there
+ * (the `trackerHome` and `lanesHome` ones only when it runs the tracker,
+ * `trackerPort` set; the `clickup` ones only when usesClickUp), and one
+ * sign-in per lane its
+ * `projectLanes` names (laneSeats).
  * Returns `{ project, configs, expected }` for doctorReport and formatReport.
  */
 export function doctorTarget(config, secrets = EXPECTED_SECRETS) {
   const home = config.trackerPort != null;
   const clickup = usesClickUp(config);
-  const configs = [config.dopplerConfig];
-  const expected = secrets
-    .filter((s) => (home || !s.trackerHome) && (clickup || !s.clickup))
-    .map(({ name, what }) => ({ name, what, configs }));
+  const lanesConfig = config.dopplerConfig;
+  // The operator's own sign-in lives in a config of its own when the project
+  // config names one (SP-465, scripts/lib/operatorToken.mjs): it is expected
+  // there, and only there, so a copy left behind in the lanes' config is not
+  // what doctor counts.
+  const operatorConfig = home && config.dopplerOperatorConfig && config.dopplerOperatorConfig !== lanesConfig
+    ? config.dopplerOperatorConfig : null;
+  const operatorSecrets = new Set(TRACKER_SEATS.filter((s) => s.kind === 'human').map((s) => s.secret));
+  const configs = operatorConfig ? [lanesConfig, operatorConfig] : [lanesConfig];
+  const lanes = laneSeats(config).map(({ secret, what }) => ({ name: secret, what }));
+  const expected = [...secrets, ...lanes]
+    .filter((s) => (home || (!s.trackerHome && !s.lanesHome)) && (clickup || !s.clickup))
+    .map(({ name, what }) => (operatorConfig && operatorSecrets.has(name)
+      // A copy still in the lanes' config is one a lane can read: flagged,
+      // never "not needed". While it is there, the operator's config's copy
+      // may only be inherited from it (a branch config), so both show.
+      ? { name, what, configs: [operatorConfig], notIn: [lanesConfig] }
+      : { name, what, configs: [lanesConfig] }));
   return { project: config.dopplerProject, configs, expected };
 }
 
@@ -83,10 +145,14 @@ export function doctorTarget(config, secrets = EXPECTED_SECRETS) {
  * Returns one row per expected name and whether everything required is there.
  */
 export function doctorReport(present, expected, configs) {
-  const rows = expected.map(({ name, configs: needed }) => ({
+  const rows = expected.map(({ name, configs: needed, notIn = [] }) => ({
     name,
     cells: Object.fromEntries(configs.map((config) => {
       const names = present[config];
+      if (notIn.includes(config)) {
+        if (!names) return [config, 'unreadable'];
+        return [config, names.has(name) ? 'MUST GO' : 'not needed'];
+      }
       if (!needed.includes(config)) return [config, 'not needed'];
       if (!names) return [config, 'unreadable'];
       return [config, names.has(name) ? 'present' : 'MISSING'];

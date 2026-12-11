@@ -18,8 +18,8 @@
  * reasons no later pass could ever clear, wearing a promise that one would.
  * Then the dedup went quiet and the ticket said nothing at all.
  *
- * This is the same shape as the zero-checks deadlock (`docs/DOCTRINE.md`,
- * merge-guard): **the reassurance is what hides the refusal that can never
+ * This is `docs/DOCTRINE.md` §2.8, and the same shape as the zero-checks
+ * deadlock: **the reassurance is what hides the refusal that can never
  * clear.** A refusal repeating forever is at least visible; a refusal
  * repeating forever while promising it is temporary actively recruits the
  * reader into not investigating.
@@ -62,6 +62,7 @@ const REFUSAL_CODES = Object.freeze({
   reviewNotPassed: 'review-not-passed',
   authorizationPredatesVerdict: 'authorization-predates-verdict',
   noPrRecorded: 'no-pr-recorded',
+  reviewedCommitMissing: 'reviewed-commit-missing',
 
   // --- raised by githubGate, against `gh pr view`
   prAlreadyMerged: 'pr-already-merged',
@@ -79,6 +80,9 @@ const REFUSAL_CODES = Object.freeze({
   reviewGateCannotRerun: 'review-gate-cannot-rerun',
   reviewGateRerunUnresolved: 'review-gate-rerun-unresolved',
   mergeCommandFailed: 'merge-command-failed',
+  preMergeStepFailed: 'pre-merge-step-failed',
+  reviewedCommitNotHead: 'reviewed-commit-not-head',
+  reviewedCommitCannotCheck: 'reviewed-commit-cannot-check',
 });
 
 const REFUSAL_CLASSES = Object.freeze(['transient', 'terminal', 'unknown']);
@@ -107,6 +111,12 @@ const REFUSAL_REASONS = Object.freeze({
   [REFUSAL_CODES.authorizationPredatesVerdict]: {
     kind: 'terminal',
     get needs() { return `That merge command belongs to an earlier round of this ticket and cannot release the current one — no later pass changes that. **${operatorName()}** has to say "merge" again on the current review verdict, if he still wants it merged. This step will not ask again.`; },
+  },
+  [REFUSAL_CODES.reviewedCommitMissing]: {
+    // SP-470: a PASS written before merges were pinned to the reviewed
+    // commit names none, and no later pass can add one to it.
+    kind: 'terminal',
+    get needs() { return `This review PASS does not say which commit it checked, so nothing can be pinned to it, and no later pass will add one. **An agent session** has to review the pull request again and record a fresh PASS (\`npm run clickup -- verdict --task <id> --pass --commit <head commit> --if-status "Ready to launch"\`); then **${operatorName()}** says "merge" again on that review, if he still wants it merged. This step will not ask again.`; },
   },
   [REFUSAL_CODES.noPrRecorded]: {
     kind: 'terminal',
@@ -165,6 +175,24 @@ const REFUSAL_REASONS = Object.freeze({
   [REFUSAL_CODES.mergeCommandFailed]: {
     kind: 'transient',
     // `gh pr merge` failing once says nothing about the next attempt.
+  },
+  [REFUSAL_CODES.preMergeStepFailed]: {
+    // The project's own step (`preMergeCommand`, SP-185) did not pass. This
+    // step cannot tell whether running it again would help: a network blip
+    // clears, a broken database change does not. So it speaks as a look.
+    kind: 'unknown',
+    get needs() { return `This step cannot tell whether running the project's pre-merge step again would pass. **An agent session** has to read its output above and fix the cause; ${operatorName()}'s merge word is not spent, so each later pass runs the step again and merges once it passes. This step will not post about it again while it fails the same way.`; },
+  },
+  [REFUSAL_CODES.reviewedCommitNotHead]: {
+    // SP-470: the branch carries work the review never saw. Only a fresh
+    // review can cover it; waiting changes nothing.
+    kind: 'terminal',
+    get needs() { return `The pull request's branch holds work added after the commit review passed, so merging it would merge code nobody reviewed, and no later pass changes that. **An agent session** has to review the pull request again and record a fresh PASS naming its current head commit; then **${operatorName()}** says "merge" again on that review, if he still wants it merged. This step will not ask again.`; },
+  },
+  [REFUSAL_CODES.reviewedCommitCannotCheck]: {
+    kind: 'transient',
+    // git on the relay machine could not fetch or read the branch; the next
+    // pass checks again from the top.
   },
 });
 

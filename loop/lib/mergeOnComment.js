@@ -24,7 +24,7 @@
 // The one reading of a local merge verdict, shared with the merge step so the
 // two cannot disagree about it (task 86bbq80j5).
 const { isRealOverlap, isSelfHealing, isPermanent, conflictActor, verdictCopy, conflictVerdictKind } = require('./conflictWork');
-const { stripMachineMarker } = require('./machineComment');
+const { stripMachineMarker, isOperatorAuthored, isMachineAuthored } = require('./machineComment');
 
 // Every refusal reason, classified terminal/transient/unknown where it is
 // RAISED (task 86bbtqpxd). There is no default: a code absent from that table
@@ -37,10 +37,10 @@ const { operatorName, machineSenderTag, mergePhrases } = require('./substrateCon
  * as a WHOLE comment, never as a substring: "do not merge this yet" and
  * "I'll approve the design later" both contain a keyword and must not fire.
  *
- * WHICH phrases is a per-product fact, so it is read from the project config's
+ * WHICH phrases is a per-project fact, so it is read from the project config's
  * `mergePhrases` per call, never frozen at load time (review of 86bcgmnpy,
  * round 2). It is exported as a getter so `MERGE_PHRASES` still reads as the
- * list it always was. All three product configs list StarCaster's four today,
+ * list it always was. All three project configs list StarCaster's four today,
  * which is also the fallback where there is no config, so nothing in service
  * changes behaviour with this read.
  */
@@ -133,8 +133,8 @@ function normalizeCommand(text) {
  * THE CONFIGURED PHRASES ARE NORMALIZED TOO (review of 86bcgmnpy, round 3).
  * This normalized only the COMMENT and compared it to the phrases as written,
  * which was safe while the phrases were a lower-case literal in this file and
- * stopped being safe the moment they became a per-product config value: a
- * product that wrote `mergePhrases: ["Ship it"]` loaded without error and then
+ * stopped being safe the moment they became a per-project config value: a
+ * project that wrote `mergePhrases: ["Ship it"]` loaded without error and then
  * never matched anything, so the operator's merge word was ignored with no
  * error at all. Normalizing both sides is what makes the config say what it
  * looks like it says, for capitals, punctuation, emphasis and double spaces
@@ -149,6 +149,28 @@ function isMergeCommand(text) {
   const asked = normalizeCommand(text);
   if (!asked) return false;
   return mergePhrases().map(normalizeCommand).filter(Boolean).includes(asked);
+}
+
+/**
+ * Is this comment, in its entirety, a merge authorisation on a `Needs your
+ * input` card that named its merge choice (SP-506)? Either a merge phrase, or
+ * the card's merge letter on its own ("A", "**A**", "a."). The letter counts
+ * only here, never as a merge phrase anywhere else.
+ */
+function isMergeChoiceAnswer(text, letter) {
+  if (isMergeCommand(text)) return true;
+  const want = String(letter || '').trim().toLowerCase();
+  return want.length === 1 && normalizeCommand(text) === want;
+}
+
+/**
+ * A word of thanks and nothing else ("thanks", "ok", "got it"). On a card that
+ * named a merge choice it neither merges nor takes his merge answer back
+ * (SP-506): only a different real answer after "A" does that.
+ */
+const ACKNOWLEDGMENTS = ['thanks', 'thank you', 'thx', 'ty', 'ok', 'okay', 'great', 'cool', 'nice', 'good', 'got it', 'thanks a lot', 'thank you very much'];
+function isAcknowledgment(text) {
+  return ACKNOWLEDGMENTS.includes(normalizeCommand(text));
 }
 
 /**
@@ -204,6 +226,43 @@ function isReviewPassed(text) {
 }
 
 /**
+ * THE COMMIT A PASS REVIEWED (SP-470, from the SP-443 Bug Hunt).
+ *
+ * `verdict --pass --commit <sha>` writes `Reviewed commit: <40 hex>` on the
+ * line after the verdict, and refuses unless that commit was the pull
+ * request's head on GitHub when it wrote it. The relay merges that commit
+ * (plus clean catch-ups of main, `reviewedCoversHead` in relayLane.js) and
+ * nothing pushed after it. Before this, "pushed after the review" was judged
+ * by a commit date, which whoever pushes sets.
+ *
+ * The first such line wins, lower-cased. A PASS with none (one written before
+ * this change) returns '' and is refused, never merged on a guess.
+ */
+const REVIEWED_COMMIT_RE = /^\s*Reviewed commit:\s*([0-9a-f]{40})\b/im;
+
+function reviewedCommitOf(text) {
+  const m = REVIEWED_COMMIT_RE.exec(String(text || ''));
+  return m ? m[1].toLowerCase() : '';
+}
+
+/**
+ * ONLY THE LOOP'S OWN LINES ARE BELIEVED (SP-454, from the SP-443 Bug Hunt).
+ *
+ * Anyone who can comment on a ticket (a teammate, an outside site filing
+ * tickets) could type "PR opened: <another PR>" or "REVIEW: PASSED" after
+ * Dane's merge word, and the relay used to read the newest such line from
+ * any author: pointing the merge at a pull request nobody reviewed, or
+ * releasing one review sent back. The loop's lanes sign in with machine
+ * seats, so a line counts only when its author's kind is `machine`
+ * (`isMachineAuthored`, SP-26). A comment whose kind the door did not say is
+ * not trusted: that fails safe, into the existing "no PR opened" or "no
+ * review verdict" refusal, never into a merge.
+ */
+function isLoopVerdict(comment) {
+  return Boolean(comment) && isMachineAuthored(comment) && isReviewVerdict(comment.comment_text);
+}
+
+/**
  * The PR this ticket is about. The build loop's own convention is a comment
  * whose first line is "PR opened: <url>" (loop-build SKILL.md step 7), and
  * ONLY that line is trusted: ticket comments routinely cite other PRs in
@@ -228,6 +287,8 @@ function findPullRequests(comments) {
   const found = [];
   const seen = new Set();
   for (const c of byDateNewestFirst(comments)) {
+    // Only a loop-written line names this ticket's PR (SP-454, isLoopVerdict above).
+    if (!isMachineAuthored(c)) continue;
     const m = PR_OPENED_RE.exec(String(c.comment_text || ''));
     if (!m) continue;
     const url = m[1];
@@ -289,7 +350,9 @@ const LEGACY_HAND_OFF_RE = /^conflict hand-off on PR #\d+$/i;
  * ("no \"PR opened:\" comment on this ticket — nothing to merge").
  */
 function parseMergeMarker(text) {
-  // THE STAMP COMES OFF FIRST (2026-09-06, task 86bbvr0j5). `call()` appends
+  // THE STAMP COMES OFF FIRST (2026-09-06, task 86bbvr0j5). The tracker's door
+  // no longer writes it (SP-26), but markers imported from ClickUp still end
+  // in it, as does anything the old ClickUp door posts. There `call()` appended
   // the `[machine]` line to every comment it posts, this marker included, and
   // that line ends in "Dane's token — not his word". The ` — <timestamp>` split
   // below takes the LAST em-dash, so the stamp captured it: the timestamp was
@@ -399,7 +462,7 @@ function countMergeRefusals(replies, reason) {
  * re-planning costs no extra noise on the ticket. A different reason, or a
  * clean run through to 'merge', is new information and is acted on.
  */
-function mergeDecision({ status, comments, operatorId, handled, refused, refusedAt, refusedCount }) {
+function mergeDecision({ status, comments, operatorId, handled, refused, refusedAt, refusedCount, mergeChoice = null }) {
   const seen = handled instanceof Set ? handled : new Set(handled || []);
   const priorRefusals = refused instanceof Map ? refused : new Map(Object.entries(refused || {}));
   // WHEN the previous refusal was written, carried alongside WHY. A conflict
@@ -410,18 +473,33 @@ function mergeDecision({ status, comments, operatorId, handled, refused, refused
   const priorRefusalCounts = refusedCount instanceof Map ? refusedCount : new Map(Object.entries(refusedCount || {}));
   const all = byDateNewestFirst(comments);
 
-  // Only Ready to launch. The same word on any other status does nothing —
-  // a merge command on a Building ticket is not an authorization, it is a
-  // guess about work that is not finished.
-  if (String(status || '').toLowerCase() !== 'ready to launch') {
+  // Only Ready to launch, or (SP-506) Needs your input when its newest card
+  // named a merge choice: `mergeChoice` is { letter, cardAt }. The same word
+  // on any other status does nothing — a merge command on a Building ticket
+  // is not an authorization, it is a guess about work that is not finished.
+  const lower = String(status || '').toLowerCase();
+  const choice = lower === 'needs your input' && mergeChoice && mergeChoice.letter ? mergeChoice : null;
+  if (lower !== 'ready to launch' && !choice) {
     return { act: 'ignore', reason: `status is "${status}", not Ready to launch` };
   }
 
-  // Only the operator, checked by numeric user id. A Pulse or agent comment
-  // saying "merge" is a machine talking to itself, never an authorization.
-  const authorization = all.find(
-    (c) => Number(c.user && c.user.id) === Number(operatorId)
-      && isMergeCommand(c.comment_text)
+  // Only the operator: his actor, and never a machine's (SP-26). A Pulse or
+  // agent comment saying "merge" is a machine talking to itself, never an
+  // authorization. A card's letter must also be newer than the card that
+  // named it, so an answer to an earlier question is never read as this one.
+  // On a merge choice only his newest REAL answer decides: "A" then "B" is a
+  // "B", and "A" then "thanks" is still an "A" (SP-506).
+  const newestAnswer = choice
+    ? all.find((c) => isOperatorAuthored(c, operatorId)
+      && commentDate(c) > Number(choice.cardAt || 0) && !isAcknowledgment(c.comment_text))
+    : null;
+  const authorization = choice && !(newestAnswer && isMergeChoiceAnswer(newestAnswer.comment_text, choice.letter))
+    ? undefined
+    : all.find(
+    (c) => isOperatorAuthored(c, operatorId)
+      && (choice
+        ? isMergeChoiceAnswer(c.comment_text, choice.letter) && commentDate(c) > Number(choice.cardAt || 0)
+        : isMergeCommand(c.comment_text))
       && !seen.has(String(c.id)),
   );
   if (!authorization) return { act: 'ignore', reason: 'no unhandled merge command from the operator' };
@@ -465,7 +543,7 @@ function mergeDecision({ status, comments, operatorId, handled, refused, refused
   // verdict". A ticket sent back, rebuilt and re-reviewed carries a stale
   // "merge" from the previous round; that comment predates the new verdict
   // and must not release the new PR.
-  const verdict = all.find((c) => isReviewVerdict(c.comment_text));
+  const verdict = all.find(isLoopVerdict);
   if (!verdict) {
     return refuse(R.noReviewVerdict, 'no review verdict on this ticket — loop-review has not passed it');
   }
@@ -481,7 +559,47 @@ function mergeDecision({ status, comments, operatorId, handled, refused, refused
     return refuse(R.noPrRecorded, 'no "PR opened:" comment on this ticket — nothing to merge');
   }
 
-  return { ...base, act: 'merge', pr, reason: `authorized by comment ${authorization.id}` };
+  // The PASS must say which commit it reviewed (SP-470): the merge is pinned
+  // to it, and a PASS that names none cannot be pinned to anything.
+  const reviewedCommit = reviewedCommitOf(verdict.comment_text);
+  if (!reviewedCommit) {
+    return refuse(R.reviewedCommitMissing, 'the review PASS does not name the commit it reviewed (it was written before merges were pinned to the reviewed commit) — this ticket needs a fresh review');
+  }
+
+  // `verdictDate` travels out for the already-merged check (SP-216): a PR
+  // merged before the PASS it would be recorded against belongs to an
+  // earlier round.
+  return { ...base, act: 'merge', pr, reviewedCommit, verdictDate: commentDate(verdict), reason: `authorized by comment ${authorization.id}` };
+}
+
+/** Is this rollup entry a commit status (StatusContext) rather than a CheckRun? */
+function isStatusContext(c) {
+  return c.__typename === 'StatusContext' || (!c.status && Boolean(c.state));
+}
+
+/**
+ * When a rollup entry's run began, in milliseconds, or NaN if it cannot be
+ * read. A CheckRun is timed by `startedAt`, falling back to `completedAt`; a
+ * StatusContext by `createdAt` (`gh` exports that as `startedAt`, so both
+ * spellings are read). GitHub's "no time" value, 0001-01-01, is not a time.
+ */
+function runStartedAt(c) {
+  const raw = isStatusContext(c)
+    ? (c.startedAt ?? c.createdAt)
+    : (c.startedAt ?? c.completedAt);
+  if (raw === null || raw === undefined || raw === '') return NaN;
+  const at = typeof raw === 'number' ? raw : Date.parse(String(raw));
+  return Number.isFinite(at) && at > 0 ? at : NaN;
+}
+
+/**
+ * The same check, run again, shares this key: its kind, its workflow (two
+ * workflows may each have a job called "verify", and neither may hide the
+ * other) and its name.
+ */
+function checkKey(c) {
+  if (isStatusContext(c)) return `status\u0000${c.context || c.name || ''}`;
+  return `run\u0000${c.workflowName || ''}\u0000${c.name || ''}`;
 }
 
 /**
@@ -489,14 +607,43 @@ function mergeDecision({ status, comments, operatorId, handled, refused, refused
  * puts in statusCheckRollup: a CheckRun (status + conclusion) and a
  * StatusContext (state) — the Vercel deployment arrives as the latter, so a
  * reader that only understood CheckRun would call a red Vercel build green.
+ *
+ * Only the NEWEST run of each check is judged (SP-155). GitHub keeps every
+ * run in the rollup, so a check that failed and then passed on a re-run
+ * appears twice, and counting the old failure kept a green PR red forever:
+ * Dane's merge on upwork-blaster#1 was refused for a run a newer one had
+ * replaced. When a check has several runs and any of them has no readable
+ * start time, or two share the newest time, which one is current cannot be
+ * told, and the check is counted as FAILED: reading it green could land an
+ * unchecked PR.
  */
 function checkState(rollup) {
-  const entries = rollup || [];
+  const entries = (rollup || []).filter(Boolean);
+  const groups = new Map();
+  for (const c of entries) {
+    const key = checkKey(c);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  }
+
   const pending = [];
   const failed = [];
-  for (const c of entries) {
-    const name = c.name || c.context || '(unnamed check)';
-    if (c.__typename === 'StatusContext' || (!c.status && c.state)) {
+  for (const runs of groups.values()) {
+    const first = runs[0];
+    const name = first.name || first.context || '(unnamed check)';
+    let c = first;
+    if (runs.length > 1) {
+      const times = runs.map(runStartedAt);
+      const newestAt = Math.max(...times);
+      const unreadable = times.some((t) => Number.isNaN(t));
+      const ties = times.filter((t) => t === newestAt).length;
+      if (unreadable || ties > 1) {
+        failed.push(`${name} (cannot tell which of its ${runs.length} runs is newest)`);
+        continue;
+      }
+      c = runs[times.indexOf(newestAt)];
+    }
+    if (isStatusContext(c)) {
       const state = String(c.state || '').toUpperCase();
       if (state === 'PENDING' || state === 'EXPECTED') pending.push(name);
       else if (state !== 'SUCCESS') failed.push(`${name} (${state || 'unknown'})`);
@@ -508,7 +655,128 @@ function checkState(rollup) {
     if (['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(conclusion)) continue;
     failed.push(`${name} (${conclusion || 'no conclusion'})`);
   }
-  return { pending, failed, total: entries.length };
+  return { pending, failed, total: groups.size };
+}
+
+/**
+ * One re-run of a failed check, decided here and carried out by the relay
+ * (SP-505). The merge is authorised and the only thing in the way is a red
+ * check: a flaky test then costs one CI run, not a night of the queue.
+ *
+ * Pure. `gate` is what `githubGate` returned, `prJson` the `gh pr view`
+ * payload, `comments` the ticket's comments. The record that a commit was
+ * already re-run is the relay's own comment (one line, `RERAN_MARKER`), so a
+ * new head commit gets its own one re-run and a restarted relay never
+ * re-runs twice. Never merges, never changes code: it only names what to
+ * ask GitHub to run again.
+ *
+ *   { act: 'none' }                       today's behaviour, unchanged
+ *   { act: 'rerun', head, runIds, names } re-run these runs, once
+ *   { act: 'refuse-twice', reason }       red again after the one re-run
+ *   { act: 'refuse-unstarted', reason }   the re-run was asked for but never confirmed started
+ *   { act: 'wait' }                       the re-run is still going: never a refusal, never a merge
+ *
+ * Two lines, both written by the relay: `RERAN_MARKER` before it asks GitHub
+ * (so a failed ask is never retried), `RERUN_STARTED_MARKER` only after
+ * `gh run rerun` succeeded. The first alone means the re-run never ran.
+ */
+const RERAN_MARKER = 'relay-reran-checks-for-commit:';
+const RERUN_STARTED_MARKER = 'relay-rerun-started-for-commit:';
+
+/** Did a machine write this exact marker line for this head? Anyone quoting it in prose does not count. */
+function hasMarker(comments, marker, head) {
+  const line = `${marker} ${head}`;
+  return (comments || []).some((c) => isMachineAuthored(c)
+    && String((c && c.comment_text) || '').split(/\r?\n/).some((l) => l.trim().toLowerCase() === line));
+}
+
+function anyRunUnfinished(rollup) {
+  return (rollup || []).filter(Boolean).some((c) => !isStatusContext(c)
+    ? String(c.status || '').toUpperCase() !== 'COMPLETED'
+    : ['PENDING', 'EXPECTED'].includes(String(c.state || '').toUpperCase()));
+}
+
+function runIdOf(c) {
+  const m = /\/actions\/runs\/(\d+)/.exec(String((c && (c.detailsUrl || c.targetUrl)) || ''));
+  return m ? m[1] : '';
+}
+
+/** The newest run of each failed check, as { name, runId }; null when any red check cannot be re-run. */
+function failedRuns(rollup) {
+  const groups = new Map();
+  for (const c of (rollup || []).filter(Boolean)) {
+    const key = checkKey(c);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  }
+  const out = [];
+  for (const runs of groups.values()) {
+    let c = runs[0];
+    if (runs.length > 1) {
+      const times = runs.map(runStartedAt);
+      if (times.some((t) => Number.isNaN(t))) return null;
+      const newest = Math.max(...times);
+      // The same rule checkState uses: a tie for newest is red, never guessed.
+      if (times.filter((t) => t === newest).length > 1) return null;
+      c = runs[times.indexOf(newest)];
+    }
+    const name = c.name || c.context || '(unnamed check)';
+    if (isStatusContext(c)) {
+      const state = String(c.state || '').toUpperCase();
+      if (state !== 'SUCCESS') return null;
+      continue;
+    }
+    if (String(c.status || '').toUpperCase() !== 'COMPLETED') return null;
+    if (['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(String(c.conclusion || '').toUpperCase())) continue;
+    const runId = runIdOf(c);
+    if (!runId) return null;
+    out.push({ name, runId });
+  }
+  return out;
+}
+
+function rerunDecision({ gate, prJson, comments }) {
+  if (!gate || gate.refusalCode !== R.checksRed) return { act: 'none' };
+  const head = String((prJson && prJson.headRefOid) || '').toLowerCase();
+  if (!/^[0-9a-f]{40}$/.test(head)) return { act: 'none' };
+  const asked = hasMarker(comments, RERAN_MARKER, head);
+  // Right after the re-run GitHub can list the old FAILURE beside a queued
+  // attempt with no start time; that is a wait, not a second refusal.
+  if (asked && anyRunUnfinished(prJson.statusCheckRollup)) return { act: 'wait' };
+  const failed = failedRuns(prJson.statusCheckRollup);
+  if (!failed || !failed.length) return { act: 'none' };
+  if (asked) {
+    if (!hasMarker(comments, RERUN_STARTED_MARKER, head)) return { act: 'refuse-unstarted', reason: rerunUnstartedReason(gate, head) };
+    return { act: 'refuse-twice', reason: `${gate.reason} — failed again after one automatic re-run of this commit (${head.slice(0, 12)})` };
+  }
+  return { act: 'rerun', head, runIds: [...new Set(failed.map((f) => f.runId))], names: failed.map((f) => f.name) };
+}
+
+/** One sentence for pass 1 and every later pass, so the relay's own refusal is never said twice. */
+function rerunUnstartedReason(gate, head) {
+  return `${gate.reason} — the automatic re-run of this commit (${String(head).slice(0, 12)}) was asked for but never confirmed started`;
+}
+
+/** The ticket comment that confirms `gh run rerun` succeeded; written only after it did. */
+function rerunStartedNote({ head, runIds, pr }) {
+  return [
+    `The re-run started: PR #${pr}, run ${runIds.join(', ')} for commit ${head.slice(0, 12)}. The next pass reads the result.`,
+    '',
+    `${RERUN_STARTED_MARKER} ${head}`,
+    '',
+    '(Automatic — relay merge step.)',
+  ].join('\n');
+}
+
+/** The ticket comment that records a re-run; `rerunNote` is read back by `rerunDecision`. */
+function rerunNote({ head, runIds, names, pr }) {
+  return [
+    `Re-running a failed check once: PR #${pr}, ${names.join(', ')} failed on commit ${head.slice(0, 12)}. Run ${runIds.join(', ')} is being re-run with \`gh run rerun --failed\`. Nothing is merged on red: the next pass merges only if it comes back green, and says so if it fails twice.`,
+    '',
+    `${RERAN_MARKER} ${head}`,
+    '',
+    '(Automatic — relay merge step.)',
+  ].join('\n');
 }
 
 /**
@@ -559,7 +827,7 @@ function unmetProtectionRule(pr) {
  *   'wait'          — checks still running; say nothing, try next pass
  *   'refuse'        — terminal; comment on the ticket and stop
  *
- * THE REASON IS THE PRODUCT (2026-09-01, task 86bbrg9v0). Dane's "merge" on
+ * THE REASON IS THE PROJECT (2026-09-01, task 86bbrg9v0). Dane's "merge" on
  * PR #487 came back with "GitHub reports the merge is blocked (a required
  * review or check is missing)". Both halves were false: every check was
  * green, and `gh pr view` read CONFLICTING / DIRTY — the branch had a merge
@@ -1290,6 +1558,50 @@ function mergedNotice({ commentId, pr, mergedAt, lane, files }) {
   };
 }
 
+/** How many new files the merge note lists by name before it points at the PR. */
+const FILES_MADE_LIMIT = 20;
+const FILES_MADE_UNREADABLE = 'The files this ticket made could not be listed: see the pull request\'s Files changed tab.';
+
+/** A repository path as a link segment: each folder name encoded, slashes kept. */
+function encodePath(p) {
+  return String(p).split('/').map(encodeURIComponent).join('/');
+}
+
+/**
+ * The "Files made by this ticket" block of the relay's merge note (SP-166).
+ *
+ * On PP-2 a ticket made `docs/OVERVIEW.md`, the only link to it pointed at the
+ * work branch, and the merge deleted that branch: the file was there and
+ * nobody could click to it. So after a merge the note names every file the
+ * pull request ADDED, linked on the branch it merged into, which outlives the
+ * work branch.
+ *
+ * Input: `repo` ("owner/name", from the project config), `branch` (the PR's
+ * base, read from GitHub), and `files`, GitHub's answer to
+ * `GET /repos/<repo>/pulls/<n>/files` (all pages joined), or anything else when
+ * it could not be read. Output `{ lines, problem }`: the lines to put in the
+ * note (empty when nothing was added) and, when the list could not be trusted,
+ * a one-line problem for the relay's own output. Never a list that might be
+ * wrong: one unreadable entry makes the whole answer unreadable.
+ */
+function filesMadeLines({ repo, branch, files, limit = FILES_MADE_LIMIT } = {}) {
+  const unreadable = (why) => ({ lines: [FILES_MADE_UNREADABLE], problem: why });
+  if (!Array.isArray(files)) return unreadable('GitHub\'s list of the pull request\'s files could not be read');
+  if (files.some((f) => !f || typeof f.filename !== 'string' || !f.filename || typeof f.status !== 'string')) {
+    return unreadable('GitHub\'s list of the pull request\'s files had an entry with no file name or status');
+  }
+  const added = files.filter((f) => f.status === 'added').map((f) => f.filename);
+  if (!added.length) return { lines: [], problem: null };
+  if (!/^[^/\s]+\/[^/\s]+$/.test(String(repo || '')) || !String(branch || '').trim()) {
+    return unreadable(`the repository ("${repo || ''}") or the branch merged into ("${branch || ''}") is missing, so the files could not be linked`);
+  }
+  const shown = added.slice(0, limit);
+  const lines = ['Files made by this ticket:'];
+  for (const p of shown) lines.push(`- ${p}: https://github.com/${repo}/blob/${encodePath(branch)}/${encodePath(p)}`);
+  if (added.length > shown.length) lines.push(`- and ${added.length - shown.length} more: see the pull request's Files changed tab.`);
+  return { lines, problem: null };
+}
+
 /**
  * The conflicted paths from `git merge-tree --write-tree --name-only`: line one
  * is the tree id, then one path per line up to the first blank line (after which
@@ -1480,6 +1792,179 @@ function mergedElsewhereNotice({ commentId, pr, mergedAt, armed }) {
   };
 }
 
+/**
+ * HIS MERGE WORD MEETS A PR THAT IS ALREADY MERGED: FINISH THE JOB (SP-216).
+ *
+ * On 11/11 the relay merged SP-207's PR #169 after a twelve-hour outage, but
+ * the read-back straight after came back "unreadable", so nothing was
+ * recorded. Every pass after that saw "the PR is already merged" (its own
+ * merge), refused, and told Dane to move the ticket himself; the bell kept
+ * listing it. A PR merged by hand on GitHub after his word ends the same way.
+ *
+ * Nothing is left to merge, so there is nothing to refuse: the only work left
+ * is the record the merge path writes after its own merge. This decides that,
+ * with no GitHub or tracker call, so it can be tested:
+ *
+ *   { act: 'not-merged' }  the gate said anything else; the caller goes on
+ *                          exactly as before (closed, draft, red checks ...).
+ *   { act: 'finish', mergedAt, marker, body, healed }
+ *                          mark his word spent with `marker` (terminal, the
+ *                          same shape `mergedNotice` writes), post `body`,
+ *                          move the ticket to `dest`, tell in-flight tickets
+ *                          main moved. `healed` is true when an earlier pass
+ *                          already sent the old refusal for this word; the
+ *                          body then says that refusal is replaced.
+ *
+ *   { act: 'stale', reason }
+ *                          GitHub says it merged BEFORE the newest PASS verdict
+ *                          (`verdictDate`, ms): the PR belongs to an earlier
+ *                          round (a "Next slice:" ticket whose new PR was never
+ *                          recorded). Finishing would mark unmerged work Live,
+ *                          so the caller refuses exactly as before.
+ *
+ * `dest` is `mergeDestination`'s answer (lib/nextSlice.js), read by the caller
+ * from the description: Live, or Queued when a "Next slice:" line names more.
+ *
+ * The caller MOVES the ticket first and only then posts `body` and writes
+ * `marker`: the merge is already done, so nothing irreversible waits on his
+ * word, and a move that fails must leave the word re-decidable so the next
+ * pass finishes the job (the SP-207 problem this exists to end).
+ */
+function alreadyMergedPlan({ gate, prJson, pr, commentId, priorRefusal, dest, verdictDate } = {}) {
+  if (!gate || gate.refusalCode !== R.prAlreadyMerged) return { act: 'not-merged' };
+  const mergedAt = String((prJson && prJson.mergedAt) || '').trim();
+  const mergedMs = Date.parse(mergedAt);
+  const passMs = Number(verdictDate);
+  if (Number.isFinite(mergedMs) && Number.isFinite(passMs) && passMs > 0 && mergedMs < passMs) {
+    return { act: 'stale', reason: `PR #${pr.number} merged at ${mergedAt}, before the newest PASS verdict, so it belongs to an earlier round` };
+  }
+  const base = String((prJson && prJson.baseRefName) || '').trim() || 'main';
+  const when = mergedAt ? `at ${mergedAt}` : 'at a time GitHub did not give';
+  const healed = Boolean(priorRefusal) && priorRefusal === gate.reason;
+  const toLive = String(dest && dest.status || '').toLowerCase() === 'live';
+  const body = [
+    `Merged: PR #${pr.number} (${pr.url}) was already merged into ${base} ${when} when this step came to merge it on your comment ${commentId}: an earlier relay pass merged it and could not read the result back, or it was merged by hand on GitHub. Nothing was left to merge, so this records it.`,
+    '',
+    toLive
+      ? `This ticket is now Live (${dest.why}).`
+      : `This ticket goes back to ${dest.status} for the next build pass, because ${dest.why}.`,
+    ...(healed ? ['', 'An earlier pass told you "the PR is already merged" and asked for the ticket to be moved by hand. That is no longer needed: this note replaces it.'] : []),
+    '',
+    '(Automatic — relay merge step.)',
+  ].join('\n');
+  return {
+    act: 'finish',
+    mergedAt,
+    // Terminal, like mergedNotice's: a merged PR is never decided on again.
+    marker: `merged PR #${pr.number} at ${mergedAt || 'an unknown time'}`,
+    body,
+    healed,
+  };
+}
+
+
+/**
+ * The lines this package writes on a ticket when it records a merge: the
+ * relay's own merge and its SP-216 finish ("Merged: PR #N ("), a lane's
+ * ("Merged by Lane A: PR #N (", "PR #N (...) is already merged"), the
+ * merged-elsewhere finish below ("Merged elsewhere: PR #N (") and
+ * fixup-live's close ("CLOSED, WORK ALREADY LIVE: PR #N (").
+ */
+function isMergeRecordFor(text, prNumber) {
+  const n = Number(prNumber);
+  if (!Number.isFinite(n)) return false;
+  const re = new RegExp(
+    `^\\s*(?:Merged(?: by Lane \\w+| elsewhere)?: PR #${n} \\(|PR #${n} \\(\\S+\\) is already merged|CLOSED, WORK ALREADY LIVE: PR #${n} \\()`,
+    'm',
+  );
+  return re.test(String(text || ''));
+}
+
+/**
+ * Was PR #`prNumber`'s merge already recorded on this ticket in an EARLIER
+ * round (SP-406)? True when a merge record for it is on the ticket and a
+ * review verdict is newer than that record: the ticket was merged, went back
+ * for its "Next slice:", and has been built and reviewed again since. Its
+ * newest `PR opened:` line still naming the old, merged PR then means the new
+ * PR was never recorded, not that this round's work is live.
+ *
+ * A record with no newer verdict is NOT an earlier round: that is the relay's
+ * own merge whose move did not stick, and finishing it is the point.
+ */
+function mergeRecordedInEarlierRound({ comments, prNumber } = {}) {
+  const all = byDateNewestFirst(comments || []);
+  const record = all.find((c) => isMergeRecordFor(c.comment_text, prNumber));
+  if (!record) return false;
+  const verdict = all.find(isLoopVerdict);
+  return Boolean(verdict) && commentDate(verdict) > commentDate(record);
+}
+
+/**
+ * Is PR #`prNumber`'s merge recorded ANYWHERE on this ticket (SP-406)? For a
+ * ticket back in a loop status (Rework, Queued, Building, In review) any
+ * record means its work was finished once already and the ticket is in a
+ * later round: a next slice, a question asked between slices, a send-back.
+ * Its newest `PR opened:` line naming the merged PR is then the old round's,
+ * so `fixup-live` and the `ask` guard never close it. Only the relay's
+ * Ready to launch path keeps the narrower mergeRecordedInEarlierRound, where
+ * a record with no newer verdict is its own merge whose move did not stick.
+ */
+function mergeRecordedOnTicket({ comments, prNumber } = {}) {
+  return (comments || []).some((c) => isMergeRecordFor(c && c.comment_text, prNumber));
+}
+
+/**
+ * A READY TO LAUNCH TICKET WHOSE OWN PR IS ALREADY MERGED, WITH NO MERGE WORD
+ * OF HIS (SP-406).
+ *
+ * WHY (2026-11-26). Seventeen WaveCenter catch-up tickets (WC-215 to WC-233)
+ * sat in Ready to launch for two days. Each one's own recorded PR had been
+ * merged on Nov 24 under the ORIGINAL ticket's merge word (PR #183 under
+ * WC-192), so no word of his was ever written on the catch-up ticket. The
+ * SP-216 finish runs only on his word, ready-catch-up skips a PR that is not
+ * open, and Waiting on You rightly left them off (merged): on nobody's list
+ * and in nobody's hands. A hand-run session moved all seventeen to Live.
+ *
+ * So the relay finishes it the way SP-216 does, without his word: the move
+ * to `dest` (from the "Next slice:" line), this note, main-moved. Decided
+ * here with no GitHub or tracker call:
+ *
+ *   { act: 'none' }           no `PR opened:` line: nothing to look at
+ *   { act: 'cannot-tell' }    GitHub could not be read: never moved on a guess
+ *   { act: 'open' }           its PR is open or closed unmerged: left as it is
+ *   { act: 'earlier-round' }  mergeRecordedInEarlierRound: the merged PR is
+ *                             an earlier slice's, so left as it is
+ *   { act: 'finish', mergedAt, body }
+ *
+ * @param ownPr     findPullRequest(comments), or null
+ * @param prJson    GitHub's reading of ownPr ({ state, mergedAt, baseRefName }),
+ *                  or null when it could not be read
+ * @param comments  the ticket's comments
+ * @param dest      mergeDestination(description)
+ * @param mergedAtLabel  the merge time for people (Mountain time), or ''
+ */
+function unaskedMergePlan({ ownPr, prJson, comments, dest, mergedAtLabel = '' } = {}) {
+  if (!ownPr) return { act: 'none', why: 'no "PR opened:" line on this ticket' };
+  const state = String((prJson && prJson.state) || '').trim().toUpperCase();
+  if (!state) return { act: 'cannot-tell', why: `GitHub could not be read for PR #${ownPr.number}, so whether it is merged is unknown` };
+  if (state !== 'MERGED') return { act: 'open', why: `PR #${ownPr.number} is ${state.toLowerCase()}, not merged` };
+  if (mergeRecordedInEarlierRound({ comments, prNumber: ownPr.number })) {
+    return { act: 'earlier-round', why: `PR #${ownPr.number}'s merge is already recorded here and the ticket has been reviewed again since, so its new pull request was never recorded` };
+  }
+  const base = String((prJson && prJson.baseRefName) || '').trim() || 'main';
+  const when = String(mergedAtLabel || '').trim() ? `at ${String(mergedAtLabel).trim()}` : 'at a time GitHub did not give';
+  const toLive = String(dest && dest.status || '').toLowerCase() === 'live';
+  const body = [
+    `Merged elsewhere: PR #${ownPr.number} (${ownPr.url}), this ticket's own pull request, was merged into ${base} ${when}, with no merge word from ${operatorName()} on this ticket: it went in under another ticket's merge, by hand on GitHub, or by an earlier pass that could not record it. Nothing is left to merge, so this records it.`,
+    '',
+    toLive
+      ? `This ticket is now Live (${dest.why}).`
+      : `This ticket goes back to ${dest.status} for the next build pass, because ${dest.why}.`,
+    '',
+    '(Automatic — relay merge step, SP-406.)',
+  ].join('\n');
+  return { act: 'finish', mergedAt: String((prJson && prJson.mergedAt) || ''), body };
+}
 
 /**
  * How long one unchanging CANNOT TELL may repeat before somebody is told.
@@ -1775,6 +2260,11 @@ module.exports = {
   mergeTreeConflictFiles,
   autoMergeArmedTooLong,
   mergedElsewhereNotice,
+  alreadyMergedPlan,
+  isMergeRecordFor,
+  mergeRecordedInEarlierRound,
+  mergeRecordedOnTicket,
+  unaskedMergePlan,
   IN_PASS_POLL_MS,
   MAX_IN_PASS_WAITS,
   mergeObserveBudget,
@@ -1789,13 +2279,23 @@ module.exports = {
   stripEditorFormatting,
   commentDate,
   isMergeCommand,
+  isMergeChoiceAnswer,
+  isAcknowledgment,
+  byDateNewestFirst,
   isReviewVerdict,
+  isLoopVerdict,
   isReviewPassed,
+  reviewedCommitOf,
   findPullRequest,
   findPullRequests,
   mergeDecision,
   checkState,
   githubGate,
+  rerunDecision,
+  rerunNote,
+  rerunStartedNote,
+  rerunUnstartedReason,
+  RERAN_MARKER,
   MERGE_STATE_STATUSES,
   unmetProtectionRule,
   markerKind,
@@ -1804,6 +2304,9 @@ module.exports = {
   refusalBusLine,
   conflictHandOffNotice,
   mergedNotice,
+  filesMadeLines,
+  FILES_MADE_LIMIT,
+  FILES_MADE_UNREADABLE,
   APPROVAL_CARRIES_OVER,
   // Getters LAST. Node's ESM named-import detection reads this list top to
   // bottom and stops at the first entry that is not a plain name, so a

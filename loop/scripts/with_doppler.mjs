@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * with_doppler.mjs — run a command under this product's Doppler project.
+ * with_doppler.mjs — run a command under this project's Doppler project.
  *
  *   node scripts/with_doppler.mjs node scripts/clickup.mjs queue
  *     → doppler run --project <dopplerProject> --config <dopplerConfig>
@@ -9,18 +9,41 @@
  * The npm scripts that need keys (`clickup`, `tracker:signins`, ...) go
  * through this, so the Doppler project and config come from the project
  * config, not from a literal in package.json (CLAUDE.md engineering rule 2):
- * a copy in another product reads that product's keys with no edit.
+ * a copy in another project reads that project's keys with no edit.
  *
  * stdin, stdout and stderr pass straight through (ticket commands read a
  * body from stdin), and the command's exit code is this script's, so a
  * caller still tells exit 3 from exit 1. A broken project config fails here,
  * loudly, before Doppler is asked for anything.
+ *
+ * The project config is the one found from the current folder up, unless
+ * the wrapped command names another with `--config <path>` (or
+ * `--config=<path>`), as `tracker:signins` does: then that settings file,
+ * the same one the command reads, names the Doppler project, so a project's
+ * sign-ins run from Spirality's checkout land in that project's Doppler.
+ *
+ * Otherwise, with SPIRALITY_PROJECT set to a project's checkout folder
+ * (SP-270), that project's settings file names the Doppler project and
+ * config, the same file the door then reads: a StarCaster lane run from
+ * Spirality's folder reads StarCaster's tracker token from StarCaster's
+ * Doppler, exactly as StarCaster's own copy does today, and the value is
+ * never printed. The variable passes through `doppler run` to the command.
  */
 
 import { spawn } from 'node:child_process';
 import { constants } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { loadProjectConfig, ProjectConfigError } from '../lib/projectConfig.mjs';
+import { loadProjectConfig, namedProjectFolder, ProjectConfigError } from '../lib/projectConfig.mjs';
+
+/** The settings file a wrapped command names with `--config`, or undefined. */
+export function configFileArg(command) {
+  for (let i = 0; i < command.length; i += 1) {
+    if (command[i] === '--') return undefined;
+    if (command[i] === '--config') return command[i + 1];
+    if (command[i].startsWith('--config=')) return command[i].slice('--config='.length);
+  }
+  return undefined;
+}
 
 /** The doppler arguments that run `command` under `config`'s project. */
 export function dopplerArgs(config, command) {
@@ -34,7 +57,7 @@ async function main(command) {
   }
   let config;
   try {
-    config = loadProjectConfig();
+    config = loadProjectConfig({ file: configFileArg(command), project: namedProjectFolder() });
   } catch (err) {
     if (!(err instanceof ProjectConfigError)) throw err;
     console.error(`with_doppler: the project config is not usable — ${err.message}`);

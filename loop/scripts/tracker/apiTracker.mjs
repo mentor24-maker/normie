@@ -37,17 +37,21 @@
  * With this tracker the project config's operator and machine ids are the
  * tracker's actor ids, so `user.id` compares as it does on ClickUp.
  *
- * The machine stamp keeps being written (the non-goal of this phase): a
- * comment or reply this tracker posts ends with the [machine] line, exactly
- * as on ClickUp, so the readers stay correct on either tracker.
+ * The machine stamp is not written (SP-26): every comment carries its
+ * author's actor, and every comment this door hands back says that actor's
+ * kind as `user.kind` ('human' or 'machine'), which is what the readers ask
+ * (lib/machineComment.js isMachineAuthored). Comments imported from ClickUp
+ * keep their stamp text as history, and the readers ignore it.
  *
  * The token is handed in, never printed and never logged.
  */
 
-import { stampCommentBody } from '../lib/machineComment.mjs';
 import { PRIORITY_VALUE, QUEUED, TERMINAL_STATUSES } from '../lib/loopStatuses.mjs';
 import { TRACKER_SEATS } from '../lib/expectedSecrets.mjs';
 import { fenceFor } from '../lib/operatorCard.mjs';
+
+/** A ticket's class fields (SP-345), by the API's names; createTask and updateTask pass each through. */
+const CLASS_KEYS = Object.freeze(['type', 'startedBy', 'outcome']);
 
 /** ClickUp's priority number -> the tracker's name. */
 const PRIORITY_NAME = Object.freeze(Object.fromEntries(Object.entries(PRIORITY_VALUE).map(([k, v]) => [v, k])));
@@ -104,8 +108,11 @@ const ms = (iso) => String(Date.parse(iso));
  * process (through `doppler run`) and never the loop session's environment.
  * Without it (a session started by hand), the hand-run seat's
  * (`TRACKER_TOKEN_HAND_RUN`). Only a machine seat's secret is accepted
- * (TRACKER_SEATS): any other name is refused, above all the operator's own,
- * so a loop can never sign in as him or be pointed at another key.
+ * (TRACKER_SEATS, plus the project's own lanes when the door passes
+ * projectSeats(config)): any other name is refused, above all the
+ * operator's own, so a loop can never sign in as him or be pointed at
+ * another key. A lane's runner that is refused here is a lane the project
+ * config's `projectLanes` does not name, and the message says so.
  */
 export function trackerTokenEnv(env = process.env, seats = TRACKER_SEATS) {
   const name = env.TRACKER_TOKEN_NAME;
@@ -116,7 +123,11 @@ export function trackerTokenEnv(env = process.env, seats = TRACKER_SEATS) {
   }
   const machine = seats.filter((s) => s.kind === 'machine').map((s) => s.secret);
   if (!machine.includes(name)) {
-    throw new Error(`TRACKER_TOKEN_NAME must name a loop's own tracker secret (${machine.join(', ')}), not "${name}".`);
+    // The projectLanes hint only for a name a lane's runner would export
+    // (TRACKER_TOKEN_<LANE>), never for a listed seat such as the operator's.
+    const laneLike = /^TRACKER_TOKEN_[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/.test(name) && name !== 'TRACKER_TOKEN_NAME' && !seats.some((s) => s.secret === name);
+    const hint = laneLike ? ` A lane of this project's own signs in only once its name is in the project config's "projectLanes".` : '';
+    throw new Error(`TRACKER_TOKEN_NAME must name a loop's own tracker secret (${machine.join(', ')}), not "${name}".${hint}`);
   }
   return name;
 }
@@ -136,6 +147,8 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
   let requests = 0;
   /** Actor names, read once per run: the API's answers carry ids only. */
   const names = new Map();
+  /** Actor kinds ('human' | 'machine'), read with the names. */
+  const kinds = new Map();
   /** Comment id -> its ticket, from every comment this run has read or written.
    *  A reply is posted on the ticket, so the ticket must be known. */
   const commentTicket = new Map();
@@ -168,6 +181,36 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
     return { res, json, text };
   }
 
+  /**
+   * A file's bytes, the one answer that is not JSON. `bytes` is a Buffer on
+   * success; a refusal's JSON message is read as `call` reads it.
+   */
+  async function download(path) {
+    requests += 1;
+    let res;
+    try {
+      res = await fetch(`${BASE}${path}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}`, Connection: 'close' },
+        signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+      });
+    } catch (err) {
+      return unreachable(err);
+    }
+    if (res.ok) {
+      try {
+        return { res, bytes: Buffer.from(await res.arrayBuffer()), json: null, text: '' };
+      } catch (err) {
+        return { ...unreachable(err), text: `the file did not arrive whole (${err?.message || err})` };
+      }
+    }
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+    if (json && json.message && !json.err) json = { ...json, err: json.message };
+    return { res, json, text };
+  }
+
   // Tracker ids are a capital prefix and a number (tracker/store.mjs refuses
   // any other prefix), and the store looks them up exactly; lib/waitsOn.js
   // lowercases the ids it reads, as ClickUp's are. So any case is the same id.
@@ -180,8 +223,17 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
     if (!names.has(id)) {
       const out = await call('GET', `/actors/${encodeURIComponent(id)}`);
       names.set(id, out.res.ok && out.json?.name ? out.json.name : `actor ${id}`);
+      const kind = out.res.ok ? out.json?.kind : null;
+      if (kind === 'human' || kind === 'machine' || kind === 'delegate') kinds.set(id, kind);
     }
     return names.get(id);
+  }
+
+  /** An actor's kind, read with its name; null when it could not be read. */
+  async function kindOf(id) {
+    if (id == null) return null;
+    await nameOf(id);
+    return kinds.get(id) ?? null;
   }
 
   async function taskFromTicket(t) {
@@ -205,6 +257,14 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
       date_created: ms(t.createdAt),
       date_updated: ms(t.updatedAt),
       version: t.version,
+      // Its place in its queue (SP-249), or null; the order rule reads it.
+      place: t.place ?? null,
+      // Its class (SP-345, lib/ticketClass.js): each a value or null. ClickUp
+      // has no such fields, so a ClickUp task never carries these keys.
+      type: t.type ?? null,
+      started_by: t.startedBy ?? null,
+      ...(t.suggestion ? { suggestion: t.suggestion } : {}),
+      outcome: t.outcome ?? null,
     };
   }
 
@@ -214,7 +274,7 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
       id: String(c.id),
       comment_text: c.body,
       comment: [{ text: c.body }],
-      user: { id: c.author, username: await nameOf(c.author) },
+      user: { id: c.author, username: await nameOf(c.author), kind: await kindOf(c.author) },
       date: ms(c.createdAt),
       parent: c.parent == null ? null : String(c.parent),
     };
@@ -235,7 +295,7 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
   }
 
   async function postOn(ticket, body, parent = null) {
-    const text = commentText(stampCommentBody(body));
+    const text = commentText(body);
     const out = await call('POST', `${ticketPath(ticket)}/comments`, parent == null ? { body: text } : { body: text, parent: Number(parent) });
     if (!out.res.ok) return out;
     return withJson(out, await commentFromRow(out.json));
@@ -253,11 +313,99 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
       const out = await call('GET', '/me');
       if (!out.res.ok) return out;
       names.set(out.json.id, out.json.name);
+      if (out.json.kind === 'human' || out.json.kind === 'machine') kinds.set(out.json.id, out.json.kind);
       return withJson(out, { user: { id: out.json.id, username: out.json.name, email: `${out.json.kind} actor in the tracker` } });
     },
 
     /** The configured project's details (name, prefix, GitHub repository, ...). Read-only. */
     projectDetails: () => call('GET', `/projects/${encodeURIComponent(project)}`),
+
+    /**
+     * The configured project's pipeline controls (SP-224) as `{ controls:
+     * [{ key, value, isDefault }] }`, defaults included. Read-only.
+     */
+    async pipelineSettings() {
+      const out = await call('GET', `/pipeline-controls/${encodeURIComponent(project)}`);
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.controls) || !out.json.controls.length) return refused(502, 'the tracker answered without any pipeline controls.');
+      return out;
+    },
+
+    /** The configured project's own lanes as the tracker keeps them, `{ project, lanes }`. Read-only. */
+    projectLanes: () => call('GET', `/pipeline-controls/${encodeURIComponent(project)}/lanes`),
+    /** Send the project config's own lanes (its `projectLanes`); the answer is the list as stored. */
+    healthReports: () => call('GET', `/health-reports/${encodeURIComponent(project)}`),
+    reportHealth: (report) => call('PUT', `/health-reports/${encodeURIComponent(project)}`, report),
+    setProjectLanes: (lanes) => call('PUT', `/pipeline-controls/${encodeURIComponent(project)}/lanes`, { lanes }),
+
+    /**
+     * Every project's pipeline controls this sign-in may see, `{ projects:
+     * [{ project: { slug, name }, own, controls }] }`: what the relay reads
+     * for each project's Quiet Days Before Moving (SP-277). Read-only.
+     */
+    async allPipelineControls() {
+      const out = await call('GET', '/pipeline-controls');
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.projects)) return refused(502, 'the tracker answered the pipeline controls without a list of projects.');
+      return out;
+    },
+
+    /**
+     * Spirality's releases (SP-265): `{ ownProject, ownRelease, projects:
+     * [{ slug, name, own, release, history }] }` for every project this
+     * sign-in may see. Read-only.
+     */
+    async releases() {
+      const out = await call('GET', '/releases');
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.projects)) return refused(502, 'the tracker answered the releases without a list of projects.');
+      return out;
+    },
+    /** One project's release record (`{ slug, own, release, history }`), for a read-back. */
+    projectRelease: (slug) => call('GET', `/releases/${encodeURIComponent(slug)}`),
+    /** Name a release for a project; the answer is the record as stored. */
+    nameRelease: (slug, release) => call('PUT', `/releases/${encodeURIComponent(slug)}`, { release }),
+    /** Roll a project back to the release it ran before; the answer is the record as stored. */
+    rollBackRelease: (slug) => call('POST', `/releases/${encodeURIComponent(slug)}/back`, {}),
+
+    /**
+     * Move a ticket, with every comment, file and event on it, into project
+     * `slug` under that project's next id; the answer names the new id
+     * (`ticket.id`), the old one (`from`) and the comment count. The old id
+     * keeps finding the ticket.
+     */
+    moveTicket: (task, slug) => call('POST', `${ticketPath(task)}/move`, { project: slug }),
+    /** The ticket as the tracker stores it, with every comment (replies too), for a read-back. */
+    ticketRecord: (task) => readTicket(task),
+
+    /**
+     * Which files each open pull request on the configured project changes
+     * (SP-349): `{ project, pullRequests: [{ number, ticket, repo, head,
+     * files, readAt }] }`. Read-only.
+     */
+    async prFiles() {
+      const out = await call('GET', `/pr-files/${encodeURIComponent(project)}`);
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.pullRequests)) return refused(502, 'the tracker answered the pull request files without a list.');
+      return out;
+    },
+    /** Record pull request `number`'s files (`{ ticket, repo, head, files }`); the answer is the record as stored. */
+    recordPrFiles: (number, body) => call('PUT', `/pr-files/${encodeURIComponent(project)}/${encodeURIComponent(String(number))}`, body),
+    /** Forget pull request `number`'s files (it merged or closed); `{ forgotten }` says whether there was a record. */
+    forgetPrFiles: (number) => call('DELETE', `/pr-files/${encodeURIComponent(project)}/${encodeURIComponent(String(number))}`),
+
+    /**
+     * The configured project's API usage rows (SP-398): `{ project, rows,
+     * byModel }`, newest first. Read-only.
+     */
+    async listUsage() {
+      const out = await call('GET', `/projects/${encodeURIComponent(project)}/usage`);
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.rows)) return refused(502, 'the tracker answered the API usage without a list of rows.');
+      return out;
+    },
+    /** Record one API usage row (`{ at, action, model, ticket, input, output, cacheWrite, cacheRead, session }`); the answer is the row as stored, 409 when the session already has one for that model. */
+    recordUsage: (body) => call('POST', `/projects/${encodeURIComponent(project)}/usage`, body),
 
     /** The tracker has no spaces: its one "list" is the configured project. */
     listsInSpace: async () => ({ res: { ok: true, status: 200, headers: { get: () => null } }, json: { lists: [{ id: project, name: `${project} (tracker project)` }] }, text: '' }),
@@ -286,6 +434,39 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
       return withJson(out, await taskFromTicket(out.json));
     },
 
+    /**
+     * When the ticket entered its current status, in ClickUp's "Time in
+     * Status" shape (`current_status.total_time.since`, milliseconds), from
+     * the ticket's history: the newest status move, or its filing when it
+     * never moved. Only `since` is filled; the tracker keeps no per-minute
+     * totals.
+     */
+    async getTimeInStatus(task) {
+      const out = await call('GET', `${ticketPath(task)}/events`);
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.events)) return refused(502, 'the tracker answered without a ticket history.');
+      const moves = out.json.events.filter((e) => e.field === 'status' || e.field === 'created');
+      const last = moves[moves.length - 1];
+      if (!last) return refused(502, `the tracker's history of ${task} has no filing or status move.`);
+      return withJson(out, { current_status: { status: last.to, total_time: { since: ms(last.at) } } });
+    },
+
+    /**
+     * A ticket's status moves, oldest first, as `{ moves: [{ at, to }] }`
+     * (`at` in milliseconds): its filing, into the status it was filed in,
+     * then every status change. For `stage-counts` (SP-206).
+     */
+    async getStatusHistory(task) {
+      const out = await call('GET', `${ticketPath(task)}/events`);
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.events)) return refused(502, 'the tracker answered without a ticket history.');
+      const moves = out.json.events
+        .filter((e) => e.field === 'status' || e.field === 'created')
+        .map((e) => ({ at: ms(e.at), to: e.to }));
+      if (!moves.length) return refused(502, `the tracker's history of ${task} has no filing or status move.`);
+      return withJson(out, { moves });
+    },
+
     async createTask(list, fields) {
       const body = {
         name: fields.name,
@@ -294,6 +475,7 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
       };
       if (fields.priority != null) body.priority = PRIORITY_NAME[fields.priority] ?? fields.priority;
       if (fields.tags) body.tags = fields.tags;
+      for (const key of CLASS_KEYS) if (fields[key] != null) body[key] = fields[key];
       const out = await call('POST', `/projects/${encodeURIComponent(projectFor(list))}/tickets`, body);
       if (!out.res.ok) return out;
       return withJson(out, await taskFromTicket(out.json));
@@ -312,6 +494,7 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
       if (fields.markdown_description !== undefined) body.description = fields.markdown_description;
       else if (fields.description !== undefined) body.description = fields.description;
       if (fields.priority !== undefined) body.priority = fields.priority == null ? null : (PRIORITY_NAME[fields.priority] ?? fields.priority);
+      for (const key of CLASS_KEYS) if (fields[key] !== undefined) body[key] = fields[key];
       const who = assigneeChange(fields.assignees);
       if (who.error) return refused(400, who.error);
       if (who.value !== undefined) body.assignee = who.value;
@@ -321,6 +504,12 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
       if (!out.res.ok || !out.json?.ticket) return out;
       return withJson(out, await taskFromTicket(out.json.ticket));
     },
+
+    /** A project's tags, saved and in use, as `{ tags: [{ name, ... }] }` (SP-356). */
+    listProjectTags: (slug) => call('GET', `/projects/${encodeURIComponent(projectFor(slug))}/tags`),
+
+    /** Save a tag on a project's list; one already there (any case) is HTTP 409. */
+    addProjectTag: (slug, name, description = '') => call('POST', `/projects/${encodeURIComponent(projectFor(slug))}/tags`, { name, description }),
 
     /** Add or drop one tag, guarded on the version read just before, so a
      *  tag written by someone else in between is never overwritten. Any
@@ -367,6 +556,34 @@ export function createApiTracker({ token, baseUrl, project, listId, timeoutMs, l
       if (!ticket) return refused(404, `comment ${commentId} was not read in this run, so its ticket is unknown; read the ticket's comments first.`);
       return postOn(ticket, body, commentId);
     },
+
+    /**
+     * The ticket's attachments, oldest first, without their bytes:
+     * `json.attachments` is `[{ id, name, type, size, addedBy, createdAt }]`.
+     */
+    async listAttachments(task) {
+      const out = await call('GET', `${ticketPath(task)}/attachments`);
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.attachments)) return refused(502, 'the tracker answered without an attachment list.');
+      return withJson(out, { attachments: out.json.attachments });
+    },
+
+    /** One attachment's bytes: `{ res, bytes }`, with `bytes` a Buffer when `res.ok`. */
+    downloadAttachment: (task, id) => download(`${ticketPath(task)}/attachments/${encodeURIComponent(String(id))}`),
+
+    /**
+     * The configured project's context documents, without their bytes:
+     * `json.docs` is `[{ id, name, type, size, addedBy, createdAt }]`.
+     */
+    async listProjectDocs() {
+      const out = await call('GET', `/projects/${encodeURIComponent(project)}/docs`);
+      if (!out.res.ok) return out;
+      if (!Array.isArray(out.json?.docs)) return refused(502, 'the tracker answered without a document list.');
+      return withJson(out, { docs: out.json.docs });
+    },
+
+    /** One context document's bytes: `{ res, bytes }`, with `bytes` a Buffer when `res.ok`. */
+    downloadProjectDoc: (id) => download(`/projects/${encodeURIComponent(project)}/docs/${encodeURIComponent(String(id))}`),
 
     /** A comment's replies, oldest first, in ClickUp's `{ comments }` shape. */
     async listReplies(commentId) {
