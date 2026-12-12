@@ -204,6 +204,130 @@ function yourMoveProblems(needed) {
 }
 
 /**
+ * THE MERGE CHOICE (SP-506). A question card may offer "merge the open pull
+ * request" as one lettered choice. Dane's reply "A" is then not a merge phrase
+ * the relay knows, so before this the relay read it as an answer for the
+ * builder and sent the ticket back to Rework (SP-504, 12/5). The card now names
+ * the letter on one machine-readable line in @@NEEDED, `Merge choice: A`, and
+ * the relay treats that letter, from him, as the merge authorisation.
+ *
+ * The same readers run on the card text `ask` is given and on the posted card
+ * (lines may be wrapped in `**`), so the check and the relay cannot disagree.
+ */
+const MERGE_CHOICE_LINE = /^\**\s*Merge choice:\s*\**\s*([A-Za-z])\s*\**\s*$/i;
+const LETTERED_OPTION = /^[*(\s]*([A-Za-z])\s*[.):](?=\s|\*|$)\s*\**\s*(.*)$/;
+
+/** The letter a card names as its merge choice ("A"), or null. */
+function readMergeChoice(text) {
+  for (const raw of String(text || '').split('\n')) {
+    const m = MERGE_CHOICE_LINE.exec(raw.trim());
+    if (m) return m[1].toUpperCase();
+  }
+  return null;
+}
+
+/**
+ * The merge choice of a POSTED card, read only from its NEEDED banner (the
+ * last block, from the "NEEDED FROM DANE:" line on), so a "Merge choice:" line
+ * in his quoted words or the context can never name the letter (SP-506).
+ */
+function readPostedMergeChoice(posted) {
+  const lines = String(posted || '').split('\n');
+  const label = bannerLabel().trim();
+  let at = -1;
+  lines.forEach((raw, i) => {
+    if (raw.trim().replace(/^\*+\s*/, '').startsWith(label)) at = i;
+  });
+  if (at < 0) return null;
+  const first = lines[at].trim().replace(/^\*+\s*/, '').slice(label.length).trim();
+  return readMergeChoice([first, ...lines.slice(at + 1)].join('\n'));
+}
+
+/** Problems for a "Merge choice:" line sitting outside @@NEEDED; [] when none. */
+function mergeChoiceOutsideNeededProblems(card) {
+  for (const part of ['asked', 'when', 'context', 'evidence']) {
+    if (readMergeChoice(card[part])) {
+      return [`A "Merge choice:" line is in @@${part.toUpperCase()}. It belongs only in @@NEEDED, beside the options it names.`];
+    }
+  }
+  return [];
+}
+
+/** The lettered options of an ask, as [{ letter, text }]. */
+function letteredOptions(needed) {
+  const out = [];
+  for (const raw of String(needed || '').split('\n')) {
+    const m = LETTERED_OPTION.exec(raw.trim());
+    if (m) out.push({ letter: m[1].toUpperCase(), text: m[2] });
+  }
+  return out;
+}
+
+/** What is wrong with a card's merge choice, as sentences; [] when it is good. */
+function mergeChoiceProblems(needed) {
+  const options = letteredOptions(needed);
+  const choice = readMergeChoice(needed);
+  const offering = options.filter((o) => /^merge\b/i.test(o.text.replace(/^\**/, '')));
+  if (choice === null) {
+    if (!offering.length) return [];
+    return [
+      `Option ${offering[0].letter} of @@NEEDED offers a merge, but the card has no "Merge choice: ${offering[0].letter}" line.\n` +
+      '  A reply of a bare letter is not a merge phrase: without that line the relay reads it as an answer\n' +
+      '  for the builder and sends the ticket back to Rework (SP-504). Add the line on its own, or do not\n' +
+      '  offer the merge as a lettered choice (a merge phrase works only on Ready to launch).',
+    ];
+  }
+  if (!options.some((o) => o.letter === choice)) {
+    return [
+      `"Merge choice: ${choice}" names an option the card does not have (its lettered options: ` +
+      `${options.map((o) => o.letter).join(', ') || 'none'}). Name the letter of the option that merges.`,
+    ];
+  }
+  const chosen = options.find((o) => o.letter === choice);
+  if (!/^merge\b/i.test(chosen.text.replace(/^\**/, ''))) {
+    return [
+      `"Merge choice: ${choice}" names option ${choice}, which does not start with "Merge". Name the letter of the option that merges,\n` +
+      '  or a wrong letter would turn a different answer into a merge.',
+    ];
+  }
+  return [];
+}
+
+/**
+ * A command that writes a value INTO Doppler: `doppler secrets set` or
+ * `doppler secrets upload` (and the singular `secret`), anywhere on a line,
+ * fenced or not. Both print the value they wrote, and `--silent` does not
+ * hide that table (DOCTRINE 4.1, "The pipe has a direction").
+ */
+const DOPPLER_WRITE = /\bdoppler\s+secrets?\s+(?:set|upload)\b/i;
+
+/**
+ * A card may not hand Dane a command that writes a secret into Doppler.
+ *
+ * WHY (2026-11-18). Upwork Blaster's UB-7 card told him to run
+ * `doppler secrets set APP_PASSWORD ...` with no value, "asks you for the
+ * password and never shows it". It does neither: with no value it reads stdin
+ * until a line holding only ".", echoing every character. He typed, nothing
+ * was stored, he replied "done", and the ticket went on with no keys. Given a
+ * value, the same command prints it back in a table. DOCTRINE 4.1 already
+ * said a value to be entered goes in through the dashboard, by him; this is
+ * that rule, checked. @@ASKED is exempt: it is his words, quoted.
+ */
+function dopplerWriteProblems(card) {
+  const sections = ['context', 'needed'].filter((name) => DOPPLER_WRITE.test(card[name] || ''));
+  if (!sections.length) return [];
+  return [
+    `${sections.map((name) => `@@${name.toUpperCase()}`).join(' and ')} tells Dane to run \`doppler secrets set\`\n` +
+    '  (or `upload`). That command shows the value: with no value it echoes what he types\n' +
+    '  and waits for a line holding only ".", and with one it prints the value back,\n' +
+    '  `--silent` or not (DOCTRINE 4.1). Send him to the Doppler dashboard page for the\n' +
+    '  project and config instead, say per key whether he makes the value up or gets it\n' +
+    '  from somewhere, and check his "done" with `doppler secrets --only-names`. If the\n' +
+    '  card has to mention the command, paraphrase it ("the Doppler set command").',
+  ];
+}
+
+/**
  * Everything wrong with a card, as plain sentences an agent can act on.
  * Returns an empty array when the card is good. Reports ALL problems at once
  * rather than the first — a one-at-a-time gate turns into three round trips.
@@ -239,8 +363,12 @@ function validateCard(card) {
     );
   }
   problems.push(...yourMoveProblems(card.needed));
+  problems.push(...mergeChoiceProblems(card.needed));
+  problems.push(...mergeChoiceOutsideNeededProblems(card));
 
   problems.push(...evidenceProblems(card));
+
+  problems.push(...dopplerWriteProblems(card));
 
   // @@ASKED is exempt: the card puts his words in a fence of its own, where a
   // "> " line of his is literal text and survives.
@@ -855,6 +983,8 @@ module.exports = {
   fencedBlocks,
   contentLines,
   evidenceProblems,
+  DOPPLER_WRITE,
+  dopplerWriteProblems,
   CONTEXT_MIN_WORDS,
   CONTEXT_MAX_WORDS,
   BANNER_RULE,
@@ -865,6 +995,12 @@ module.exports = {
   YOUR_MOVES,
   readYourMove,
   yourMoveProblems,
+  MERGE_CHOICE_LINE,
+  readMergeChoice,
+  readPostedMergeChoice,
+  mergeChoiceOutsideNeededProblems,
+  letteredOptions,
+  mergeChoiceProblems,
   validateCard,
   cardSurvived,
   BANNER_COLOR,

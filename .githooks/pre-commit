@@ -4,5 +4,13 @@ set -euo pipefail
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
+# git runs hooks with GIT_DIR, GIT_INDEX_FILE and friends pointing at this
+# repository. verify needs none of them, and the copied loop tests build
+# throwaway repositories with plain `git` calls: with these set, their
+# `init`, `commit` and `checkout` land on THIS repository instead (it moved
+# local main and set core.bare on 2026-12-11, NO-8). Clear every one.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
 echo "pre-commit: running verify (typecheck, lint, test, audit)..."
 npm run verify
