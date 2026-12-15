@@ -20,7 +20,8 @@
     "verify": "npm run typecheck && npm run lint && npm test && npm run test:loop && npm run audit:ci",
     "verify:full": "npm run verify && npm run build",
     "clickup": "node loop/scripts/with_doppler.mjs node loop/scripts/clickup.mjs",
-    "doctor": "node loop/scripts/doctor.mjs"
+    "doctor": "node loop/scripts/doctor.mjs",
+    "db:backup": "node loop/scripts/with_doppler.mjs scripts/db_backup.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.0",
