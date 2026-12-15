@@ -32,5 +32,15 @@
   "trackerPrefix": "NO",
   "tracker": "api",
   "trackerUrl": "http://mac-mini.local:4180",
-  "trackerApiUrl": "http://127.0.0.1:4180"
+  "trackerApiUrl": "http://127.0.0.1:4180",
+  "busProject": "normie",
+  "applicationChecks": [
+    {
+      "name": "db-backup-fresh",
+      "command": "node scripts/db_backup_check.mjs",
+      "everyMinutes": 60,
+      "alarm": true,
+      "timeoutSeconds": 30
+    }
+  ]
 }

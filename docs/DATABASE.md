@@ -48,6 +48,7 @@ alone.
 | The nightly schedule | `scripts/install_db_backup.sh` (launchd job `com.normie.db-backup`) |
 | The restore check | `scripts/db_restore_local.sh` |
 | The log | `~/loop-logs/normie-db-backup.log` (lines start `db backup OK` or `db backup FAILED`) |
+| The alarm | `scripts/db_backup_check.mjs` (run by the relay; see "The alarm" below) |
 
 ### Setting it up on the Mini (once)
 
@@ -104,6 +105,54 @@ ssh -t mac-mini.local 'zsh -lc "cd ~/WebApps/normie && ./scripts/install_db_back
 
 `--print-plist` shows the launch file without installing anything;
 `--uninstall` removes the job and leaves the copies.
+
+### The alarm
+
+You should not have to remember to check. `scripts/db_backup_check.mjs`
+looks at the newest copy in `~/normie-backups/` and prints one line:
+
+- `db backup check OK: newest copy normie-2026-12-15.sql.gz (1.2 MB, taken 2026-12-15 02:31 MST), 6 hours ago.`
+  when the newest copy is fine (exit 0);
+- `db backup check FAILED: ...` (exit 1) when there is **no copy** (or no
+  folder), the newest copy is **more than 36 hours old** (a night was
+  missed), or it is **less than half the size** of the copy before it (it
+  has probably lost tables).
+
+It only reads the folder: it never opens, changes or sends a copy.
+
+It is listed in `spirality.project.json` under `applicationChecks`
+(`db-backup-fresh`, every 60 minutes, `alarm: true`). Spirality's relay runs
+the checks that are due and posts what changed to Normie's bus, the standing
+**Team chat** ticket in Normie's queue (status Live; `busProject` in the same
+file). A failure is posted starting `ALARM:`, which also texts Dane; a quiet
+Team chat means the copies are fine.
+
+Run it by hand any time:
+
+```bash
+cd ~/WebApps/normie && node scripts/db_backup_check.mjs
+```
+
+Note: the relay only runs these checks when Normie's relay job runs
+Spirality's relay (`~/WebApps/spirality/scripts/run_relay.sh --tick` with
+`SPIRALITY_PROJECT` set to this checkout, as Reel Spinner's does). Until
+Normie's job is moved over, the check is only run by hand.
+
+#### When the alarm fires
+
+1. Run the check by hand (above) to see the line again.
+2. Look at the job and its last run:
+   `./scripts/install_db_backup.sh --status`. The log line starting
+   `db backup FAILED:` says why (no `pg_dump`, no `NORMIE_DB_URL` in
+   Doppler, the database could not be reached, a copy that was not whole).
+3. **No copy / stale:** fix what the log names, then take a copy now with
+   `npm run db:backup` and run the check again. If the hosted project is
+   paused (see "The free plan's pause" below), restore it from the
+   Supabase dashboard first.
+4. **Shrank:** do not delete anything. Load the small copy into the local
+   stack (`./scripts/db_restore_local.sh <file>`, below) and see what is
+   missing. If tables really were lost in the hosted database, the copy
+   before it is the one to restore from, and that is Dane's decision.
 
 ### Restoring a copy into the local stack (to check it)
 
