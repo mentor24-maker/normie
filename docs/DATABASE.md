@@ -27,9 +27,18 @@ it) holding:
 Not in it: uploaded images in Supabase Storage, sign-in sessions (players
 sign in again after a restore), and nothing ever leaves the Mini.
 
+Both parts are read from **one moment** of the database: the script opens
+a read-only transaction, shares its snapshot (`pg_export_snapshot()`), and
+both `pg_dump` calls read through it (`--snapshot`). So a player who signs up
+or deletes their account while the copy runs is either wholly in it or
+wholly out of it, and the copy always loads back. (Without that, a profile
+could land in the copy without its account, and the restore would refuse
+the whole file.)
+
 A copy is only kept when it is whole: the script checks the file is a
-readable gzip, is not empty, and ends with `pg_dump`'s closing line. A run
-that fails keeps nothing and leaves the earlier copies alone.
+readable gzip, is not empty, and that both parts end with `pg_dump`'s
+closing line. A run that fails keeps nothing and leaves the earlier copies
+alone.
 
 ### The pieces
 
@@ -45,21 +54,24 @@ that fails keeps nothing and leaves the earlier copies alone.
 These three steps are for Dane, or for a Claude session he starts by hand on
 the Mini. A loop lane never does them.
 
-1. **Install `pg_dump`** (the standard Postgres copy tool):
+1. **Install `pg_dump` and `psql`** (the standard Postgres copy tool and
+   its command line; one package holds both):
 
    ```bash
    brew install libpq
    ```
 
-   The script finds it where Homebrew puts it. If the hosted database is ever
-   a newer Postgres than this `pg_dump`, the script stops with one line naming
-   the version to install (e.g. `brew install postgresql@18`).
+   The script finds it where Homebrew puts it, and when several are
+   installed it uses the newest. If the hosted database is ever a newer
+   Postgres than this `pg_dump`, the script stops with one line naming the
+   version to install (e.g. `brew install postgresql@18`).
 
 2. **Add the connection string to Doppler.** It holds the database password,
    so it is a real secret value and Dane's step. In the Supabase dashboard,
    open Normie's project, then **Connect** (or Project Settings, Database),
    and copy the **Session pooler** connection string, with the password
-   filled in. Then in Terminal on the Mini:
+   filled in. (Not the Transaction pooler: the shared snapshot needs one
+   connection that stays the same for the whole copy.) Then in Terminal on the Mini:
 
    ```bash
    doppler secrets set NORMIE_DB_URL --project normie --config dev

@@ -31,6 +31,24 @@ case "\${FAKE_MODE:-ok}" in
 esac
 `;
 
+// A stand-in psql for the session that holds the snapshot: answers
+// pg_export_snapshot() with a fixed id and records when the transaction ends,
+// so the tests can check both dumps ran inside it.
+const SNAPSHOT_ID = "00000003-0000001B-1";
+const FAKE_PSQL = `#!/bin/bash
+while IFS= read -r line; do
+  case "$line" in
+    *pg_export_snapshot*)
+      if [ "\${FAKE_PSQL_MODE:-ok}" = "refuse" ]; then
+        echo "psql: error: connection to server failed" >&2; exit 2
+      fi
+      echo "SNAPSHOT EXPORTED" >> "$FAKE_LOG"
+      echo "${SNAPSHOT_ID}" ;;
+    COMMIT*) echo "SNAPSHOT RELEASED" >> "$FAKE_LOG" ;;
+  esac
+done
+`;
+
 let work: string;
 let backupDir: string;
 let fakeDump: string;
@@ -63,6 +81,8 @@ beforeEach(() => {
   fakeLog = path.join(work, "pg_dump.log");
   writeFileSync(fakeDump, FAKE_PG_DUMP);
   chmodSync(fakeDump, 0o755);
+  writeFileSync(path.join(work, "psql"), FAKE_PSQL);
+  chmodSync(path.join(work, "psql"), 0o755);
 });
 
 afterEach(() => {
@@ -81,6 +101,38 @@ describe("scripts/db_backup.sh", () => {
     const calls = readFileSync(fakeLog, "utf8");
     expect(calls).toContain("--data-only --table=auth.users --table=auth.identities");
     expect(calls).toContain("--schema=public --no-owner");
+  });
+
+  it("reads both parts from one snapshot, held open until both dumps finish", () => {
+    const { code, output } = run({});
+    expect(code, output).toBe(0);
+    const lines = readFileSync(fakeLog, "utf8").split("\n");
+    const dumps = lines.filter((line) => line.includes("--no-owner"));
+    expect(dumps).toHaveLength(2);
+    for (const dump of dumps) expect(dump).toContain(`--snapshot=${SNAPSHOT_ID}`);
+    const exported = lines.indexOf("SNAPSHOT EXPORTED");
+    const released = lines.indexOf("SNAPSHOT RELEASED");
+    expect(exported).toBeGreaterThanOrEqual(0);
+    expect(released).toBeGreaterThan(exported);
+    for (const dump of dumps) {
+      const at = lines.indexOf(dump);
+      expect(at).toBeGreaterThan(exported);
+      expect(at).toBeLessThan(released);
+    }
+  });
+
+  it("keeps nothing when the snapshot cannot be opened", () => {
+    const { code, output } = run({ FAKE_PSQL_MODE: "refuse" });
+    expect(code).not.toBe(0);
+    expect(output).toContain("could not open a snapshot");
+    expect(copies()).toHaveLength(0);
+  });
+
+  it.each(["0", "-1", "two", "07"])("refuses a keep setting of %j before taking a copy", (keep) => {
+    const { code, output } = run({ NORMIE_BACKUP_KEEP: keep });
+    expect(code).not.toBe(0);
+    expect(output).toContain("NORMIE_BACKUP_KEEP must be a whole number of at least 1");
+    expect(output).not.toContain("db backup OK");
   });
 
   it("hands the password to pg_dump in the environment, never on its command line or in the output", () => {
