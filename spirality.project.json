@@ -8,6 +8,7 @@
   "githubRepo": "mentor24-maker/normie",
   "dopplerProject": "normie",
   "dopplerConfig": "dev",
+  "dopplerLaneTokenFile": "~/.config/spirality/normie-lanes.doppler-token",
   "launchdPrefix": "com.normie",
   "logDir": "~/loop-logs",
   "mergePhrases": [
