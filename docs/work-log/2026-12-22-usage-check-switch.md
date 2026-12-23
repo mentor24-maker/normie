@@ -1,0 +1,3 @@
+## 2026-12-22 — Turn on the usage check so lanes switch Claude accounts (#74)
+
+Normie's background workers (the "lanes") never looked at how much of the Claude account's allowance was used, so they ran until the account hit its limit and stopped. We added one setting, `usageLimitSleep`, to the project's lane settings file. With it on, a worker that a usage limit interrupts now waits for the reset instead of failing. Once Normie moves to the newer lane release (release-5), the same setting also makes workers stop at the cutoff set on the Settings page (97%) and move to the other stored Claude account. No app code changed.

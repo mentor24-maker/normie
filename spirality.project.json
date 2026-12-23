@@ -35,6 +35,7 @@
   "trackerUrl": "http://mac-mini.local:4180",
   "trackerApiUrl": "http://127.0.0.1:4180",
   "busProject": "normie",
+  "usageLimitSleep": true,
   "applicationChecks": [
     {
       "name": "db-backup-fresh",
