@@ -92,15 +92,10 @@ export function AdminCryptoHoldersWorkspace() {
   return (
     <section className="admin-stack">
       <section className="admin-section">
-        <div className="admin-toolbar">
+        <div className="admin-toolbar alphire-admin-title-row">
           <div>
-            <div className="panel-label">Crypto</div>
-            <h2>$NORMIE Holders Directory</h2>
-            <p className="page-copy admin-copy">
-              Registered players with linked Solana wallets, live {NORMIE_TOKEN_SYMBOL} balances, and USD
-              estimates. Click a wallet address to send {NORMIE_TOKEN_SYMBOL} from your Solana wallet.
-            </p>
-            <p className="page-copy admin-copy">{summary}</p>
+            <h1 className="alphire-admin-title">Crypto</h1>
+            <p className="alphire-admin-title-line">{summary}</p>
           </div>
           <div className="admin-actions">
             <button

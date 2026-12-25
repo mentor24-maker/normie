@@ -518,10 +518,10 @@ export function AdminGalleryWorkspace() {
   return (
     <section className="admin-stack">
       <section className="admin-section">
-        <div className="admin-gallery-page-header">
+        <div className="admin-gallery-page-header alphire-admin-title-row">
           <div className="admin-gallery-page-heading">
-            <div className="panel-label">Gallery</div>
-            <h2>Gallery Media Library</h2>
+            <h1 className="alphire-admin-title">Gallery</h1>
+            <p className="alphire-admin-title-line">The media library for pages and polls.</p>
           </div>
           <div className="admin-actions">
             <button

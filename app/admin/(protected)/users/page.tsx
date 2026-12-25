@@ -9,14 +9,13 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
 
   return (
     <AdminUsersWorkspace
-      eyebrow="Player Management"
-      formTitleNew="Register player"
-      formTitleEdit="Edit player"
+      pageTitle="Users"
+      formTitleNew="Register Player"
+      formTitleEdit="Edit Player"
       introCopy="Manage registered end users, player profiles, poll responses, and point history."
       newButtonLabel="New Player"
       createButtonLabel="Create Player"
-      directoryEyebrow="Player Directory"
-      directoryTitle="All registered players"
+      directoryTitle="All Registered Players"
       emptyMessage="No registered players found."
       initialSelectedUserId={user?.trim() ?? ""}
     />

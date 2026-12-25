@@ -244,13 +244,12 @@ function DirectoryTableSortButton({
 type AdminUsersWorkspaceProps = {
   apiPath?: string;
   directoryKind?: "users" | "team";
-  eyebrow?: string;
+  pageTitle?: string;
   formTitleNew?: string;
   formTitleEdit?: string;
   introCopy?: string;
   newButtonLabel?: string;
   createButtonLabel?: string;
-  directoryEyebrow?: string;
   directoryTitle?: string;
   emptyMessage?: string;
   initialSelectedUserId?: string;
@@ -259,14 +258,13 @@ type AdminUsersWorkspaceProps = {
 export function AdminUsersWorkspace({
   apiPath = "/api/admin/users",
   directoryKind = "users",
-  eyebrow = "User Management",
-  formTitleNew = "Register user",
-  formTitleEdit = "Edit user",
+  pageTitle = "Users",
+  formTitleNew = "Register User",
+  formTitleEdit = "Edit User",
   introCopy = "Manage registered player accounts, profile status, poll responses, and related end-user artifacts.",
   newButtonLabel = "New User",
   createButtonLabel = "Create User",
-  directoryEyebrow = "User Directory",
-  directoryTitle = "All users",
+  directoryTitle = "All Users",
   emptyMessage = "No users found.",
   initialSelectedUserId = ""
 }: AdminUsersWorkspaceProps) {
@@ -541,11 +539,10 @@ export function AdminUsersWorkspace({
   return (
     <section className="admin-stack">
       <section className="admin-section">
-        <div className="admin-toolbar">
+        <div className="admin-toolbar alphire-admin-title-row">
           <div>
-            <div className="panel-label">{eyebrow}</div>
-            <h2>{selectedUserId ? formTitleEdit : formTitleNew}</h2>
-            <p className="page-copy admin-copy">
+            <h1 className="alphire-admin-title">{pageTitle}</h1>
+            <p className="alphire-admin-title-line">
               {introCopy}
             </p>
           </div>
@@ -568,6 +565,8 @@ export function AdminUsersWorkspace({
             </button>
           </div>
         </div>
+
+        <h2 className="admin-section-heading">{selectedUserId ? formTitleEdit : formTitleNew}</h2>
 
         <div className="admin-form-grid">
           <label className="field">
@@ -712,7 +711,6 @@ export function AdminUsersWorkspace({
       <section className="admin-section">
         <div className="admin-toolbar">
           <div>
-            <div className="panel-label">{directoryEyebrow}</div>
             <h2>{directoryTitle}</h2>
             <p className="page-copy admin-copy">{userSummary}</p>
           </div>

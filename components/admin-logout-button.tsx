@@ -13,8 +13,8 @@ export function AdminLogoutButton() {
   }
 
   return (
-    <button className="admin-nav-link admin-logout-button" onClick={() => void handleLogout()} type="button">
-      Logout
+    <button className="alphire-admin-nav-link alphire-admin-logout" onClick={() => void handleLogout()} type="button">
+      Log Out
     </button>
   );
 }

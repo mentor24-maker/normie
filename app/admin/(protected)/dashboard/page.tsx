@@ -1,48 +1,34 @@
 import Link from "next/link";
 
+const HOME_TILES: ReadonlyArray<{ href: string; name: string; line: string }> = [
+  { href: "/admin/polls", name: "Polls", line: "Import, review and publish poll questions." },
+  { href: "/admin/builder", name: "Builder", line: "Pages, templates and saved modules." },
+  { href: "/admin/gallery", name: "Gallery", line: "The media library for pages and polls." },
+  { href: "/admin/shop", name: "Shop", line: "Products for merch modules." },
+  { href: "/admin/game", name: "Game", line: "Levels, scoring and rewards." },
+  { href: "/admin/blog", name: "Blog", line: "Posts, topics, categories and tags." },
+  { href: "/admin/crypto", name: "Crypto", line: "Linked wallets and $NORMIE balances." },
+  { href: "/admin/users", name: "Users", line: "Players, their answers and points." },
+  { href: "/admin/team", name: "Team", line: "Team accounts and roles." }
+];
+
 export default function AdminDashboardPage() {
   return (
-    <section className="admin-hub-grid">
-      <article className="admin-hub-card admin-hub-card-blue">
-        <div className="panel-label">Polls</div>
-        <h2>Poll uploads and management</h2>
-        <p className="panel-copy">
-          Bring in CSVs, review the full poll list, and bulk delete anything you do not want live.
-        </p>
-        <Link className="admin-hub-link" href="/admin/polls">
-          Open Polls
-        </Link>
-      </article>
-      <article className="admin-hub-card admin-hub-card-gold">
-        <div className="panel-label">Builder</div>
-        <h2>Modular page templates</h2>
-        <p className="panel-copy">
-          Assemble reusable sections, layouts, and content modules with a live preview.
-        </p>
-        <Link className="admin-hub-link" href="/admin/builder">
-          Open Builder
-        </Link>
-      </article>
-      <article className="admin-hub-card admin-hub-card-mint">
-        <div className="panel-label">Gallery</div>
-        <h2>Local media library</h2>
-        <p className="panel-copy">
-          Browse `/images`, upload fresh assets into `/images/gallery`, and reuse them in the builder.
-        </p>
-        <Link className="admin-hub-link" href="/admin/gallery">
-          Open Gallery
-        </Link>
-      </article>
-      <article className="admin-hub-card admin-hub-card-blue">
-        <div className="panel-label">Game</div>
-        <h2>Progression and rewards</h2>
-        <p className="panel-copy">
-          Shape level tiers and point redemptions for the player engagement layer.
-        </p>
-        <Link className="admin-hub-link" href="/admin/game">
-          Open Game
-        </Link>
-      </article>
+    <section className="admin-stack">
+      <div className="alphire-admin-title-row">
+        <div>
+          <h1 className="alphire-admin-title">Home</h1>
+          <p className="alphire-admin-title-line">Pick a screen to work on.</p>
+        </div>
+      </div>
+      <div className="alphire-admin-tiles">
+        {HOME_TILES.map((tile) => (
+          <Link className="alphire-admin-tile" href={tile.href} key={tile.href}>
+            <span className="alphire-admin-tile-name">{tile.name}</span>
+            <span className="alphire-admin-tile-line">{tile.line}</span>
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }

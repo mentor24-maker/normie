@@ -292,6 +292,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
     return (
       <div className="admin-stack">
         <section className="admin-section">
+          <h1 className="alphire-admin-title">Edit Poll</h1>
           <p className="page-copy admin-copy">Loading poll…</p>
         </section>
       </div>
@@ -302,7 +303,8 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
     return (
       <div className="admin-stack">
         <section className="admin-section">
-          <div className="admin-toolbar">
+          <div className="admin-toolbar alphire-admin-title-row">
+            <h1 className="alphire-admin-title">Edit Poll</h1>
             <Link className="secondary-button" href="/admin/polls">
               Back to Poll Manager
             </Link>
@@ -317,11 +319,10 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
   return (
     <div className="admin-stack">
       <section className="admin-section admin-poll-editor-page">
-        <div className="admin-toolbar admin-poll-editor-toolbar">
+        <div className="admin-toolbar admin-poll-editor-toolbar alphire-admin-title-row">
           <div>
-            <div className="panel-label">Polls</div>
-            <h2>{isCreating ? "Create Poll" : "Edit Poll"}</h2>
-            <p className="page-copy admin-copy">{isCreating ? "Create a single poll without using CSV import." : `Order #${poll?.order_index}`}</p>
+            <h1 className="alphire-admin-title">{isCreating ? "Create Poll" : "Edit Poll"}</h1>
+            <p className="alphire-admin-title-line">{isCreating ? "Create a single poll without using CSV import." : `Order #${poll?.order_index}`}</p>
           </div>
           <div className="admin-actions">
             <Link className="secondary-button" href="/admin/polls">

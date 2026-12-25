@@ -5,14 +5,13 @@ export default function TeamPage() {
     <AdminUsersWorkspace
       apiPath="/api/admin/team"
       directoryKind="team"
-      eyebrow="Team Management"
-      formTitleNew="Register team member"
-      formTitleEdit="Edit team member"
+      pageTitle="Team"
+      formTitleNew="Register Team Member"
+      formTitleEdit="Edit Team Member"
       introCopy="Create accounts for your team, assign roles, and keep notes on who should manage the back end."
       newButtonLabel="New Team Member"
       createButtonLabel="Create Team Member"
-      directoryEyebrow="Team Directory"
-      directoryTitle="All team members"
+      directoryTitle="All Team Members"
       emptyMessage="No team members found."
     />
   );

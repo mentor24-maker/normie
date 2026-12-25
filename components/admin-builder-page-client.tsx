@@ -8,7 +8,7 @@ const AdminBuilderWorkspace = dynamic(
     ssr: false,
     loading: () => (
       <section className="admin-section">
-        <div className="panel-label">Builder</div>
+        <h1 className="alphire-admin-title">Builder</h1>
         <h2>Loading page builder...</h2>
         <p className="page-copy admin-copy">
           Pulling in the editor only when this page is opened keeps the rest of admin lighter.

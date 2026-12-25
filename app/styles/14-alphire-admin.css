@@ -1,0 +1,313 @@
+/*
+  Alphire UX base values and the admin frame's own rules (NO-16).
+
+  Every rule in this file starts with `.alphire-admin`, the class on the admin
+  frame (app/admin/(protected)/layout.tsx). Nothing here is set in :root or on a
+  bare tag, so the public site, the player portal and the page builder never
+  see it. The page builder's screen is left out of the frame's type rules
+  (.alphire-admin-builder). See docs/ALPHIRE_UX.md.
+
+  The block between the two marker comments is the shared token file, copied
+  byte for byte except that its `:root` selector is `.alphire-admin`.
+  Never edit it by hand: lib/alphire-ux.test.ts compares it to a recorded copy.
+*/
+
+/* alphire-ux tokens: begin */
+/*
+ * Alphire UX: the base values every Alphire app's screens are drawn with.
+ *
+ * Each value here is a named value (a CSS custom property, a "token"). The
+ * rulebook, docs/RULEBOOK.md section 2, lists every one with its value and
+ * what it is for, and `npm run verify` fails when the two disagree
+ * (test/tokens.test.mjs). Change both in the same pull request.
+ *
+ * Only :root lives in this file: no rule for any element. An app adds its own
+ * tokens after these, in a group of its own, for parts of its screens that no
+ * Alphire token covers (RULEBOOK 2.6).
+ */
+.alphire-admin {
+  /* Type (RULEBOOK section 2, Type). */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.82rem;
+  --text-base: 0.9rem;
+  --text-md: 1rem;
+  --text-lg: 1.1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.875rem;
+  --text-code: 0.9em;
+  --page-title-size: var(--text-2xl);
+  --page-desc-size: var(--text-sm);
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+
+  /* Ink, borders, backgrounds (RULEBOOK section 2, Ink, Borders and Backgrounds). */
+  --ink-primary: #000000;
+  --ink-secondary: #475569;
+  --ink-muted: #5f6e85;
+  --ink-warning: #b45309;
+  --ink-error: var(--btn-danger-flat);
+  --link-ink: #0066cc;
+  --border-light: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-black: #000000;
+  --bg-page: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-input: #f7f9fc;
+  --bg-hover: #f1f5f9;
+
+  /* Status, focus, selection, highlight (RULEBOOK section 2, Status, Focus, Selection and Highlight). */
+  --status-ok: #16a34a;
+  --status-ok-bg: #dcfce7;
+  --status-ok-ink: #15803d;
+  --status-warn: #d97706;
+  --status-warn-bg: #fef3c7;
+  --status-warn-ink: var(--ink-warning);
+  --focus-ring-color: #2563eb;
+  --tab-selected: #0a74bd;
+  --mark-bg: #fff3b0;
+
+  /* Buttons (RULEBOOK section 2, Buttons; and section 3). */
+  --btn-text: #ffffff;
+  --btn-green: #00cc00;
+  --btn-green-hover: #00a300;
+  --btn-green-disabled: #aaccaa;
+  --btn-blue: #0000cc;
+  --btn-blue-hover: #0000a3;
+  --btn-blue-disabled: #aaaacc;
+  --btn-danger-flat: #cc0000;
+  --btn-danger-flat-hover: #a30000;
+  --btn-danger-flat-disabled: #ccaaaa;
+  --btn-secondary-bg: var(--bg-surface);
+  --btn-secondary-ink: var(--ink-primary);
+  --btn-secondary-border: var(--border-strong);
+  --btn-secondary-hover-bg: var(--bg-hover);
+  --btn-secondary-hover-border: var(--ink-secondary);
+  --btn-secondary-disabled-ink: #94a3b8;
+  --btn-secondary-disabled-border: var(--border-light);
+
+  /* Messages and tables (RULEBOOK section 2, Messages and Tables). */
+  --message-success: #2f855a;
+  --message-error: #c53030;
+  --message-info: #1a73e8;
+  --table-head-bg: #000000;
+  --table-head-ink: #ffffff;
+  --table-filter-bg: #b8e0ff;
+  --table-filter-ink: #0b3d7a;
+
+  /* Space and corners (RULEBOOK section 2, Space and Corners). */
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --radius-sm: 4px;
+  --radius-input: 8px;
+  --radius-btn: 10px;
+  --radius-container: 20px;
+  --radius-pill: 999px;
+
+  /* Control sizes (RULEBOOK section 2, Control Sizes). */
+  --btn-height: 32px;
+  --btn-height-sm: 24px;
+  --btn-pad-x: 0.875rem;
+  --btn-pad-x-sm: 0.625rem;
+  --icon-btn-size: var(--btn-height);
+  --icon-btn-size-sm: var(--btn-height-sm);
+  --field-w-number: calc(6ch + 2rem);
+  --field-w-short: calc(24ch + 2rem);
+  --field-w-long: calc(48ch + 2rem);
+  --field-pad-y: calc(0.55rem - 2px);
+  --field-pad-x: 0.75rem;
+  --field-label-min: 140px;
+  --field-label-max: 16rem;
+  --table-head-pad-y: calc(0.65rem - 2px);
+  --table-row-pad-y: 0.5rem;
+  --table-cell-pad-x: 0.85rem;
+}
+/* alphire-ux tokens: end */
+
+/* The frame: the slim bar across the top. */
+.alphire-admin .alphire-admin-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: min(1440px, 100%);
+  margin: 0 auto var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  font-family: var(--font-sans);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-input);
+}
+
+.alphire-admin .alphire-admin-logo-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+}
+
+.alphire-admin .alphire-admin-logo {
+  display: block;
+  width: var(--icon-btn-size);
+  height: var(--icon-btn-size);
+  border-radius: var(--radius-sm);
+}
+
+.alphire-admin .alphire-admin-nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.alphire-admin .alphire-admin-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--btn-height);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.alphire-admin .alphire-admin-nav-link:hover {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+.alphire-admin .alphire-admin-nav-link[aria-current="page"] {
+  color: var(--tab-selected);
+  font-weight: 700;
+}
+
+.alphire-admin .alphire-admin-nav-link:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.alphire-admin .alphire-admin-logout {
+  flex: 0 0 auto;
+  border-color: var(--btn-secondary-border);
+  color: var(--btn-secondary-ink);
+}
+
+/* The screens (everything but the page builder). */
+.alphire-admin .alphire-admin-screen:not(.alphire-admin-builder) {
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Nothing under the title is bigger than it: three heading levels. */
+.alphire-admin .alphire-admin-screen:not(.alphire-admin-builder) h2 {
+  color: var(--ink-primary);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+}
+
+.alphire-admin .alphire-admin-screen:not(.alphire-admin-builder) h3 {
+  color: var(--ink-primary);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+
+.alphire-admin .alphire-admin-screen:not(.alphire-admin-builder) h4 {
+  color: var(--ink-primary);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+
+.alphire-admin .alphire-admin-title {
+  margin: 0;
+  color: var(--ink-primary);
+  font-size: var(--page-title-size);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.alphire-admin .alphire-admin-title-line {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-secondary);
+  font-size: var(--page-desc-size);
+  line-height: var(--leading-normal);
+}
+
+.alphire-admin .alphire-admin-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.alphire-admin .alphire-admin-title-row > :first-child {
+  min-width: 0;
+}
+
+.alphire-admin .alphire-admin-title-row .admin-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* Home: a compact grid of tiles. */
+.alphire-admin .alphire-admin-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--field-w-short), 1fr));
+  gap: var(--space-4);
+}
+
+.alphire-admin .alphire-admin-tile {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-input);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.alphire-admin .alphire-admin-tile:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.alphire-admin .alphire-admin-tile:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.alphire-admin .alphire-admin-tile-name {
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+
+.alphire-admin .alphire-admin-tile-line {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
