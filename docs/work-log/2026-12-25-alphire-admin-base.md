@@ -13,3 +13,7 @@ the page builder are untouched. A new test fails, naming the value, if anyone
 changes one of those shared values, and `docs/ALPHIRE_UX.md` says where they
 live and how to take newer ones. Buttons, forms, messages, dialogs and tables
 follow in later tickets.
+
+### Review fixes
+
+The reviewer found four places where the admin styling leaked out or broke. The preview page's title kept its old size (we had removed a style it still uses, so it is back). Headings inside the blog editor no longer pick up the admin sizes, so what you write matches the published post. The title row on Team and Poll Settings lets the text shrink, so the main button stays at the right. The sign-in titles no longer break onto two lines.

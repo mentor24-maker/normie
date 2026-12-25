@@ -746,6 +746,10 @@ code {
     gap: 14px;
   }
 
+  .admin-title {
+    white-space: normal;
+  }
+
   .admin-toolbar {
     flex-direction: column;
     align-items: stretch;

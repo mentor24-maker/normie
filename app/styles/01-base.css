@@ -256,6 +256,12 @@ a:focus-visible {
   color: white;
 }
 
+.admin-title {
+  font-size: clamp(1.9rem, 3vw, 2.7rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .site-nav {
   display: flex;
   flex-wrap: wrap;
