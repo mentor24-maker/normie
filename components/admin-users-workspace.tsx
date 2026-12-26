@@ -335,9 +335,12 @@ export function AdminUsersWorkspace({
     setSortDirection(nextKey === "createdAt" || nextKey === "lastSignIn" ? "desc" : "asc");
   }
 
-  const loadUsers = useCallback(async function loadUsers() {
+  const loadUsers = useCallback(async function loadUsers(afterAction = false) {
     setIsLoading(true);
-    setResultAction("load");
+    // Right after a save, invite or delete the result keeps that action's name.
+    if (!afterAction) {
+      setResultAction("load");
+    }
     setError(null);
     setLoadTrouble(null);
 
@@ -456,7 +459,7 @@ export function AdminUsersWorkspace({
       }
 
       setMessage(`${selectedUserId ? "Updated" : "Created"} ${form.email}.`);
-      await loadUsers();
+      await loadUsers(true);
 
       if (data.user?.id) {
         setSelectedUserId(data.user.id);
@@ -497,7 +500,7 @@ export function AdminUsersWorkspace({
       }
 
       setMessage(data.message ?? "Invitation sent.");
-      await loadUsers();
+      await loadUsers(true);
 
       if (data.user?.id) {
         setSelectedUserId(data.user.id);
@@ -537,7 +540,7 @@ export function AdminUsersWorkspace({
       }
 
       setMessage(`Deleted ${user.email}.`);
-      await loadUsers();
+      await loadUsers(true);
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Failed to delete user.");
     } finally {

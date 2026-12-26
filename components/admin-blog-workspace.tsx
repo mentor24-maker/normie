@@ -476,8 +476,8 @@ export function AdminBlogWorkspace() {
   }, []);
 
   const refreshAll = useCallback(() => {
+    // Called right after an action wrote its own result: keep that action's name.
     setIsLoading(true);
-    setResultAction("refresh");
     setError("");
     setLoadTrouble(null);
     return loadAll();
@@ -1220,12 +1220,12 @@ export function AdminBlogWorkspace() {
             label="topic"
             onChanged={loadAll}
             loadFailed={Boolean(loadTrouble)}
-            onError={(text) => {
-              setResultAction("topics");
+            onError={(text, action) => {
+              setResultAction(`topics:${action}`);
               setError(text);
             }}
-            onMessage={(text) => {
-              setResultAction("topics");
+            onMessage={(text, action) => {
+              setResultAction(`topics:${action}`);
               setMessage(text);
             }}
             resource="topics"
@@ -1272,12 +1272,12 @@ export function AdminBlogWorkspace() {
             label="category"
             onChanged={loadAll}
             loadFailed={Boolean(loadTrouble)}
-            onError={(text) => {
-              setResultAction("categories");
+            onError={(text, action) => {
+              setResultAction(`categories:${action}`);
               setError(text);
             }}
-            onMessage={(text) => {
-              setResultAction("categories");
+            onMessage={(text, action) => {
+              setResultAction(`categories:${action}`);
               setMessage(text);
             }}
             resource="categories"
@@ -1323,12 +1323,12 @@ export function AdminBlogWorkspace() {
             label="tag"
             onChanged={loadAll}
             loadFailed={Boolean(loadTrouble)}
-            onError={(text) => {
-              setResultAction("tags");
+            onError={(text, action) => {
+              setResultAction(`tags:${action}`);
               setError(text);
             }}
-            onMessage={(text) => {
-              setResultAction("tags");
+            onMessage={(text, action) => {
+              setResultAction(`tags:${action}`);
               setMessage(text);
             }}
             resource="tags"

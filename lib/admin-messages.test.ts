@@ -253,6 +253,77 @@ function adminScreenFiles(): string[] {
 // and the sign-in screen are not under the admin frame's strip.
 const OWN_RESULT_ALLOWED = new Set(["admin-message-strip.tsx", "admin-builder-editor.tsx", "admin-login-screen.tsx"]);
 
+describe("the names the screens really use", () => {
+  it("polls: a refused delete is still readable after another poll is deleted", () => {
+    const strip = newStrip();
+    const polls = new Form("polls-screen", strip).mount();
+    polls.say("polls:delete:poll-1", {});
+    polls.say("polls:delete:poll-1", { error: "Poll 1 delete refused." });
+    polls.say("polls:delete:poll-2", {});
+    polls.say("polls:delete:poll-2", { message: 'Deleted poll "Two".' });
+    expect(errorsStillToRead(strip.state)).toEqual(["Poll 1 delete refused."]);
+  });
+
+  it("blog topics: a refused edit is still readable after another topic is saved", () => {
+    const strip = newStrip();
+    const blog = new Form("blog-screen", strip).mount();
+    blog.say("blog:topics:edit:topic-a", { error: "Topic A could not be saved." });
+    blog.say("blog:topics:edit:topic-b", {});
+    blog.say("blog:topics:edit:topic-b", { message: 'Topic "B" updated.' });
+    expect(errorsStillToRead(strip.state)).toEqual(["Topic A could not be saved."]);
+  });
+
+  it("blog posts: a retried delete that works leaves no old error behind", () => {
+    const strip = newStrip();
+    const blog = new Form("blog-screen", strip).mount();
+    // Post 1 is refused, post 2 is deleted, the green message closes by itself.
+    blog.say("blog:delete:post-1", {});
+    blog.say("blog:delete:post-1", { error: "Post 1 delete refused." });
+    blog.say("blog:delete:post-2", {});
+    blog.say("blog:delete:post-2", { message: 'Post "Two" deleted.' });
+    strip.state = run([{ type: "dismiss", id: strip.state.current!.id }], strip.state);
+    blog.forgetClosedWords();
+    expect(errorsStillToRead(strip.state)).toEqual(["Post 1 delete refused."]);
+
+    // Post 1 again: the action starts, with no working line and no words showing.
+    blog.say("blog:delete:post-1", {});
+    expect(errorsStillToRead(strip.state)).toEqual([]);
+    blog.say("blog:delete:post-1", { message: 'Post "One" deleted.' });
+    expect(visibleStripMessage(strip.state)?.text).toBe('Post "One" deleted.');
+    expect(strip.state.displaced).toEqual([]);
+  });
+});
+
+describe("every action name says which thing it is about", () => {
+  const read = (file: string): string => readFileSync(path.join(process.cwd(), file), "utf8");
+
+  it("polls delete and hide carry the poll ids", () => {
+    const source = read("components/admin-polls-manager.tsx");
+    expect(source).not.toMatch(/setResultAction\("(delete|hide)"\)/);
+    expect(source).toMatch(/setResultAction\(`delete:\$\{actionIds\(/);
+    expect(source).toMatch(/setResultAction\(`hide:\$\{actionIds\(/);
+  });
+
+  it("blog lists pass up which item and which action", () => {
+    const source = read("components/admin-blog-workspace.tsx");
+    expect(source).not.toMatch(/setResultAction\("(topics|categories|tags)"\)/);
+    expect(source).toMatch(/setResultAction\(`topics:\$\{action\}`\)/);
+    const list = read("components/admin-blog-taxonomy-list.tsx");
+    expect(list).toMatch(/`edit:\$\{editingId\}`/);
+    expect(list).toMatch(/`delete:\$\{/);
+  });
+
+  it("an action's result is never renamed to a refresh in the same step", () => {
+    expect(read("components/admin-blog-workspace.tsx")).not.toMatch(/setResultAction\("refresh"\)/);
+    expect(read("components/admin-users-workspace.tsx")).toMatch(/loadUsers\(true\)/);
+  });
+
+  it("gallery menus and the file window name their file", () => {
+    const source = read("components/admin-gallery-workspace.tsx");
+    expect(source).not.toMatch(/onError=\{setError\}/);
+  });
+});
+
 describe("every admin screen reports through the one strip", () => {
   it("no admin screen draws its own success or error notice", () => {
     const offenders = adminScreenFiles()

@@ -21,8 +21,9 @@ type AdminBlogTaxonomyListProps = {
   /** The lists could not be loaded: say so, never "none yet". */
   loadFailed?: boolean;
   onChanged: () => void | Promise<void>;
-  onError: (message: string) => void;
-  onMessage: (message: string) => void;
+  /** `action` says which item and which action the words are about, such as "edit:<id>". */
+  onError: (message: string, action: string) => void;
+  onMessage: (message: string, action: string) => void;
 };
 
 function partitionRoundRobin<T>(list: T[], columnCount: number): T[][] {
@@ -92,7 +93,8 @@ export function AdminBlogTaxonomyList({
     }
 
     setIsBusy(true);
-    onError("");
+    const editAction = `edit:${editingId}`;
+    onError("", editAction);
 
     try {
       const response = await fetch(apiPath(resource, editingId), {
@@ -107,10 +109,10 @@ export function AdminBlogTaxonomyList({
 
       const updatedName = editDraft.name.trim();
       cancelEdit();
-      onMessage(`${label.charAt(0).toUpperCase()}${label.slice(1)} "${updatedName}" updated.`);
+      onMessage(`${label.charAt(0).toUpperCase()}${label.slice(1)} "${updatedName}" updated.`, editAction);
       await onChanged();
     } catch (saveError) {
-      onError(saveError instanceof Error ? saveError.message : `Failed to update ${label}.`);
+      onError(saveError instanceof Error ? saveError.message : `Failed to update ${label}.`, editAction);
     } finally {
       setIsBusy(false);
     }
@@ -129,10 +131,14 @@ export function AdminBlogTaxonomyList({
     }
 
     setIsBusy(true);
-    onError("");
+    const ids = [...selectedIds];
+    const deleteAction = `delete:${[...ids].sort().join(",")}`;
+    const deletedNames = ids
+      .map((id) => items.find((item) => item.id === id)?.name)
+      .filter((name): name is string => Boolean(name));
+    onError("", deleteAction);
 
     try {
-      const ids = [...selectedIds];
       const results = await Promise.all(
         ids.map(async (id) => {
           const response = await fetch(apiPath(resource, id), { method: "DELETE" });
@@ -165,14 +171,20 @@ export function AdminBlogTaxonomyList({
         cancelEdit();
       }
 
+      const capitalLabel = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
       onMessage(
         results.length === 1
-          ? `${label.charAt(0).toUpperCase()}${label.slice(1)} deleted.`
-          : `${results.length} ${label}s deleted.`
+          ? deletedNames[0]
+            ? `${capitalLabel} "${deletedNames[0]}" deleted.`
+            : `${capitalLabel} deleted.`
+          : deletedNames.length === results.length
+            ? `${results.length} ${label}s deleted: ${deletedNames.map((name) => `"${name}"`).join(", ")}.`
+            : `${results.length} ${label}s deleted.`,
+        deleteAction
       );
       await onChanged();
     } catch (deleteError) {
-      onError(deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`);
+      onError(deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`, deleteAction);
     } finally {
       setIsBusy(false);
     }

@@ -470,7 +470,10 @@ export function AdminGalleryWorkspace() {
                 void loadMedia();
               }}
               onClose={() => setAssociateStorageName(null)}
-              onError={setError}
+              onError={(text) => {
+                setResultAction(`associate:${storageName}`);
+                setError(text);
+              }}
               storageNames={[storageName]}
             />
           ) : null}
@@ -503,11 +506,15 @@ export function AdminGalleryWorkspace() {
               imagePath={generateTarget.imagePath}
               onClose={() => setGenerateTarget(null)}
               onCreated={(text) => {
+                setResultAction(`generate:${storageName}`);
                 setMessage(text);
                 setError(null);
                 setGenerateTarget(null);
               }}
-              onError={setError}
+              onError={(text) => {
+                setResultAction(`generate:${storageName}`);
+                setError(text);
+              }}
               storageName={generateTarget.storageName}
             />
           ) : null}
@@ -799,7 +806,10 @@ export function AdminGalleryWorkspace() {
           categoryOptions={categoryOptions}
           item={detailItem}
           onClose={() => setDetailItem(null)}
-          onError={setError}
+          onError={(text) => {
+            setResultAction(`edit:${storageNameForItem(detailItem)}`);
+            setError(text);
+          }}
           onPatch={(patch, successMessage) => patchGalleryMetadata(detailItem, patch, successMessage)}
         />
       ) : null}

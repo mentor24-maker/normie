@@ -320,6 +320,26 @@ export function AdminPollsManager() {
     setDeleteDialog({ pollIds });
   }
 
+  /** The same set of polls always gives the same action name, so a retry replaces its own old error. */
+  function actionIds(pollIds: string[]): string {
+    return [...pollIds].sort().join(",");
+  }
+
+  /** "poll "Question"", or "3 polls ("A", "B", "C")", so a result names its polls. */
+  function namePolls(pollIds: string[], count: number): string {
+    const questions = pollIds
+      .map((id) => polls.find((poll) => poll.id === id)?.question)
+      .filter((question): question is string => Boolean(question));
+    if (count === 1 && questions.length === 1) {
+      return `poll "${questions[0]}"`;
+    }
+    const plural = `${count} poll${count === 1 ? "" : "s"}`;
+    if (questions.length === 0 || questions.length > 3) {
+      return plural;
+    }
+    return `${plural} (${questions.map((question) => `"${question}"`).join(", ")})`;
+  }
+
   async function confirmDeletePolls() {
     if (!deleteDialog) {
       return;
@@ -327,7 +347,7 @@ export function AdminPollsManager() {
 
     const pollIds = deleteDialog.pollIds;
     setIsDeleting(true);
-    setResultAction("delete");
+    setResultAction(`delete:${actionIds(pollIds)}`);
     setError(null);
     setMessage(null);
 
@@ -362,7 +382,7 @@ export function AdminPollsManager() {
           ? ` Removed ${deletedResponseCount} answer${deletedResponseCount === 1 ? "" : "s"} and ${deletedReactionCount} reaction${deletedReactionCount === 1 ? "" : "s"}.`
           : "";
 
-      setMessage(`Deleted ${deletedCount} poll${deletedCount === 1 ? "" : "s"}.${cleanupSummary}`);
+      setMessage(`Deleted ${namePolls(pollIds, deletedCount)}.${cleanupSummary}`);
       setSelectedPollIds((current) => current.filter((id) => !pollIds.includes(id)));
       setPolls((current) => current.filter((poll) => !pollIds.includes(poll.id)));
       setMetrics((current) => ({
@@ -388,14 +408,14 @@ export function AdminPollsManager() {
     });
 
     if (hideIds.length === 0) {
-      setResultAction("hide");
+      setResultAction(`hide:${actionIds(selectedPollIds)}`);
       setError(null);
       setMessage("Selected polls are already hidden.");
       return;
     }
 
     setIsHiding(true);
-    setResultAction("hide");
+    setResultAction(`hide:${actionIds(hideIds)}`);
     setError(null);
     setMessage(null);
 
@@ -416,7 +436,7 @@ export function AdminPollsManager() {
         throw new Error(data.error ?? "Failed to hide polls.");
       }
 
-      setMessage(`Hidden ${data.hiddenCount ?? hideIds.length} poll(s) from the public site and player portal.`);
+      setMessage(`Hidden ${namePolls(hideIds, data.hiddenCount ?? hideIds.length)} from the public site and player portal.`);
       setPolls((current) =>
         current.map((poll) => (hideIds.includes(poll.id) ? { ...poll, is_hidden: true } : poll))
       );

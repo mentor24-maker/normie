@@ -169,6 +169,10 @@ export function resultActionsFor(owner: string, previous: ResultWords | null, ne
   const changed = (pick: (words: ResultWords) => string): boolean =>
     previous === null || pick(previous) !== pick(next);
 
+  if (previous && previous.key !== next.key) {
+    // The form turned to another action or thing: that action is being tried (again), so its old words go.
+    actions.push({ type: "restart", owner, key: next.key });
+  }
   if (next.working && changed((words) => words.working)) {
     // A step started: this same action is being tried again.
     actions.push({ type: "restart", owner, key: next.key });
