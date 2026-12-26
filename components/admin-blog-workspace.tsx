@@ -26,7 +26,7 @@ import { BuilderGalleryModal } from "@/components/builder/builder-gallery-modal"
 import { BuilderInlineNumberSelect } from "@/components/builder/builder-inline-number-select";
 import { DeleteIcon, EditIcon, OpenIcon, PublishIcon, ViewIcon } from "@/components/admin-icons";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 
 type BlogView = "posts" | "topics" | "categories" | "tags" | "settings";
 
@@ -317,6 +317,7 @@ export function AdminBlogWorkspace() {
   const [galleryMedia, setGalleryMedia] = useState<AdminMediaItem[]>([]);
   const [canPublish, setCanPublish] = useState(false);
   const [editingDraft, setEditingDraft] = useState<(BlogPostEditorInput & { id?: string }) | null>(null);
+  const newPostId = useNewDraftId(editingDraft ? (editingDraft.id ?? "new") : "closed");
   const [paintTarget, setPaintTarget] = useState<BlogPaintTarget | null>(null);
   const [paintDraft, setPaintDraft] = useState<BlogPaintDraft>(DEFAULT_PAINT_DRAFT);
   const [galleryTarget, setGalleryTarget] = useState<BlogImageTarget | null>(null);
@@ -494,7 +495,7 @@ export function AdminBlogWorkspace() {
     }
 
     const validationError = validateBlogPostInput(editingDraft);
-    const action = `post:${editingDraft.id ?? newDraftId(editingDraft)}`;
+    const action = `post:${editingDraft.id ?? newPostId.current()}`;
     const postName = editingDraft.title.trim() || "Untitled";
 
     reporter.begin(action);
@@ -519,6 +520,7 @@ export function AdminBlogWorkspace() {
       await readAdminJson<{ post?: BlogPostRecord; error?: string }>(response, "Failed to save post.");
 
       reporter.success(action, `Post "${postName}" saved.`);
+      newPostId.renew();
       setEditingDraft(null);
       await refreshAll();
     } catch (saveError) {

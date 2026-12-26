@@ -13,7 +13,7 @@ import { sortPollCategoryNames } from "@/lib/load-poll-category-catalog";
 import { usePollCategoryCatalog } from "@/lib/use-poll-category-catalog";
 import { DeleteIcon } from "@/components/admin-icons";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 
 type PollOption = {
   id: string;
@@ -93,6 +93,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
   const [allPolls, setAllPolls] = useState<AdminPoll[]>([]);
   const [blogPosts, setBlogPosts] = useState<AdminBlogPostOption[]>([]);
   const [draft, setDraft] = useState<PollDraft | null>(null);
+  const newPollId = useNewDraftId(pollId ?? "");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
@@ -240,7 +241,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
       return;
     }
 
-    const action = isCreating ? `create:${newDraftId(draft)}` : `save:${pollId}`;
+    const action = isCreating ? `create:${newPollId.current()}` : `save:${pollId}`;
     setIsSaving(true);
     reporter.begin(action);
 
@@ -279,6 +280,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
         ].sort((a, b) => a.order_index - b.order_index)
       );
       reporter.success(action, `Poll "${data.poll.question}" ${isCreating ? "created" : "saved"}.`);
+      newPollId.renew();
       router.refresh();
       if (isCreating) {
         router.push(`/admin/polls/${data.poll.id}/edit`);

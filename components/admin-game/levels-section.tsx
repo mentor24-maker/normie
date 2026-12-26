@@ -2,7 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 import { useMemo, useState, type DragEvent, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { GAME_LEVEL_NAMES } from "@/lib/game-admin";
@@ -42,6 +42,7 @@ export function LevelsSection({
 }: LevelsSectionProps) {
   const [editingGameLevelId, setEditingGameLevelId] = useState("");
   const [gameLevelDraft, setGameLevelDraft] = useState<GameLevelDraft>(createGameLevelDraft());
+  const newGameLevelId = useNewDraftId(gameLevelDraft.id ?? "");
   const [gameLevelSortKey, setGameLevelSortKey] = useState<GameLevelSortKey>("levelOrder");
   const [gameLevelSortDirection, setGameLevelSortDirection] = useState<SortDirection>("asc");
   const [gameLevelNameFilter, setGameLevelNameFilter] = useState<"" | GameLevelName>("");
@@ -99,11 +100,12 @@ export function LevelsSection({
     reporter.begin(action);
     setEditingGameLevelId("new");
     setGameLevelDraft(createGameLevelDraft());
+    newGameLevelId.renew();
   }
 
   async function saveGameLevel() {
     setIsSaving(true);
-    const action = `saveGameLevel:${gameLevelDraft.id ?? newDraftId(gameLevelDraft)}`;
+    const action = `saveGameLevel:${gameLevelDraft.id ?? newGameLevelId.current()}`;
     reporter.begin(action);
 
     try {
@@ -136,6 +138,7 @@ export function LevelsSection({
       reporter.success(action, `Saved ${formatGameLevelName(data.gameLevel.levelName)}.`);
       setEditingGameLevelId("");
       setGameLevelDraft(createGameLevelDraft());
+      newGameLevelId.renew();
     } catch (saveError) {
       reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save progression track.");
     } finally {

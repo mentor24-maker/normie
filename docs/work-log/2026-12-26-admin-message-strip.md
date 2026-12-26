@@ -42,3 +42,12 @@ The review found the same fault a third time, so this round replaces the way the
 - The legacy reminders import report stays in the page; it is no longer a passing message.
 - Gallery files, bulk actions and refused polls and posts now name what they were about.
 - The tests now draw the real strip and the real screens' reporter, instead of calling the rule with made-up values.
+
+## 2026-12-26 — Show every Normie admin result in one message strip (sixth round)
+
+Dane approved one more round for five faults the review found in the fifth.
+
+- A new post, product, poll, user or Game item now keeps one name for its messages from the moment its form opens until it is saved or a different form opens. Before, the name came from what was typed, so fixing a title made the page say "saved" while the old red "refused" line stayed.
+- Removing topics, categories and tags: each refused item keeps its own error, so trying one of them again clears exactly that one, and the success line no longer sits beside a contradicting error.
+- Gallery bulk edit and bulk delete now read which files the server refused, name only those, reload the list, and keep only those selected. Bulk associate does the same, and no longer says "Could not associate 3 files" while also saying two were associated.
+- The tests now draw the real Shop and topic screens and check that nothing red is left after a refusal followed by a correction or retry.

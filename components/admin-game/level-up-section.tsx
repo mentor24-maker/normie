@@ -2,7 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type {
@@ -78,8 +78,11 @@ export function LevelUpSection({
   const [editingLevelEventId, setEditingLevelEventId] = useState("");
   const [editingProgressiveFeatureId, setEditingProgressiveFeatureId] = useState("");
   const [levelUpRuleDraft, setLevelUpRuleDraft] = useState<LevelUpRuleDraft>(createLevelUpRuleDraft());
+  const newLevelUpRuleId = useNewDraftId(levelUpRuleDraft.id ?? "");
   const [levelEventDraft, setLevelEventDraft] = useState<LevelEventDraft>(createLevelEventDraft());
+  const newLevelEventId = useNewDraftId(levelEventDraft.id ?? "");
   const [progressiveFeatureDraft, setProgressiveFeatureDraft] = useState<ProgressiveFeatureDraft>(createProgressiveFeatureDraft());
+  const newProgressiveFeatureId = useNewDraftId(progressiveFeatureDraft.id ?? "");
   const [levelEventQuery, setLevelEventQuery] = useState("");
   const [levelEventGradeFilter, setLevelEventGradeFilter] = useState("");
   const [levelEventLevelFilter, setLevelEventLevelFilter] = useState("");
@@ -103,6 +106,7 @@ export function LevelUpSection({
     reporter.begin(action);
     setEditingLevelUpRuleId("new");
     setLevelUpRuleDraft(createLevelUpRuleDraft(gameLevels, scoringRules));
+    newLevelUpRuleId.renew();
   }
 
   function startNewLevelEvent() {
@@ -116,6 +120,7 @@ export function LevelUpSection({
 
     setEditingLevelEventId("new");
     setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
+    newLevelEventId.renew();
   }
 
   function startNewProgressiveFeature() {
@@ -123,11 +128,12 @@ export function LevelUpSection({
     reporter.begin(action);
     setEditingProgressiveFeatureId("new");
     setProgressiveFeatureDraft(createProgressiveFeatureDraft(gameLevels));
+    newProgressiveFeatureId.renew();
   }
 
   async function saveLevelUpRule() {
     setIsSaving(true);
-    const action = `saveLevelUpRule:${levelUpRuleDraft.id ?? newDraftId(levelUpRuleDraft)}`;
+    const action = `saveLevelUpRule:${levelUpRuleDraft.id ?? newLevelUpRuleId.current()}`;
     reporter.begin(action);
 
     try {
@@ -161,6 +167,7 @@ export function LevelUpSection({
       reporter.success(action, `Saved level up rule for ${formatGameLevelName(data.levelUpRule.levelName)}: ${data.levelUpRule.sublevelName}.`);
       setEditingLevelUpRuleId("");
       setLevelUpRuleDraft(createLevelUpRuleDraft(gameLevels, scoringRules));
+      newLevelUpRuleId.renew();
     } catch (saveError) {
       reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save level up rule.");
     } finally {
@@ -170,7 +177,7 @@ export function LevelUpSection({
 
   async function saveProgressiveFeature() {
     setIsSaving(true);
-    const action = `saveProgressiveFeature:${progressiveFeatureDraft.id ?? newDraftId(progressiveFeatureDraft)}`;
+    const action = `saveProgressiveFeature:${progressiveFeatureDraft.id ?? newProgressiveFeatureId.current()}`;
     reporter.begin(action);
 
     try {
@@ -209,6 +216,7 @@ export function LevelUpSection({
       reporter.success(action, `Saved progressive feature "${data.progressiveFeature.name}".`);
       setEditingProgressiveFeatureId("");
       setProgressiveFeatureDraft(createProgressiveFeatureDraft(gameLevels));
+      newProgressiveFeatureId.renew();
     } catch (saveError) {
       reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save progressive feature.");
     } finally {
@@ -218,7 +226,7 @@ export function LevelUpSection({
 
   async function saveLevelEvent() {
     setIsSaving(true);
-    const action = `saveLevelEvent:${levelEventDraft.id ?? newDraftId(levelEventDraft)}`;
+    const action = `saveLevelEvent:${levelEventDraft.id ?? newLevelEventId.current()}`;
     reporter.begin(action);
 
     const payload = applyProgressionToLevelEventDraft(levelEventDraft);
@@ -258,6 +266,7 @@ export function LevelUpSection({
       reporter.success(action, `Saved event "${data.levelEvent.eventName}".`);
       setEditingLevelEventId("");
       setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
+      newLevelEventId.renew();
     } catch (saveError) {
       reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save event.");
     } finally {
@@ -337,6 +346,7 @@ export function LevelUpSection({
       reporter.success(action, `Cloned event "${event.eventName}".`);
       setEditingLevelEventId("");
       setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
+      newLevelEventId.renew();
     } catch (cloneError) {
       reporter.fail(action, cloneError instanceof Error ? cloneError.message : "Failed to clone event.");
     } finally {

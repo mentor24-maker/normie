@@ -18,6 +18,7 @@ import { buildGalleryMediaCategoryOptions } from "@/lib/gallery-media-category";
 import {
   bulkDeleteGalleryMedia,
   bulkUpdateGalleryMediaMetadata,
+  failedGalleryFiles,
   buildGalleryBulkMetadataPatch,
   EMPTY_GALLERY_MEDIA_BULK_TARGETS,
   fetchAllGalleryMediaMatching,
@@ -276,12 +277,20 @@ export function AdminGalleryWorkspace() {
     reporter.begin(action);
 
     try {
-      const { deleted } = await bulkDeleteGalleryMedia(deleteNames);
+      const { deleted, failures } = await bulkDeleteGalleryMedia(deleteNames);
+      const refused = failedGalleryFiles(deleteNames, failures);
       clearBulkSelection();
       setAssociateStorageName(null);
       setGenerateTarget(null);
       setDetailItem(null);
       await loadMedia();
+
+      if (failures.length > 0) {
+        // The files that did go are gone from the list now; only the refused ones stay selected and named.
+        setSelectedStorageNames(new Set(refused.names));
+        reporter.fail(`bulk-delete:${[...refused.names].sort().join(",")}`, `Could not delete ${nameFiles(refused.names, refused.names.length || failures.length)}: ${refused.reason}`);
+        return;
+      }
       reporter.success(action, `Deleted ${nameFiles(deleteNames, deleted)} from the gallery.`);
     } catch (deleteError) {
       reporter.fail(action, `Could not delete ${nameFiles(deleteNames, deleteNames.length)}: ${deleteError instanceof Error ? deleteError.message : "Failed to delete gallery media."}`);
@@ -309,8 +318,16 @@ export function AdminGalleryWorkspace() {
     reporter.begin(action);
 
     try {
-      const { updated } = await bulkUpdateGalleryMediaMetadata(editNames, patch);
+      const { updated, failures } = await bulkUpdateGalleryMediaMetadata(editNames, patch);
       await loadMedia();
+
+      if (failures.length > 0) {
+        const refused = failedGalleryFiles(editNames, failures);
+        setSelectedStorageNames(new Set(refused.names));
+        reporter.fail(`bulk-edit:${[...refused.names].sort().join(",")}`, `Could not update ${nameFiles(refused.names, refused.names.length || failures.length)}: ${refused.reason}`);
+        return;
+      }
+
       reporter.success(action, `Updated metadata for ${nameFiles(editNames, updated)}.`);
       clearBulkSelection();
     } catch (bulkError) {
@@ -658,6 +675,15 @@ export function AdminGalleryWorkspace() {
             reporter.success(`bulk-associate:${[...selectedStorageNames].sort().join(",")}`, text);
             setBulkAssociateOpen(false);
             void loadMedia();
+          }}
+          onBulkAssociateSomeFailed={({ associated, failedStorageNames, reason }) => {
+            void loadMedia();
+            setSelectedStorageNames(new Set(failedStorageNames));
+            reporter.fail(
+              `bulk-associate:${[...failedStorageNames].sort().join(",")}`,
+              `Could not associate ${nameFiles(failedStorageNames, failedStorageNames.length)}: ${reason}${associated > 0 ? ` The other ${associated === 1 ? "file was" : `${associated} files were`} associated.` : ""}`
+            );
+            setBulkAssociateOpen(false);
           }}
           onBulkAssociateError={(text) => {
             reporter.fail(`bulk-associate:${[...selectedStorageNames].sort().join(",")}`, `Could not associate ${nameFiles([...selectedStorageNames], selectedStorageNames.size)}: ${text}`);

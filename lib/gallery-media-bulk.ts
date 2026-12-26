@@ -102,13 +102,13 @@ export async function bulkUpdateGalleryMediaMetadata(
     aspect?: GalleryMediaAspect;
     badge?: boolean;
   }
-): Promise<{ updated: number }> {
+): Promise<{ updated: number; failures: string[] }> {
   const response = await fetch("/api/admin/media/bulk", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ storageNames, ...patch })
   });
-  const data = await readAdminJson<{ error?: string; updated?: number }>(
+  const data = await readAdminJson<{ error?: string; updated?: number; failures?: string[] }>(
     response,
     "Failed to bulk update gallery media."
   );
@@ -117,16 +117,24 @@ export async function bulkUpdateGalleryMediaMetadata(
     throw new Error(data.error ?? "Failed to bulk update gallery media.");
   }
 
-  return { updated: data.updated ?? storageNames.length };
+  return { updated: data.updated ?? storageNames.length, failures: data.failures ?? [] };
 }
 
-export async function bulkDeleteGalleryMedia(storageNames: string[]): Promise<{ deleted: number }> {
+/** The files a bulk call refused: the server writes each as "<file name>: <reason>". */
+export function failedGalleryFiles(storageNames: string[], failures: string[]): { names: string[]; reason: string } {
+  const names = storageNames.filter((name) => failures.some((failure) => failure.startsWith(`${name}: `)));
+  const first = failures[0] ?? "";
+  const reason = names.length > 0 && first.startsWith(`${names[0]}: `) ? first.slice(names[0].length + 2) : first;
+  return { names, reason };
+}
+
+export async function bulkDeleteGalleryMedia(storageNames: string[]): Promise<{ deleted: number; failures: string[] }> {
   const response = await fetch("/api/admin/media/bulk", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ storageNames })
   });
-  const data = await readAdminJson<{ error?: string; deleted?: number; warning?: string }>(
+  const data = await readAdminJson<{ error?: string; deleted?: number; warning?: string; failures?: string[] }>(
     response,
     "Failed to delete gallery media."
   );
@@ -135,9 +143,5 @@ export async function bulkDeleteGalleryMedia(storageNames: string[]): Promise<{ 
     throw new Error(data.error ?? "Failed to delete gallery media.");
   }
 
-  if (data.warning) {
-    throw new Error(data.warning);
-  }
-
-  return { deleted: data.deleted ?? storageNames.length };
+  return { deleted: data.deleted ?? storageNames.length, failures: data.failures ?? [] };
 }

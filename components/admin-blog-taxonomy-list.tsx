@@ -132,12 +132,16 @@ export function AdminBlogTaxonomyList({
 
     setIsBusy(true);
     const ids = [...selectedIds];
-    const deleteAction = `delete:${[...ids].sort().join(",")}`;
+    const doneAction = `deleted:${[...ids].sort().join(",")}`;
     const deletedNames = ids
       .map((id) => items.find((item) => item.id === id)?.name)
       .filter((name): name is string => Boolean(name));
-    let failedNames: string[] = [];
-    onError("", deleteAction);
+    // Each refused item keeps its own error, so trying one of them again clears only its own.
+    for (const id of ids) {
+      onError("", `delete:${id}`);
+    }
+    onError("", doneAction);
+    let refused = false;
 
     try {
       const results = await Promise.all(
@@ -163,14 +167,18 @@ export function AdminBlogTaxonomyList({
       const failures = results.filter((result) => !result.ok);
 
       if (failures.length > 0) {
-        const failedIds = new Set(failures.map((failure) => failure.id));
-        failedNames = [...failedIds]
-          .map((id) => items.find((item) => item.id === id)?.name)
-          .filter((name): name is string => Boolean(name));
-        setSelectedIds(failedIds);
-        // What did get deleted is gone from the list now, so the list is read again before the error is shown.
+        refused = true;
+        setSelectedIds(new Set(failures.map((failure) => failure.id)));
+        for (const failure of failures) {
+          const name = items.find((item) => item.id === failure.id)?.name;
+          onError(
+            `Could not delete ${name ? `${label} "${name}"` : `a ${label}`}: ${failure.error ?? `Failed to delete ${label}.`}`,
+            `delete:${failure.id}`
+          );
+        }
+        // What did get deleted is gone from the list now, so the list is read again.
         await onChanged();
-        throw new Error(failures[0]?.error ?? `Failed to delete some ${label}s.`);
+        return;
       }
 
       setSelectedIds(new Set());
@@ -188,14 +196,19 @@ export function AdminBlogTaxonomyList({
           : deletedNames.length === results.length
             ? `${results.length} ${label}s deleted: ${deletedNames.map((name) => `"${name}"`).join(", ")}.`
             : `${results.length} ${label}s deleted.`,
-        deleteAction
+        doneAction
       );
       await onChanged();
     } catch (deleteError) {
-      onError(
-        `Could not delete ${(failedNames.length > 0 ? failedNames : deletedNames).length > 0 ? (failedNames.length > 0 ? failedNames : deletedNames).map((name) => `${label} "${name}"`).join(", ") : `${ids.length} ${label}${ids.length === 1 ? "" : "s"}`}: ${deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`}`,
-        deleteAction
-      );
+      if (!refused) {
+        for (const id of ids) {
+          const name = items.find((item) => item.id === id)?.name;
+          onError(
+            `Could not delete ${name ? `${label} "${name}"` : `a ${label}`}: ${deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`}`,
+            `delete:${id}`
+          );
+        }
+      }
     } finally {
       setIsBusy(false);
     }

@@ -2,7 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { GameScoringRule } from "@/lib/game-admin";
@@ -39,6 +39,7 @@ export function ScoringSection({
 }: ScoringSectionProps) {
   const [editingScoringRuleId, setEditingScoringRuleId] = useState("");
   const [scoringRuleDraft, setScoringRuleDraft] = useState<ScoringRuleDraft>(createScoringRuleDraft());
+  const newScoringRuleId = useNewDraftId(scoringRuleDraft.id ?? "");
   const [scoringRuleSortKey, setScoringRuleSortKey] = useState<ScoringRuleSortKey>("updatedAt");
   const [scoringRuleSortDirection, setScoringRuleSortDirection] = useState<SortDirection>("desc");
   const [scoringRuleQuery, setScoringRuleQuery] = useState("");
@@ -102,11 +103,12 @@ export function ScoringSection({
     reporter.begin(action);
     setEditingScoringRuleId("new");
     setScoringRuleDraft(createScoringRuleDraft());
+    newScoringRuleId.renew();
   }
 
   async function saveScoringRule() {
     setIsSaving(true);
-    const action = `saveScoringRule:${scoringRuleDraft.id ?? newDraftId(scoringRuleDraft)}`;
+    const action = `saveScoringRule:${scoringRuleDraft.id ?? newScoringRuleId.current()}`;
     reporter.begin(action);
 
     try {
@@ -140,6 +142,7 @@ export function ScoringSection({
       reporter.success(action, `Saved scoring rule "${data.scoringRule.scoreName}".`);
       setEditingScoringRuleId("");
       setScoringRuleDraft(createScoringRuleDraft());
+      newScoringRuleId.renew();
     } catch (saveError) {
       reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save scoring rule.");
     } finally {

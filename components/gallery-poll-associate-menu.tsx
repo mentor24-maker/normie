@@ -18,6 +18,8 @@ type GalleryPollAssociateMenuProps = {
   storageNames: string[];
   onAssociated: (message: string) => void;
   onError: (message: string) => void;
+  /** Some files were associated and some were refused: which ones, and why the first was. */
+  onSomeFailed?: (result: { associated: number; failedStorageNames: string[]; reason: string }) => void;
   onClose: () => void;
 };
 
@@ -50,6 +52,7 @@ export function GalleryPollAssociateMenu({
   storageNames,
   onAssociated,
   onError,
+  onSomeFailed,
   onClose
 }: GalleryPollAssociateMenuProps) {
   const listId = useId();
@@ -200,6 +203,7 @@ export function GalleryPollAssociateMenu({
     try {
       const pairCount = Math.min(storageNames.length, polls.length);
       const failures: string[] = [];
+      const failedStorageNames: string[] = [];
 
       for (let index = 0; index < pairCount; index += 1) {
         const storageName = storageNames[index];
@@ -208,6 +212,7 @@ export function GalleryPollAssociateMenu({
         try {
           await associateStorageWithPoll(storageName, poll.id);
         } catch (error) {
+          failedStorageNames.push(storageName);
           failures.push(
             `${storageName}: ${error instanceof Error ? error.message : "Association failed."}`
           );
@@ -242,7 +247,13 @@ export function GalleryPollAssociateMenu({
         parts.push(`${failures.length} failed`);
       }
 
-      if (failures.length > 0) {
+      if (failures.length > 0 && onSomeFailed) {
+        onSomeFailed({
+          associated: pairCount - failures.length,
+          failedStorageNames,
+          reason: failures[0].slice(failedStorageNames[0].length + 2)
+        });
+      } else if (failures.length > 0) {
         onError(`${parts.join("; ")}. Not associated: ${failures.join("; ")}`);
       } else {
         onAssociated(`${parts.join("; ")}.`);

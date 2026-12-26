@@ -2,7 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { AdminMediaItem } from "@/lib/admin-media";
@@ -43,6 +43,7 @@ export function RedemptionsSection({
 }: RedemptionsSectionProps) {
   const [editingRewardId, setEditingRewardId] = useState("");
   const [rewardDraft, setRewardDraft] = useState<RewardDraft>(createRewardDraft());
+  const newRewardId = useNewDraftId(rewardDraft.id ?? "");
   const [rewardSortKey, setRewardSortKey] = useState<RewardSortKey>("levelTier");
   const [rewardSortDirection, setRewardSortDirection] = useState<SortDirection>("asc");
   const [rewardQuery, setRewardQuery] = useState("");
@@ -88,11 +89,12 @@ export function RedemptionsSection({
     reporter.begin(action);
     setEditingRewardId("new");
     setRewardDraft(createRewardDraft());
+    newRewardId.renew();
   }
 
   async function saveReward() {
     setIsSaving(true);
-    const action = `saveReward:${rewardDraft.id ?? newDraftId(rewardDraft)}`;
+    const action = `saveReward:${rewardDraft.id ?? newRewardId.current()}`;
     reporter.begin(action);
 
     try {
@@ -114,6 +116,7 @@ export function RedemptionsSection({
       reporter.success(action, `Saved reward "${data.reward.name}".`);
       setEditingRewardId("");
       setRewardDraft(createRewardDraft());
+      newRewardId.renew();
     } catch (saveError) {
       const saveMessage = saveError instanceof Error ? saveError.message : "Failed to save reward.";
       reporter.fail(action, saveMessage);
@@ -147,6 +150,7 @@ export function RedemptionsSection({
       reporter.success(action, `Cloned reward "${reward.name}".`);
       setEditingRewardId("");
       setRewardDraft(createRewardDraft());
+      newRewardId.renew();
     } catch (cloneError) {
       const cloneMessage = cloneError instanceof Error ? cloneError.message : "Failed to clone reward.";
       reporter.fail(action, cloneMessage);

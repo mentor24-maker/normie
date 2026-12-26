@@ -14,7 +14,7 @@ import { formatPlayerLastSignIn } from "@/lib/player-email-confirmation";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { DeleteIcon, EditIcon, ResendIcon } from "@/components/admin-icons";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 
 type PollPickerRow = {
   id: string;
@@ -274,6 +274,7 @@ export function AdminUsersWorkspace({
 }: AdminUsersWorkspaceProps) {
   const [users, setUsers] = useState<DirectoryRecord[]>([]);
   const [selectedUserId, setSelectedUserId] = useState("");
+  const newUserId = useNewDraftId(selectedUserId);
   const [form, setForm] = useState<UserFormState>(() => createEmptyForm(directoryKind));
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -426,7 +427,7 @@ export function AdminUsersWorkspace({
   }
 
   async function handleSubmit() {
-    const action = `save:${selectedUserId || newDraftId(form)}`;
+    const action = `save:${selectedUserId || newUserId.current()}`;
     setIsSaving(true);
     reporter.begin(action);
 
@@ -449,6 +450,7 @@ export function AdminUsersWorkspace({
       }
 
       reporter.success(action, `${selectedUserId ? "Updated" : "Created"} ${form.email}.`);
+      newUserId.renew();
       await loadUsers();
 
       if (data.user?.id) {
@@ -467,7 +469,7 @@ export function AdminUsersWorkspace({
   async function handleInvite(source?: DirectoryRecord) {
     const payload = source ? createFormFromUser(source, directoryKind) : form;
 
-    const action = `invite:${source?.id || selectedUserId || newDraftId(payload.email)}`;
+    const action = `invite:${source?.id || selectedUserId || `email-${payload.email.trim().toLowerCase()}`}`;
     setIsInviting(true);
     reporter.begin(action);
 

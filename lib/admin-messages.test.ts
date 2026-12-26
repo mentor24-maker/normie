@@ -15,7 +15,6 @@ import {
   closeDelayMs,
   displacedFor,
   initialStripState,
-  newDraftId,
   orphanedErrors,
   stripReducer,
   visibleStripMessage,
@@ -201,14 +200,12 @@ describe("the real strip: no unread error is lost", () => {
   it("two different new drafts keep their own errors; the same draft tried again replaces its own", () => {
     show([{ scope: "team" }]);
     const team = reporters.team;
-    say(() => team.fail(`invite:${newDraftId("a@x.test")}`, "Could not invite a@x.test: refused."));
-    say(() => team.begin(`invite:${newDraftId("b@x.test")}`));
-    say(() => team.success(`invite:${newDraftId("b@x.test")}`, "Invitation sent to b@x.test."));
+    say(() => team.fail("invite:email-a@x.test", "Could not invite a@x.test: refused."));
+    say(() => team.begin("invite:email-b@x.test"));
+    say(() => team.success("invite:email-b@x.test", "Invitation sent to b@x.test."));
     expect(errorsOnPage()).toEqual(["Could not invite a@x.test: refused."]);
-    say(() => team.begin(`invite:${newDraftId("a@x.test")}`));
+    say(() => team.begin("invite:email-a@x.test"));
     expect(errorsOnPage()).toEqual([]);
-    expect(newDraftId({ a: 1 })).toBe(newDraftId({ a: 1 }));
-    expect(newDraftId({ a: 1 })).not.toBe(newDraftId({ a: 2 }));
   });
 
   it("bulk reward size updates for different targets keep their own errors", () => {
@@ -354,7 +351,7 @@ describe("every admin screen reports through the one strip", () => {
     expect(repair.match(/!hasTried && !loadTrouble\)/g)).toHaveLength(2);
     expect(read("components/admin-blog-workspace.tsx")).toMatch(/setLoadTrouble\(null\);\s+setPosts\(/);
     const taxonomy = read("components/admin-blog-taxonomy-list.tsx");
-    expect(taxonomy).toContain("failedNames");
+    expect(taxonomy).toContain("`delete:${failure.id}`");
     expect(read("components/gallery-poll-associate-menu.tsx")).toContain("Not associated:");
   });
 

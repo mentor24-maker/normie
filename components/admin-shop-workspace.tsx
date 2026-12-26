@@ -7,7 +7,7 @@ import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
 import { DeleteIcon, EditIcon } from "@/components/admin-icons";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 
 type ImagePreviewState = {
   url: string;
@@ -335,6 +335,7 @@ function ProductEditor({
 export function AdminShopWorkspace() {
   const [products, setProducts] = useState<BuilderProductRecord[]>([]);
   const [editingProductId, setEditingProductId] = useState("");
+  const newProductId = useNewDraftId(editingProductId);
   const [draft, setDraft] = useState<ProductDraft>(createEmptyProductDraft());
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -418,7 +419,7 @@ export function AdminShopWorkspace() {
   }
 
   async function saveProduct() {
-    const action = `save:${editingProductId && editingProductId !== "new" ? editingProductId : newDraftId(draft)}`;
+    const action = `save:${editingProductId && editingProductId !== "new" ? editingProductId : newProductId.current()}`;
     const productName = draft.name || "new product";
     setIsSaving(true);
     reporter.begin(action);

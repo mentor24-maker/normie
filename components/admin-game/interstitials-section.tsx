@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { AdminReporter } from "@/components/admin-message-strip";
-import { newDraftId } from "@/lib/admin-messages";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { GameInterstitial } from "@/lib/game-admin";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
@@ -35,6 +35,7 @@ export function InterstitialsSection({
 }: InterstitialsSectionProps) {
   const [editingInterstitialId, setEditingInterstitialId] = useState("");
   const [interstitialDraft, setInterstitialDraft] = useState<InterstitialDraft>(createInterstitialDraft());
+  const newInterstitialId = useNewDraftId(interstitialDraft.id ?? "");
 
   const sortedInterstitials = useMemo(
     () =>
@@ -49,11 +50,12 @@ export function InterstitialsSection({
     reporter.begin(action);
     setEditingInterstitialId("new");
     setInterstitialDraft(createInterstitialDraft());
+    newInterstitialId.renew();
   }
 
   async function saveInterstitial() {
     setIsSaving(true);
-    const action = `saveInterstitial:${interstitialDraft.id ?? newDraftId(interstitialDraft)}`;
+    const action = `saveInterstitial:${interstitialDraft.id ?? newInterstitialId.current()}`;
     reporter.begin(action);
 
     try {
@@ -91,6 +93,7 @@ export function InterstitialsSection({
       reporter.success(action, `Saved interstitial "${data.interstitial.name}".`);
       setEditingInterstitialId("");
       setInterstitialDraft(createInterstitialDraft());
+      newInterstitialId.renew();
     } catch (saveError) {
       reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save interstitial.");
     } finally {
@@ -111,6 +114,7 @@ export function InterstitialsSection({
       if (editingInterstitialId === interstitial.id) {
         setEditingInterstitialId("");
         setInterstitialDraft(createInterstitialDraft());
+        newInterstitialId.renew();
       }
       reporter.success(action, `Deleted interstitial "${interstitial.name}".`);
     } catch (deleteError) {
