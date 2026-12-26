@@ -1,24 +1,24 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useMemo, useReducer, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useReducer, useState } from "react";
 import {
   classifySuccess,
   closeDelayMs,
+  displacedFor,
   initialStripState,
-  resultActionsFor,
+  orphanedErrors,
+  resultKey,
   stripReducer,
   visibleStripMessage,
-  type ResultWords,
+  type DisplacedError,
   type StripAction,
   type StripState
 } from "@/lib/admin-messages";
 
-type StripContextValue = {
-  state: StripState;
-  dispatch: (action: StripAction) => void;
-};
-
-const StripContext = createContext<StripContextValue | null>(null);
+/** The strip's state. Only the strip and the forms drawing a displaced error read it. */
+const StripStateContext = createContext<StripState | null>(null);
+/** The way to report. It never changes, so a form that only reports is not redrawn by other forms' results. */
+const StripDispatchContext = createContext<((action: StripAction) => void) | null>(null);
 
 /**
  * Holds the one strip every protected admin screen shares (Alphire UX 7.1) and
@@ -27,7 +27,6 @@ const StripContext = createContext<StripContextValue | null>(null);
  */
 export function AdminMessageProvider({ children }: Readonly<{ children: React.ReactNode }>): React.JSX.Element {
   const [state, dispatch] = useReducer(stripReducer, initialStripState);
-  const value = useMemo(() => ({ state, dispatch }), [state]);
   const current = state.current;
 
   useEffect(() => {
@@ -43,26 +42,56 @@ export function AdminMessageProvider({ children }: Readonly<{ children: React.Re
   }, [current]);
 
   return (
-    <StripContext.Provider value={value}>
-      <AdminMessageStrip />
-      {children}
-    </StripContext.Provider>
+    <StripDispatchContext.Provider value={dispatch}>
+      <StripStateContext.Provider value={state}>
+        <AdminMessageStrip state={state} dispatch={dispatch} />
+        {children}
+      </StripStateContext.Provider>
+    </StripDispatchContext.Provider>
   );
 }
 
-function AdminMessageStrip(): React.JSX.Element | null {
-  const context = useContext(StripContext);
-  if (!context) {
+function DisplacedErrors({ errors, dispatch }: Readonly<{ errors: DisplacedError[]; dispatch: (action: StripAction) => void }>): React.JSX.Element | null {
+  if (errors.length === 0) {
     return null;
   }
-  const visible = visibleStripMessage(context.state);
-  if (!visible) {
+  return (
+    <>
+      {errors.map((entry) => (
+        <div key={entry.id} className="admin-result-displaced" role="alert">
+          <span className="admin-result-displaced-text">{entry.text}</span>
+          <button
+            type="button"
+            className="admin-message-strip-close"
+            aria-label="Close message"
+            onClick={() => dispatch({ type: "dismiss-displaced", id: entry.id })}
+          >
+            ×
+          </button>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function AdminMessageStrip({ state, dispatch }: Readonly<{ state: StripState; dispatch: (action: StripAction) => void }>): React.JSX.Element | null {
+  const visible = visibleStripMessage(state);
+  const orphans = orphanedErrors(state);
+  if (!visible && orphans.length === 0) {
     return null;
   }
-  const { kind, text, id } = visible;
+  return (
+    <>
+      {visible ? <StripLine kind={visible.kind} text={visible.text} id={visible.id} dispatch={dispatch} /> : null}
+      {/* An error whose screen has gone is still read here, until its × or until that action is tried again. */}
+      <DisplacedErrors errors={orphans} dispatch={dispatch} />
+    </>
+  );
+}
+
+function StripLine({ kind, text, id, dispatch }: Readonly<{ kind: string; text: string; id: number | null; dispatch: (action: StripAction) => void }>): React.JSX.Element {
   const isError = kind === "error";
   const classes = ["admin-message-strip", `admin-message-strip-${kind}`].join(" ");
-
   return (
     <div className={classes} role={isError ? "alert" : "status"} aria-live={isError ? "assertive" : "polite"}>
       <span className="admin-message-strip-text">{text}</span>
@@ -71,7 +100,7 @@ function AdminMessageStrip(): React.JSX.Element | null {
           type="button"
           className="admin-message-strip-close"
           aria-label="Close message"
-          onClick={() => context.dispatch({ type: "dismiss", id })}
+          onClick={() => dispatch({ type: "dismiss", id })}
         >
           ×
         </button>
@@ -80,110 +109,104 @@ function AdminMessageStrip(): React.JSX.Element | null {
   );
 }
 
-type AdminResultProps = {
-  /** Which screen or form speaks, such as "polls" or "csv-import". Stays the same when the form is closed and opened again. */
-  scope: string;
-  /**
-   * The action and thing the words are about, such as "quality:<poll id>".
-   * Leave it out when the form only has one action. The same action tried
-   * again replaces what it said before; no other action does.
-   */
-  action?: string | null;
-  /** What the last action said went well. Empty or null when nothing is showing. */
-  message?: string | null;
-  /** What the last action said went wrong. Empty or null when nothing is showing. */
-  error?: string | null;
-  /** A step in progress ("Uploading…"). Empty or null once the step has ended. */
-  working?: string | null;
-  /** The message was closed (its ×, or by itself): forget it, so the same words can be said again. */
-  onClose?: (kind: "message" | "error") => void;
+/** What a screen reports a result of: the action, and which thing it was done to. */
+export type AdminReporter = {
+  readonly scope: string;
+  /** An action is starting, or being tried again: what that same action on that same thing said before goes. */
+  begin: (action?: string | null) => void;
+  /** One result, reported once as its own event, carrying its own action name. */
+  success: (action: string | null | undefined, text: string) => void;
+  fail: (action: string | null | undefined, text: string) => void;
+  /** Outside the admin frame there is no strip; the last words are kept here to be drawn in place. */
+  readonly inPlace: { message: string; error: string };
 };
 
 /**
- * The one way an admin screen reports a result. It hands the words to the
- * shared strip and draws nothing itself, except an error the strip had to give
- * up for a newer message: that is written again, in red, beside its own form,
- * and goes on its × or when the same action is tried again.
+ * The way a screen reports. Every result is its own event with its own action
+ * name, so two results arriving together cannot be filed under each other.
+ * The reporter never changes between renders.
+ */
+export function useAdminReporter(scope: string): AdminReporter {
+  const dispatch = useContext(StripDispatchContext);
+  const [inPlace, setInPlace] = useState({ message: "", error: "" });
+
+  const begin = useCallback(
+    (action?: string | null) => {
+      if (dispatch) {
+        dispatch({ type: "restart", key: resultKey(scope, action) });
+      } else {
+        setInPlace({ message: "", error: "" });
+      }
+    },
+    [dispatch, scope]
+  );
+  const success = useCallback(
+    (action: string | null | undefined, text: string) => {
+      if (dispatch) {
+        dispatch({ type: "publish", scope, key: resultKey(scope, action), kind: classifySuccess(text), text });
+      } else {
+        setInPlace({ message: text, error: "" });
+      }
+    },
+    [dispatch, scope]
+  );
+  const fail = useCallback(
+    (action: string | null | undefined, text: string) => {
+      if (dispatch) {
+        dispatch({ type: "publish", scope, key: resultKey(scope, action), kind: "error", text });
+      } else {
+        setInPlace({ message: "", error: text });
+      }
+    },
+    [dispatch, scope]
+  );
+
+  return useMemo(() => ({ scope, begin, success, fail, inPlace }), [scope, begin, success, fail, inPlace]);
+}
+
+type AdminResultProps = {
+  reporter: AdminReporter;
+  /** A step in progress ("Uploading…"). Empty or null once the step has ended, however it ended. */
+  working?: string | null;
+};
+
+/**
+ * Shows what a screen is working on, and writes again, in red beside its own
+ * form, an error the strip had to give up for a newer message. That error
+ * goes on its × or when the same action on the same thing is tried again.
+ * The results themselves are reported with `useAdminReporter`.
  *
  * Outside the admin frame (no strip above it) the words are drawn in place.
  */
-export function AdminResult({ scope, action, message, error, working, onClose }: Readonly<AdminResultProps>): React.JSX.Element | null {
+export function AdminResult({ reporter, working }: Readonly<AdminResultProps>): React.JSX.Element | null {
   const owner = useId();
-  const context = useContext(StripContext);
-  const dispatch = context?.dispatch;
-  const errorText = error ?? "";
-  const messageText = message ?? "";
+  const state = useContext(StripStateContext);
+  const dispatch = useContext(StripDispatchContext);
+  const { scope } = reporter;
   const workingText = working ?? "";
-  const key = action ? `${scope}:${action}` : scope;
-  const onCloseRef = useRef(onClose);
-  const closedCount = context?.state.closed?.count ?? 0;
-  const handledClosed = useRef(closedCount);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  const previousWords = useRef<ResultWords | null>(null);
-  useEffect(() => {
-    if (!dispatch) {
-      return;
-    }
-    const next: ResultWords = { key, error: errorText, message: messageText, working: workingText };
-    for (const stripAction of resultActionsFor(owner, previousWords.current, next)) {
-      dispatch(stripAction);
-    }
-    previousWords.current = next;
-  }, [dispatch, owner, key, errorText, messageText, workingText]);
 
   useEffect(() => {
     if (!dispatch) {
       return undefined;
     }
-    return () => dispatch({ type: "unmount", owner });
-  }, [dispatch, owner]);
+    dispatch({ type: "mount", scope });
+    return () => dispatch({ type: "unmount", scope, owner });
+  }, [dispatch, scope, owner]);
 
-  const closed = context?.state.closed ?? null;
   useEffect(() => {
-    if (!closed || closed.count === handledClosed.current) {
-      return;
-    }
-    handledClosed.current = closed.count;
-    if (closed.owner === owner) {
-      onCloseRef.current?.(closed.kind === "error" ? "error" : "message");
-    }
-  }, [closed, owner]);
+    dispatch?.({ type: "work", owner, text: workingText });
+  }, [dispatch, owner, workingText]);
 
-  if (!context) {
+  if (!state || !dispatch) {
     return (
       <>
         {workingText ? <div className="notice admin-notice">{workingText}</div> : null}
-        {messageText ? <div className="notice success admin-notice">{messageText}</div> : null}
-        {errorText ? <div className="notice error admin-notice">{errorText}</div> : null}
+        {reporter.inPlace.message ? <div className="notice success admin-notice">{reporter.inPlace.message}</div> : null}
+        {reporter.inPlace.error ? <div className="notice error admin-notice">{reporter.inPlace.error}</div> : null}
       </>
     );
   }
-
-  const displaced = context.state.displaced.filter((entry) => entry.owner === owner);
-  if (displaced.length === 0) {
-    return null;
-  }
-  return (
-    <>
-      {displaced.map((entry) => (
-        <div key={entry.id} className="admin-result-displaced" role="alert">
-          <span className="admin-result-displaced-text">{entry.text}</span>
-          <button
-            type="button"
-            className="admin-message-strip-close"
-            aria-label="Close message"
-            onClick={() => context.dispatch({ type: "dismiss-displaced", id: entry.id })}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-    </>
-  );
+  return <DisplacedErrors errors={displacedFor(state, scope)} dispatch={dispatch} />;
 }
 
 /**

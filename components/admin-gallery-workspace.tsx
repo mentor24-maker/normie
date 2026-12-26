@@ -29,7 +29,7 @@ import { nextGalleryMediaListSort, type GalleryMediaListSortKey } from "@/lib/ga
 import { useGalleryMarqueeSelection } from "@/lib/use-gallery-marquee-selection";
 import { useGalleryMediaLibrary } from "@/lib/use-gallery-media-library";
 import { useGalleryViewMode } from "@/lib/gallery-view-mode";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 function mapMetadataPatch(patch: {
   media_category?: string;
@@ -55,9 +55,7 @@ function storageNameForItem(item: AdminMediaItem): string {
 
 export function AdminGalleryWorkspace() {
   const [viewMode, setViewMode] = useGalleryViewMode();
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [resultAction, setResultAction] = useState<string | null>(null);
+  const reporter = useAdminReporter("gallery");
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedStorageNames, setSelectedStorageNames] = useState<Set<string>>(() => new Set());
@@ -210,6 +208,21 @@ export function AdminGalleryWorkspace() {
     setSelectedStorageNames((current) => new Set(current).add(storageName));
   }
 
+  /** "file "a.png"", or "3 files ("a.png", "b.png", "c.png")", so a result names its files. */
+  function nameFiles(storageNames: string[], count: number): string {
+    const names = storageNames
+      .map((storageName) => media.find((item) => storageNameForItem(item) === storageName)?.name ?? storageName)
+      .filter((name) => name.length > 0);
+    if (count === 1 && names.length === 1) {
+      return `file "${names[0]}"`;
+    }
+    const plural = `${count} file${count === 1 ? "" : "s"}`;
+    if (names.length === 0 || names.length > 3) {
+      return plural;
+    }
+    return `${plural} (${names.map((name) => `"${name}"`).join(", ")})`;
+  }
+
   async function handleCheckAllChange(checked: boolean) {
     if (!checked) {
       clearBulkSelection();
@@ -218,16 +231,14 @@ export function AdminGalleryWorkspace() {
 
     const snapshot = ensureBulkEditSnapshot();
     setIsResolvingBulkSelection(true);
-    setResultAction("select-all");
-    setError(null);
+    reporter.begin("select-all");
 
     try {
       const items = await fetchAllGalleryMediaMatching(snapshot);
       const names = items.map(storageNameForItem).filter((name) => name.length > 0);
 
       if (names.length === 0) {
-        setMessage(null);
-        setError("No files match the current filters.");
+        reporter.fail("select-all", "No files match the current filters.");
         clearBulkSelection();
         return;
       }
@@ -235,7 +246,8 @@ export function AdminGalleryWorkspace() {
       setSelectedStorageNames(new Set(names));
     } catch (selectionError) {
       clearBulkSelection();
-      setError(
+      reporter.fail(
+        "select-all",
         selectionError instanceof Error
           ? selectionError.message
           : "Failed to select gallery media for bulk edit."
@@ -258,23 +270,21 @@ export function AdminGalleryWorkspace() {
       return;
     }
 
+    const deleteNames = [...selectedStorageNames];
+    const action = `bulk-delete:${[...deleteNames].sort().join(",")}`;
     setIsBulkDeleting(true);
-    setResultAction("bulk-delete");
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
-      const { deleted } = await bulkDeleteGalleryMedia([...selectedStorageNames]);
+      const { deleted } = await bulkDeleteGalleryMedia(deleteNames);
       clearBulkSelection();
       setAssociateStorageName(null);
       setGenerateTarget(null);
       setDetailItem(null);
       await loadMedia();
-      setMessage(
-        deleted === 1 ? "Deleted 1 file from the gallery." : `Deleted ${deleted} files from the gallery.`
-      );
+      reporter.success(action, `Deleted ${nameFiles(deleteNames, deleted)} from the gallery.`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete gallery media.");
+      reporter.fail(action, `Could not delete ${nameFiles(deleteNames, deleteNames.length)}: ${deleteError instanceof Error ? deleteError.message : "Failed to delete gallery media."}`);
     } finally {
       setIsBulkDeleting(false);
     }
@@ -285,31 +295,26 @@ export function AdminGalleryWorkspace() {
       return;
     }
 
+    const editNames = [...selectedStorageNames];
+    const action = `bulk-edit:${[...editNames].sort().join(",")}`;
+
     if (!hasGalleryBulkMetadataTargets(bulkTargets)) {
-      setResultAction("bulk-edit");
-      setError("Choose at least one of Category, Type, or Aspect to apply.");
-      setMessage(null);
+      reporter.fail(action, `Could not edit ${nameFiles(editNames, editNames.length)}: choose at least one of Category, Type, or Aspect to apply.`);
       return;
     }
 
     const patch = buildGalleryBulkMetadataPatch(bulkTargets);
 
     setIsBulkEditing(true);
-    setResultAction("bulk-edit");
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
-      const { updated } = await bulkUpdateGalleryMediaMetadata([...selectedStorageNames], patch);
+      const { updated } = await bulkUpdateGalleryMediaMetadata(editNames, patch);
       await loadMedia();
-      setMessage(
-        updated === 1
-          ? "Updated metadata for 1 file."
-          : `Updated metadata for ${updated} files.`
-      );
+      reporter.success(action, `Updated metadata for ${nameFiles(editNames, updated)}.`);
       clearBulkSelection();
     } catch (bulkError) {
-      setError(bulkError instanceof Error ? bulkError.message : "Failed to bulk update gallery media.");
+      reporter.fail(action, `Could not edit ${nameFiles(editNames, editNames.length)}: ${bulkError instanceof Error ? bulkError.message : "Failed to bulk update gallery media."}`);
     } finally {
       setIsBulkEditing(false);
     }
@@ -334,10 +339,9 @@ export function AdminGalleryWorkspace() {
     successMessage?: string
   ) {
     const storageName = storageNameForItem(item);
+    const action = `edit:${storageName}`;
 
-    setResultAction(`edit:${storageName}`);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/media", {
@@ -352,7 +356,7 @@ export function AdminGalleryWorkspace() {
       }
 
       if (successMessage) {
-        setMessage(successMessage);
+        reporter.success(action, successMessage);
       }
 
       await loadMedia();
@@ -361,7 +365,7 @@ export function AdminGalleryWorkspace() {
         setDetailItem((current) => (current ? { ...current, ...mapMetadataPatch(patch) } : current));
       }
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : "Failed to update gallery media.");
+      reporter.fail(action, `Could not update ${item.name}: ${updateError instanceof Error ? updateError.message : "Failed to update gallery media."}`);
     }
   }
 
@@ -372,10 +376,9 @@ export function AdminGalleryWorkspace() {
 
     const fileList = Array.from(files);
 
+    const action = `upload:${fileList.map((file) => file.name).sort().join(",")}`;
     setIsUploading(true);
-    setResultAction("upload");
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     const uploadedNames: string[] = [];
     const failures: string[] = [];
@@ -415,7 +418,8 @@ export function AdminGalleryWorkspace() {
 
       if (uploadedNames.length > 0) {
         await loadMedia();
-        setMessage(
+        reporter.success(
+          action,
           uploadedNames.length === 1
             ? `Uploaded ${uploadedNames[0]} to the gallery.`
             : `Uploaded ${uploadedNames.length} files to the gallery.`
@@ -424,7 +428,8 @@ export function AdminGalleryWorkspace() {
 
       if (failures.length > 0) {
         const failureSummary = failures.join(" ");
-        setError(
+        reporter.fail(
+          action,
           failures.length === fileList.length
             ? failureSummary
             : `${failures.length} of ${fileList.length} uploads failed. ${failureSummary}`
@@ -463,16 +468,13 @@ export function AdminGalleryWorkspace() {
           {associateStorageName === storageName ? (
             <GalleryPollAssociateMenu
               onAssociated={(text) => {
-                setResultAction(`associate:${storageName}`);
-                setMessage(text);
-                setError(null);
+                reporter.success(`associate:${storageName}`, `${item.name}: ${text}`);
                 setAssociateStorageName(null);
                 void loadMedia();
               }}
               onClose={() => setAssociateStorageName(null)}
               onError={(text) => {
-                setResultAction(`associate:${storageName}`);
-                setError(text);
+                reporter.fail(`associate:${storageName}`, `Could not associate ${item.name}: ${text}`);
               }}
               storageNames={[storageName]}
             />
@@ -506,14 +508,11 @@ export function AdminGalleryWorkspace() {
               imagePath={generateTarget.imagePath}
               onClose={() => setGenerateTarget(null)}
               onCreated={(text) => {
-                setResultAction(`generate:${storageName}`);
-                setMessage(text);
-                setError(null);
+                reporter.success(`generate:${storageName}`, text);
                 setGenerateTarget(null);
               }}
               onError={(text) => {
-                setResultAction(`generate:${storageName}`);
-                setError(text);
+                reporter.fail(`generate:${storageName}`, `Could not create a poll for ${item.name}: ${text}`);
               }}
               storageName={generateTarget.storageName}
             />
@@ -580,7 +579,7 @@ export function AdminGalleryWorkspace() {
           </div>
         ) : null}
 
-        <AdminResult scope="gallery" action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isUploading ? "Uploading to the gallery…" : null} />
+        <AdminResult reporter={reporter} working={isUploading ? "Uploading to the gallery…" : null} />
         {loadError ? <AdminInlineNote>{loadError}</AdminInlineNote> : null}
       </section>
 
@@ -656,15 +655,12 @@ export function AdminGalleryWorkspace() {
           selectedStorageNamesInOrder={selectedStorageNamesInOrder}
           showFiltersHeading
           onBulkAssociated={(text) => {
-            setResultAction("bulk-associate");
-            setMessage(text);
-            setError(null);
+            reporter.success(`bulk-associate:${[...selectedStorageNames].sort().join(",")}`, text);
             setBulkAssociateOpen(false);
             void loadMedia();
           }}
           onBulkAssociateError={(text) => {
-            setResultAction("bulk-associate");
-            setError(text);
+            reporter.fail(`bulk-associate:${[...selectedStorageNames].sort().join(",")}`, `Could not associate ${nameFiles([...selectedStorageNames], selectedStorageNames.size)}: ${text}`);
           }}
         />
 
@@ -807,8 +803,7 @@ export function AdminGalleryWorkspace() {
           item={detailItem}
           onClose={() => setDetailItem(null)}
           onError={(text) => {
-            setResultAction(`edit:${storageNameForItem(detailItem)}`);
-            setError(text);
+            reporter.fail(`edit:${storageNameForItem(detailItem)}`, `Could not update ${detailItem.name}: ${text}`);
           }}
           onPatch={(patch, successMessage) => patchGalleryMetadata(detailItem, patch, successMessage)}
         />

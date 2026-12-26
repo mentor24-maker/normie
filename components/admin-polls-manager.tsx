@@ -24,7 +24,7 @@ import { POLL_COLLECTIONS, type PollCollection } from "@/lib/poll-collections";
 import { POLL_TABLE_THUMB_WIDTH, resolvePollTableThumbnailSrc } from "@/lib/poll-table-thumbnail";
 import { pollStatusLabel } from "@/lib/poll-visibility";
 import { DeleteIcon, EditIcon, OpenIcon } from "@/components/admin-icons";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 const STANDARD_UPLOAD_COLUMNS = ["Category", "Question", "Option_A", "Option_B"];
 
@@ -170,10 +170,8 @@ export function AdminPollsManager() {
   const [deletePlayerRecords, setDeletePlayerRecords] = useState(true);
   const [isHiding, setIsHiding] = useState(false);
   const [blogPosts, setBlogPosts] = useState<AdminBlogPostOption[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [resultAction, setResultAction] = useState<string | null>(null);
+  const reporter = useAdminReporter("polls");
 
   // Fetch worker with no synchronous setState; event handlers use
   // refreshPolls so they still flip the loading state.
@@ -210,10 +208,7 @@ export function AdminPollsManager() {
 
   function refreshPolls() {
     setIsLoading(true);
-    setResultAction("refresh");
-    setError(null);
     setLoadTrouble(null);
-    setMessage(null);
     return loadPolls();
   }
 
@@ -346,10 +341,9 @@ export function AdminPollsManager() {
     }
 
     const pollIds = deleteDialog.pollIds;
+    const action = `delete:${actionIds(pollIds)}`;
     setIsDeleting(true);
-    setResultAction(`delete:${actionIds(pollIds)}`);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/polls", {
@@ -382,7 +376,7 @@ export function AdminPollsManager() {
           ? ` Removed ${deletedResponseCount} answer${deletedResponseCount === 1 ? "" : "s"} and ${deletedReactionCount} reaction${deletedReactionCount === 1 ? "" : "s"}.`
           : "";
 
-      setMessage(`Deleted ${namePolls(pollIds, deletedCount)}.${cleanupSummary}`);
+      reporter.success(action, `Deleted ${namePolls(pollIds, deletedCount)}.${cleanupSummary}`);
       setSelectedPollIds((current) => current.filter((id) => !pollIds.includes(id)));
       setPolls((current) => current.filter((poll) => !pollIds.includes(poll.id)));
       setMetrics((current) => ({
@@ -391,7 +385,7 @@ export function AdminPollsManager() {
       }));
       setDeleteDialog(null);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete polls.");
+      reporter.fail(action, `Could not delete ${namePolls(pollIds, pollIds.length)}: ${deleteError instanceof Error ? deleteError.message : "Failed to delete polls."}`);
     } finally {
       setIsDeleting(false);
     }
@@ -408,16 +402,15 @@ export function AdminPollsManager() {
     });
 
     if (hideIds.length === 0) {
-      setResultAction(`hide:${actionIds(selectedPollIds)}`);
-      setError(null);
-      setMessage("Selected polls are already hidden.");
+      const action = `hide:${actionIds(selectedPollIds)}`;
+      reporter.begin(action);
+      reporter.success(action, `${namePolls(selectedPollIds, selectedPollIds.length)} already hidden.`);
       return;
     }
 
+    const action = `hide:${actionIds(hideIds)}`;
     setIsHiding(true);
-    setResultAction(`hide:${actionIds(hideIds)}`);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/polls/hide", {
@@ -436,12 +429,12 @@ export function AdminPollsManager() {
         throw new Error(data.error ?? "Failed to hide polls.");
       }
 
-      setMessage(`Hidden ${namePolls(hideIds, data.hiddenCount ?? hideIds.length)} from the public site and player portal.`);
+      reporter.success(action, `Hidden ${namePolls(hideIds, data.hiddenCount ?? hideIds.length)} from the public site and player portal.`);
       setPolls((current) =>
         current.map((poll) => (hideIds.includes(poll.id) ? { ...poll, is_hidden: true } : poll))
       );
     } catch (hideError) {
-      setError(hideError instanceof Error ? hideError.message : "Failed to hide polls.");
+      reporter.fail(action, `Could not hide ${namePolls(hideIds, hideIds.length)}: ${hideError instanceof Error ? hideError.message : "Failed to hide polls."}`);
     } finally {
       setIsHiding(false);
     }
@@ -452,9 +445,8 @@ export function AdminPollsManager() {
     const pollQuestion = polls.find((poll) => poll.id === pollId)?.question ?? "this poll";
     const qualityLabel = POLL_QUALITY_LABELS[quality] ?? String(quality);
     setPolls((current) => current.map((poll) => (poll.id === pollId ? { ...poll, quality } : poll)));
-    setResultAction(`quality:${pollId}`);
-    setError(null);
-    setMessage(null);
+    const action = `quality:${pollId}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/polls/${pollId}/quality`, {
@@ -471,10 +463,11 @@ export function AdminPollsManager() {
         throw new Error(data.error ?? "Failed to update quality.");
       }
 
-      setMessage(`Saved quality "${qualityLabel}" for poll "${pollQuestion}".`);
+      reporter.success(action, `Saved quality "${qualityLabel}" for poll "${pollQuestion}".`);
     } catch (updateError) {
       setPolls(previousPolls);
-      setError(
+      reporter.fail(
+        action,
         `Could not save quality for poll "${pollQuestion}": ${
           updateError instanceof Error ? updateError.message : "Failed to update quality."
         }`
@@ -535,7 +528,7 @@ export function AdminPollsManager() {
           </div>
         </div>
 
-      <AdminResult scope="polls" action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isDeleting ? "Deleting polls…" : isHiding ? "Hiding polls…" : null} />
+      <AdminResult reporter={reporter} working={isDeleting ? "Deleting polls…" : isHiding ? "Hiding polls…" : null} />
 
       {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       {deleteDialog ? (

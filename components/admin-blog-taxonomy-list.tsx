@@ -112,7 +112,7 @@ export function AdminBlogTaxonomyList({
       onMessage(`${label.charAt(0).toUpperCase()}${label.slice(1)} "${updatedName}" updated.`, editAction);
       await onChanged();
     } catch (saveError) {
-      onError(saveError instanceof Error ? saveError.message : `Failed to update ${label}.`, editAction);
+      onError(`Could not update ${label} "${editDraft.name.trim()}": ${saveError instanceof Error ? saveError.message : `Failed to update ${label}.`}`, editAction);
     } finally {
       setIsBusy(false);
     }
@@ -184,7 +184,10 @@ export function AdminBlogTaxonomyList({
       );
       await onChanged();
     } catch (deleteError) {
-      onError(deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`, deleteAction);
+      onError(
+        `Could not delete ${deletedNames.length > 0 ? deletedNames.map((name) => `${label} "${name}"`).join(", ") : `${ids.length} ${label}${ids.length === 1 ? "" : "s"}`}: ${deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`}`,
+        deleteAction
+      );
     } finally {
       setIsBusy(false);
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
+import type { AdminReporter } from "@/components/admin-message-strip";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type {
@@ -54,9 +55,7 @@ type LevelUpSectionProps = {
   isLoading: boolean;
   isSaving: boolean;
   setIsSaving: (value: boolean) => void;
-  setError: (value: string | null) => void;
-  setMessage: (value: string | null) => void;
-  setAction: (action: string | null) => void;
+  reporter: AdminReporter;
 };
 
 export function LevelUpSection({
@@ -72,9 +71,7 @@ export function LevelUpSection({
   isLoading,
   isSaving,
   setIsSaving,
-  setError,
-  setMessage,
-  setAction
+  reporter
 }: LevelUpSectionProps) {
   const [editingLevelUpRuleId, setEditingLevelUpRuleId] = useState("");
   const [editingLevelEventId, setEditingLevelEventId] = useState("");
@@ -90,12 +87,6 @@ export function LevelUpSection({
   const [levelEventSortKey, setLevelEventSortKey] = useState<LevelEventSortKey>("updatedAt");
   const [levelEventSortDirection, setLevelEventSortDirection] = useState<SortDirection>("desc");
 
-  function resetMessages(action: string) {
-    setAction(action);
-    setError(null);
-    setMessage(null);
-  }
-
   function handleLevelEventSort(nextKey: LevelEventSortKey) {
     if (levelEventSortKey === nextKey) {
       setLevelEventSortDirection((current) => (current === "asc" ? "desc" : "asc"));
@@ -107,15 +98,17 @@ export function LevelUpSection({
   }
 
   function startNewLevelUpRule() {
-    resetMessages("startNewLevelUpRule");
+    const action = "startNewLevelUpRule";
+    reporter.begin(action);
     setEditingLevelUpRuleId("new");
     setLevelUpRuleDraft(createLevelUpRuleDraft(gameLevels, scoringRules));
   }
 
   function startNewLevelEvent() {
-    resetMessages("startNewLevelEvent");
+    const action = "startNewLevelEvent";
+    reporter.begin(action);
     if (eventModules.length === 0) {
-      setError("No game-triggered Special Effects or Speech Bubble modules found. Save a module with Trigger set to Game first.");
+      reporter.fail(action, "No game-triggered Special Effects or Speech Bubble modules found. Save a module with Trigger set to Game first.");
       setEditingLevelEventId("");
       return;
     }
@@ -125,14 +118,16 @@ export function LevelUpSection({
   }
 
   function startNewProgressiveFeature() {
-    resetMessages("startNewProgressiveFeature");
+    const action = "startNewProgressiveFeature";
+    reporter.begin(action);
     setEditingProgressiveFeatureId("new");
     setProgressiveFeatureDraft(createProgressiveFeatureDraft(gameLevels));
   }
 
   async function saveLevelUpRule() {
     setIsSaving(true);
-    resetMessages(`saveLevelUpRule:${levelUpRuleDraft.id ?? "new"}`);
+    const action = `saveLevelUpRule:${levelUpRuleDraft.id ?? "new"}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(
@@ -162,11 +157,11 @@ export function LevelUpSection({
           ? current.map((item) => (item.id === data.levelUpRule!.id ? data.levelUpRule! : item))
           : [data.levelUpRule!, ...current]
       );
-      setMessage(`Saved level up rule for ${formatGameLevelName(data.levelUpRule.levelName)}: ${data.levelUpRule.sublevelName}.`);
+      reporter.success(action, `Saved level up rule for ${formatGameLevelName(data.levelUpRule.levelName)}: ${data.levelUpRule.sublevelName}.`);
       setEditingLevelUpRuleId("");
       setLevelUpRuleDraft(createLevelUpRuleDraft(gameLevels, scoringRules));
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save level up rule.");
+      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save level up rule.");
     } finally {
       setIsSaving(false);
     }
@@ -174,7 +169,8 @@ export function LevelUpSection({
 
   async function saveProgressiveFeature() {
     setIsSaving(true);
-    resetMessages(`saveProgressiveFeature:${progressiveFeatureDraft.id ?? "new"}`);
+    const action = `saveProgressiveFeature:${progressiveFeatureDraft.id ?? "new"}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(
@@ -209,11 +205,11 @@ export function LevelUpSection({
           ? current.map((item) => (item.id === data.progressiveFeature!.id ? data.progressiveFeature! : item))
           : [data.progressiveFeature!, ...current]
       );
-      setMessage(`Saved progressive feature "${data.progressiveFeature.name}".`);
+      reporter.success(action, `Saved progressive feature "${data.progressiveFeature.name}".`);
       setEditingProgressiveFeatureId("");
       setProgressiveFeatureDraft(createProgressiveFeatureDraft(gameLevels));
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save progressive feature.");
+      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save progressive feature.");
     } finally {
       setIsSaving(false);
     }
@@ -221,7 +217,8 @@ export function LevelUpSection({
 
   async function saveLevelEvent() {
     setIsSaving(true);
-    resetMessages(`saveLevelEvent:${levelEventDraft.id ?? "new"}`);
+    const action = `saveLevelEvent:${levelEventDraft.id ?? "new"}`;
+    reporter.begin(action);
 
     const payload = applyProgressionToLevelEventDraft(levelEventDraft);
 
@@ -257,11 +254,11 @@ export function LevelUpSection({
           ? current.map((item) => (item.id === data.levelEvent!.id ? data.levelEvent! : item))
           : [data.levelEvent!, ...current]
       );
-      setMessage(`Saved event "${data.levelEvent.eventName}".`);
+      reporter.success(action, `Saved event "${data.levelEvent.eventName}".`);
       setEditingLevelEventId("");
       setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save event.");
+      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save event.");
     } finally {
       setIsSaving(false);
     }
@@ -270,15 +267,16 @@ export function LevelUpSection({
   async function deleteLevelUpRule(rule: GameLevelUpRule) {
     if (!window.confirm(`Delete level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}?`)) return;
     setIsSaving(true);
-    resetMessages(`deleteLevelUpRule:${rule.id}`);
+    const action = `deleteLevelUpRule:${rule.id}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/game/level-up/${rule.id}`, { method: "DELETE" });
       await readAdminJson<{ error?: string }>(response, "Failed to delete level up rule.");
       setLevelUpRules((current) => current.filter((item) => item.id !== rule.id));
-      setMessage(`Deleted level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}.`);
+      reporter.success(action, `Deleted level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}.`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete level up rule.");
+      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete level up rule.");
     } finally {
       setIsSaving(false);
     }
@@ -287,15 +285,16 @@ export function LevelUpSection({
   async function deleteProgressiveFeature(feature: GameProgressiveFeature) {
     if (!window.confirm(`Delete progressive feature "${feature.name}"?`)) return;
     setIsSaving(true);
-    resetMessages(`deleteProgressiveFeature:${feature.id}`);
+    const action = `deleteProgressiveFeature:${feature.id}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/game/progressive-features/${feature.id}`, { method: "DELETE" });
       await readAdminJson<{ error?: string }>(response, "Failed to delete progressive feature.");
       setProgressiveFeatures((current) => current.filter((item) => item.id !== feature.id));
-      setMessage(`Deleted progressive feature "${feature.name}".`);
+      reporter.success(action, `Deleted progressive feature "${feature.name}".`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete progressive feature.");
+      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete progressive feature.");
     } finally {
       setIsSaving(false);
     }
@@ -303,7 +302,8 @@ export function LevelUpSection({
 
   async function cloneLevelEvent(event: GameLevelEvent) {
     setIsSaving(true);
-    resetMessages(`cloneLevelEvent:${event.id}`);
+    const action = `cloneLevelEvent:${event.id}`;
+    reporter.begin(action);
 
     try {
       const payload = applyProgressionToLevelEventDraft({
@@ -333,11 +333,11 @@ export function LevelUpSection({
       }
 
       setLevelEvents((current) => [data.levelEvent!, ...current]);
-      setMessage(`Cloned event "${event.eventName}".`);
+      reporter.success(action, `Cloned event "${event.eventName}".`);
       setEditingLevelEventId("");
       setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
     } catch (cloneError) {
-      setError(cloneError instanceof Error ? cloneError.message : "Failed to clone event.");
+      reporter.fail(action, cloneError instanceof Error ? cloneError.message : "Failed to clone event.");
     } finally {
       setIsSaving(false);
     }
@@ -347,7 +347,8 @@ export function LevelUpSection({
     const nextActive = !event.isActive;
 
     setIsSaving(true);
-    resetMessages(`toggleLevelEventPlayerVisibility:${event.id}`);
+    const action = `toggleLevelEventPlayerVisibility:${event.id}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/game/events/${event.id}`, {
@@ -380,13 +381,13 @@ export function LevelUpSection({
         setLevelEventDraft(levelEventToDraft(data.levelEvent));
       }
 
-      setMessage(
+      reporter.success(action, 
         nextActive
           ? `"${event.eventName}" is visible to players on the site and portal.`
           : `"${event.eventName}" is hidden from players (still editable here as Draft).`
       );
     } catch (toggleError) {
-      setError(
+      reporter.fail(action, 
         toggleError instanceof Error ? toggleError.message : "Failed to update event visibility."
       );
     } finally {
@@ -397,15 +398,16 @@ export function LevelUpSection({
   async function deleteLevelEvent(event: GameLevelEvent) {
     if (!window.confirm(`Delete event "${event.eventName}"?`)) return;
     setIsSaving(true);
-    resetMessages(`deleteLevelEvent:${event.id}`);
+    const action = `deleteLevelEvent:${event.id}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/game/events/${event.id}`, { method: "DELETE" });
       await readAdminJson<{ error?: string }>(response, "Failed to delete event.");
       setLevelEvents((current) => current.filter((item) => item.id !== event.id));
-      setMessage(`Deleted event "${event.eventName}".`);
+      reporter.success(action, `Deleted event "${event.eventName}".`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete event.");
+      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete event.");
     } finally {
       setIsSaving(false);
     }

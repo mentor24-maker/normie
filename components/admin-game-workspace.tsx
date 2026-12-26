@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import type { AdminMediaItem } from "@/lib/admin-media";
 
 import type { GameLevel, GameLevelUpRule, GameLevelEvent, GameEventModule, GameInterstitial, GameProgressiveFeature, GameReward, GameScoringRule } from "@/lib/game-admin";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 export function AdminGameWorkspace() {
   const [gameLevels, setGameLevels] = useState<GameLevel[]>([]);
@@ -28,10 +28,8 @@ export function AdminGameWorkspace() {
   const [activeSection, setActiveSection] = useState<GameSection>("levels");
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [resultAction, setResultAction] = useState<string | null>(null);
+  const reporter = useAdminReporter("game");
 
   async function loadGalleryMedia() {
     try {
@@ -48,8 +46,6 @@ export function AdminGameWorkspace() {
 
   async function loadGame() {
     setIsLoading(true);
-    setResultAction("load");
-    setError(null);
     setLoadTrouble(null);
 
     try {
@@ -83,11 +79,6 @@ export function AdminGameWorkspace() {
     void loadGalleryMedia();
   }, []);
 
-  function resetMessages() {
-    setMessage(null);
-    setError(null);
-  }
-
   return (
     <section className="admin-stack">
       <section className="admin-section">
@@ -104,7 +95,7 @@ export function AdminGameWorkspace() {
             </Link>
           </div>
         </div>
-        <AdminResult scope="game" action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isSaving ? "Saving game settings…" : null} />
+        <AdminResult reporter={reporter} working={isSaving ? "Saving game settings…" : null} />
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
         <div className="admin-game-tile-grid">
           {GAME_SECTION_TILES.map((tile) => (
@@ -128,9 +119,7 @@ export function AdminGameWorkspace() {
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
-          setAction={setResultAction}
+          reporter={reporter}
         />
       ) : null}
 
@@ -148,9 +137,7 @@ export function AdminGameWorkspace() {
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
-          setAction={setResultAction}
+          reporter={reporter}
         />
       ) : null}
 
@@ -165,9 +152,7 @@ export function AdminGameWorkspace() {
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
-          setAction={setResultAction}
+          reporter={reporter}
         />
       ) : null}
 
@@ -178,9 +163,7 @@ export function AdminGameWorkspace() {
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
-          setAction={setResultAction}
+          reporter={reporter}
         />
       ) : null}
 
@@ -191,9 +174,7 @@ export function AdminGameWorkspace() {
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
-          setAction={setResultAction}
+          reporter={reporter}
         />
       ) : null}
     </section>

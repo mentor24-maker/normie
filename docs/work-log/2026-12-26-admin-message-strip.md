@@ -28,3 +28,17 @@ Also fixed from the last round of review: the Gallery's "Category" label is no
 longer cut, its filter row stays inside its rounded panel on a phone, a stray
 space in the Polls category filter no longer hides every poll, and the filter
 panels are drawn above the page cards.
+
+## 2026-12-26 — Show every Normie admin result in one message strip (fourth round)
+
+The review found the same fault a third time, so this round replaces the way the strip works instead of patching it again.
+
+- Before, each screen kept one shared "what just happened" note and the strip guessed from how it changed. Two saves finishing close together, or a change of screen, made it file a result under the wrong name or lose it.
+- Now a screen reports each result once, as its own event that carries its own action, thing and words. Nothing is guessed, so a refused save on poll 31 cannot be filed under poll 32.
+- An error stays until its × or until the same action on the same thing is tried again. If the screen it belongs to is no longer on the page, it is written again just under the strip rather than dropped.
+- A "working" line such as "Uploading…" now ends only when its own step ends. A result arriving meanwhile no longer removes it.
+- Typing in the gallery's Create-poll panel is no longer wiped when a green message closes itself.
+- The blog's image-picker trouble no longer makes the posts and topics lists say they failed.
+- The legacy reminders import report stays in the page; it is no longer a passing message.
+- Gallery files, bulk actions and refused polls and posts now name what they were about.
+- The tests now draw the real strip and the real screens' reporter, instead of calling the rule with made-up values.

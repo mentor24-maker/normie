@@ -12,7 +12,7 @@ import { normalizeDeepDiveRelatedPollIds } from "@/lib/poll-deep-dive";
 import { sortPollCategoryNames } from "@/lib/load-poll-category-catalog";
 import { usePollCategoryCatalog } from "@/lib/use-poll-category-catalog";
 import { DeleteIcon } from "@/components/admin-icons";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 type PollOption = {
   id: string;
@@ -94,8 +94,8 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
   const [draft, setDraft] = useState<PollDraft | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
+  const reporter = useAdminReporter("poll-editor");
   const { catalog: pollCategoryCatalog } = usePollCategoryCatalog();
   const [prevPollId, setPrevPollId] = useState(pollId);
 
@@ -104,8 +104,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
   if (prevPollId !== pollId) {
     setPrevPollId(pollId);
     setIsLoading(true);
-    setError(null);
-    setMessage(null);
+    setLoadTrouble(null);
   }
 
   // Only called from the mount/pollId effect; isLoading starts true, so no
@@ -155,7 +154,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
         setBlogPosts([]);
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load.");
       setPoll(null);
       setDraft(null);
       setAllPolls([]);
@@ -240,9 +239,9 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
       return;
     }
 
+    const action = isCreating ? "create" : `save:${pollId}`;
     setIsSaving(true);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch(isCreating ? "/api/admin/polls" : `/api/admin/polls/${pollId}`, {
@@ -278,13 +277,16 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
           data.poll!
         ].sort((a, b) => a.order_index - b.order_index)
       );
-      setMessage(`Poll "${data.poll.question}" ${isCreating ? "created" : "saved"}.`);
+      reporter.success(action, `Poll "${data.poll.question}" ${isCreating ? "created" : "saved"}.`);
       router.refresh();
       if (isCreating) {
         router.push(`/admin/polls/${data.poll.id}/edit`);
       }
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : isCreating ? "Failed to create poll." : "Failed to save poll.");
+      reporter.fail(
+        action,
+        `Could not ${isCreating ? "create" : "save"} poll "${draft.question}": ${saveError instanceof Error ? saveError.message : isCreating ? "Failed to create poll." : "Failed to save poll."}`
+      );
     } finally {
       setIsSaving(false);
     }
@@ -311,7 +313,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
               Back to Poll Manager
             </Link>
           </div>
-          {error ? <AdminInlineNote>{error}</AdminInlineNote> : null}
+          {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
           <p className="page-copy admin-copy">Poll could not be loaded.</p>
         </section>
       </div>
@@ -341,7 +343,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
           </div>
         </div>
 
-        <AdminResult scope="poll-editor" onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isSaving ? (isCreating ? `Creating poll…` : `Saving poll…`) : null} />
+        <AdminResult reporter={reporter} working={isSaving ? (isCreating ? `Creating poll…` : `Saving poll…`) : null} />
 
         <div className="admin-poll-editor-fields">
           <label className="field">

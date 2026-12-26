@@ -1,14 +1,23 @@
+// @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { act, createElement, useEffect, useRef, useState, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  AdminMessageProvider,
+  AdminResult,
+  useAdminReporter,
+  type AdminReporter
+} from "@/components/admin-message-strip";
 import {
   classifySuccess,
   closeDelayMs,
+  displacedFor,
   initialStripState,
-  resultActionsFor,
+  orphanedErrors,
   stripReducer,
   visibleStripMessage,
-  type ResultWords,
   type StripAction,
   type StripState
 } from "@/lib/admin-messages";
@@ -17,64 +26,11 @@ function run(actions: StripAction[], from: StripState = initialStripState): Stri
   return actions.reduce(stripReducer, from);
 }
 
-const NONE = { error: "", message: "", working: "" };
-
-/**
- * A form on screen, driven the way `AdminResult` drives the strip: the screen
- * sets its words and the strip is told of each change. Every screen starts an
- * action by emptying its error and message and naming the action.
- */
-class Form {
-  private words: ResultWords | null = null;
-  private mounted = false;
-  constructor(
-    private readonly owner: string,
-    private readonly strip: { state: StripState }
-  ) {}
-
-  mount(): this {
-    this.mounted = true;
-    return this;
-  }
-
-  say(key: string, words: Partial<typeof NONE>): this {
-    const next: ResultWords = { key, ...NONE, ...words };
-    this.strip.state = run(resultActionsFor(this.owner, this.words, next), this.strip.state);
-    this.words = next;
-    return this;
-  }
-
-  /** What the real component does when the strip closes this form's message. */
-  forgetClosedWords(): this {
-    const closed = this.strip.state.closed;
-    if (closed && closed.owner === this.owner && this.words) {
-      this.say(this.words.key, { working: this.words.working });
-    }
-    return this;
-  }
-
-  unmount(): void {
-    if (this.mounted) {
-      this.strip.state = run([{ type: "unmount", owner: this.owner }], this.strip.state);
-      this.mounted = false;
-    }
-  }
-}
-
-function newStrip(): { state: StripState } {
-  return { state: initialStripState };
-}
-
-function errorsStillToRead(state: StripState): string[] {
-  const shown = state.current?.kind === "error" ? [state.current.text] : [];
-  return [...shown, ...state.displaced.map((entry) => entry.text)];
-}
-
 describe("the admin message strip: showing and clearing", () => {
   it("shows one message at a time, the newest", () => {
     const state = run([
-      { type: "publish", owner: "polls", key: "polls:a", kind: "success", text: 'Poll "A" saved.' },
-      { type: "publish", owner: "polls", key: "polls:b", kind: "success", text: 'Poll "B" saved.' }
+      { type: "publish", scope: "polls", key: "polls:a", kind: "success", text: 'Poll "A" saved.' },
+      { type: "publish", scope: "polls", key: "polls:b", kind: "success", text: 'Poll "B" saved.' }
     ]);
     expect(visibleStripMessage(state)?.text).toBe('Poll "B" saved.');
   });
@@ -88,151 +44,255 @@ describe("the admin message strip: showing and clearing", () => {
   });
 
   it("only closes the message it was asked to close", () => {
-    const state = run([{ type: "publish", owner: "a", key: "a", kind: "error", text: "Boom." }]);
+    const state = run([{ type: "publish", scope: "a", key: "a", kind: "error", text: "Boom." }]);
     expect(visibleStripMessage(run([{ type: "dismiss", id: 999 }], state))?.text).toBe("Boom.");
     expect(visibleStripMessage(run([{ type: "dismiss", id: state.current!.id }], state))).toBeNull();
   });
 
   it("ignores an empty message", () => {
-    expect(run([{ type: "publish", owner: "a", key: "a", kind: "success", text: "   " }])).toBe(initialStripState);
+    expect(run([{ type: "publish", scope: "a", key: "a", kind: "success", text: "   " }])).toBe(initialStripState);
+  });
+
+  it("a result never removes a working line, and an error whose screen has gone is still drawn", () => {
+    let state = run([
+      { type: "mount", scope: "gallery" },
+      { type: "work", owner: "gallery-form", text: "Uploading to the gallery…" },
+      { type: "publish", scope: "gallery", key: "gallery:edit:a.png", kind: "error", text: "a.png failed." },
+      { type: "publish", scope: "gallery", key: "gallery:edit:b.png", kind: "success", text: "b.png saved." }
+    ]);
+    expect(state.working).toEqual({ "gallery-form": "Uploading to the gallery…" });
+    expect(displacedFor(state, "gallery").map((entry) => entry.text)).toEqual(["a.png failed."]);
+    expect(orphanedErrors(state)).toEqual([]);
+
+    state = run([{ type: "unmount", scope: "gallery", owner: "gallery-form" }], state);
+    expect(state.working).toEqual({});
+    expect(orphanedErrors(state).map((entry) => entry.text)).toEqual(["a.png failed."]);
   });
 });
 
-describe("a screen with many rows, the way it really behaves", () => {
-  it("a failed row save is still readable after another row is saved", () => {
-    const strip = newStrip();
-    const polls = new Form("polls-screen", strip).mount();
+// ---- The real strip and the real reporter, drawn in a browser stand-in -------------------------
 
-    // Poll 40's quality save fails.
-    polls.say("polls:quality:40", {});
-    polls.say("polls:quality:40", { error: 'Could not save quality for poll "Forty": Made-up failure.' });
-    // The reader then saves poll 42: the screen empties its words, names the new action, then succeeds.
-    polls.say("polls:quality:42", {});
-    polls.say("polls:quality:42", { message: 'Saved quality "Good" for poll "Forty-two".' });
+type Screen = { scope: string; working?: string | null };
 
-    expect(visibleStripMessage(strip.state)?.text).toBe('Saved quality "Good" for poll "Forty-two".');
-    expect(errorsStillToRead(strip.state)).toEqual(['Could not save quality for poll "Forty": Made-up failure.']);
-    // It is written again beside its own form.
-    expect(strip.state.displaced[0].owner).toBe("polls-screen");
+let container: HTMLDivElement;
+let root: Root;
+const reporters: Record<string, AdminReporter> = {};
+
+function ScreenStub({ scope, working }: Readonly<Screen>): ReactNode {
+  const reporter = useAdminReporter(scope);
+  useEffect(() => {
+    reporters[scope] = reporter;
+  });
+  return createElement(AdminResult, { reporter, working });
+}
+
+function show(screens: Screen[], extra?: ReactNode): void {
+  act(() => {
+    root.render(
+      createElement(
+        AdminMessageProvider,
+        null,
+        ...screens.map((screen) => createElement(ScreenStub, { key: screen.scope, ...screen })),
+        extra
+      )
+    );
+  });
+}
+
+function say(fn: () => void): void {
+  act(fn);
+}
+
+function textsOf(selector: string): string[] {
+  return Array.from(container.querySelectorAll(selector)).map((element) => element.textContent ?? "");
+}
+
+/** Every error still on the page: in the strip, beside its screen, or under the strip. */
+function errorsOnPage(): string[] {
+  return [...textsOf(".admin-message-strip-error .admin-message-strip-text"), ...textsOf(".admin-result-displaced-text")].sort();
+}
+
+function stripText(): string | null {
+  return container.querySelector(".admin-message-strip-text")?.textContent ?? null;
+}
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.useFakeTimers();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.useRealTimers();
+});
+
+describe("the real strip: no unread error is lost", () => {
+  it("two saves at once: poll 31 is refused, then poll 32 saves, and poll 31's error is still readable", () => {
+    show([{ scope: "polls" }]);
+    const polls = reporters.polls;
+    say(() => {
+      polls.begin("quality:31");
+      polls.begin("quality:32");
+    });
+    // The answers come back out of turn, each reported with its own name.
+    say(() => polls.fail("quality:31", 'Could not save quality for poll "Thirty-one": refused.'));
+    say(() => polls.success("quality:32", 'Saved quality "Good" for poll "Thirty-two".'));
+
+    expect(stripText()).toBe('Saved quality "Good" for poll "Thirty-two".');
+    expect(errorsOnPage()).toEqual(['Could not save quality for poll "Thirty-one": refused.']);
   });
 
-  it("two failed rows are both still readable", () => {
-    const strip = newStrip();
-    const polls = new Form("polls-screen", strip).mount();
-    polls.say("polls:quality:40", { error: "Poll Forty failed." });
-    polls.say("polls:quality:42", {});
-    polls.say("polls:quality:42", { error: "Poll Forty-two failed." });
-    expect(errorsStillToRead(strip.state).sort()).toEqual(["Poll Forty failed.", "Poll Forty-two failed."]);
+  it("changing screens: a refused Shop save is still read after a Blog result", () => {
+    show([{ scope: "shop" }]);
+    say(() => reporters.shop.fail("save:7", 'Could not save product "Mug": refused.'));
+    show([{ scope: "blog" }]);
+    say(() => reporters.blog.success("topic:news", 'Topic "News" saved.'));
+
+    expect(stripText()).toBe('Topic "News" saved.');
+    expect(errorsOnPage()).toEqual(['Could not save product "Mug": refused.']);
+
+    // Going back to Shop, the error is drawn beside it, and goes only on its ×.
+    show([{ scope: "shop" }]);
+    expect(errorsOnPage()).toEqual(['Could not save product "Mug": refused.']);
+    act(() => container.querySelector<HTMLButtonElement>(".admin-result-displaced .admin-message-strip-close")!.click());
+    expect(errorsOnPage()).toEqual([]);
   });
 
-  it("a failed save followed by a different button's result keeps the error", () => {
-    const strip = newStrip();
-    const settings = new Form("settings", strip).mount();
-    settings.say("poll-settings:save", { error: "Failed to save poll settings." });
-    settings.say("poll-settings:clone", {});
-    settings.say("poll-settings:clone", { message: "Copied layout from Current Poll to Previous Results." });
-    expect(errorsStillToRead(strip.state)).toEqual(["Failed to save poll settings."]);
+  it("gallery: a refused delete of aaa.png is still readable after bbb.png is deleted", () => {
+    show([{ scope: "gallery" }]);
+    const gallery = reporters.gallery;
+    say(() => gallery.fail("bulk-delete:aaa.png", 'Could not delete file "aaa.png": refused.'));
+    say(() => gallery.success("bulk-delete:bbb.png", 'Deleted file "bbb.png" from the gallery.'));
+    expect(errorsOnPage()).toEqual(['Could not delete file "aaa.png": refused.']);
   });
 
-  it("an error goes when the same action is tried again, and not before", () => {
-    const strip = newStrip();
-    const polls = new Form("polls-screen", strip).mount();
-    polls.say("polls:quality:40", { error: "Poll Forty failed." });
-    polls.say("polls:quality:42", {});
-    polls.say("polls:quality:42", { message: "Poll Forty-two saved." });
-    expect(errorsStillToRead(strip.state)).toEqual(["Poll Forty failed."]);
-
-    polls.say("polls:quality:40", {});
-    expect(errorsStillToRead(strip.state)).toEqual([]);
-    polls.say("polls:quality:40", { message: "Poll Forty saved." });
-    expect(visibleStripMessage(strip.state)?.text).toBe("Poll Forty saved.");
-    expect(strip.state.displaced).toEqual([]);
+  it("poll editor: poll A's refused save is still readable after poll B is saved", () => {
+    show([{ scope: "poll-editor" }]);
+    const editor = reporters["poll-editor"];
+    say(() => editor.fail("save:poll-a", 'Could not save poll "A": refused.'));
+    say(() => editor.success("save:poll-b", 'Poll "B" saved.'));
+    expect(errorsOnPage()).toEqual(['Could not save poll "A": refused.']);
   });
 
-  it("an error closed with its × goes, and is said again when the same words come back", () => {
-    const strip = newStrip();
-    const upload = new Form("csv", strip).mount();
-    upload.say("csv-import", { error: "Choose a CSV file first." });
-    strip.state = run([{ type: "dismiss", id: strip.state.current!.id }], strip.state);
-    expect(visibleStripMessage(strip.state)).toBeNull();
+  it("same words, second file: retrying aaa.png does not clear bbb.png's error", () => {
+    show([{ scope: "gallery" }]);
+    const gallery = reporters.gallery;
+    say(() => gallery.fail("associate:aaa.png", "Could not associate aaa.png: the poll is full."));
+    say(() => gallery.fail("associate:bbb.png", "Could not associate bbb.png: the poll is full."));
+    say(() => gallery.begin("associate:aaa.png"));
+    say(() => gallery.success("associate:aaa.png", "aaa.png: associated."));
 
-    // The form forgets the closed words, so pressing Upload again says them again.
-    upload.forgetClosedWords();
-    upload.say("csv-import", { error: "Choose a CSV file first." });
-    expect(visibleStripMessage(strip.state)?.text).toBe("Choose a CSV file first.");
+    expect(errorsOnPage()).toEqual(["Could not associate bbb.png: the poll is full."]);
   });
 
-  it("a success closed by itself can be said again", () => {
-    const strip = newStrip();
-    const polls = new Form("polls-screen", strip).mount();
-    polls.say("polls:hide", { message: "Hidden 3 polls." });
-    strip.state = run([{ type: "dismiss", id: strip.state.current!.id }], strip.state);
-    polls.forgetClosedWords();
-    polls.say("polls:hide", {});
-    polls.say("polls:hide", { message: "Hidden 3 polls." });
-    expect(visibleStripMessage(strip.state)?.text).toBe("Hidden 3 polls.");
+  it("bulk reward actions on different selections keep their own errors", () => {
+    show([{ scope: "game" }]);
+    const game = reporters.game;
+    say(() => game.fail("applyBulkRewardSizeUpdate:r1,r2", "Could not update r1 and r2."));
+    say(() => game.fail("applyBulkRewardSizeUpdate:r3", "Could not update r3."));
+    expect(errorsOnPage()).toEqual(["Could not update r1 and r2.", "Could not update r3."]);
   });
 
-  it("a form closed and opened again clears its old error when the same action starts", () => {
-    const strip = newStrip();
-    const first = new Form("import-1", strip).mount();
-    first.say("csv-import", { error: "Import failed." });
-    first.unmount();
-    expect(visibleStripMessage(strip.state)?.text).toBe("Import failed.");
+  it("an error goes when the same action is tried again, on its ×, and not before", () => {
+    show([{ scope: "shop" }]);
+    const shop = reporters.shop;
+    say(() => shop.fail("save:7", "Could not save product Mug."));
+    act(() => void vi.advanceTimersByTime(120_000));
+    expect(errorsOnPage()).toEqual(["Could not save product Mug."]);
 
-    const reopened = new Form("import-2", strip).mount();
-    reopened.say("csv-import", { working: "Importing polls.csv…" });
-    expect(visibleStripMessage(strip.state)).toMatchObject({ kind: "working" });
-    reopened.say("csv-import", {});
-    expect(errorsStillToRead(strip.state)).toEqual([]);
+    say(() => shop.success("delete:8", "Deleted product Cup."));
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(errorsOnPage()).toEqual(["Could not save product Mug."]);
+
+    say(() => shop.begin("save:7"));
+    expect(errorsOnPage()).toEqual([]);
   });
 
-  it("a different form's working line or result never removes an error", () => {
-    const strip = newStrip();
-    const shop = new Form("shop", strip).mount();
-    const blog = new Form("blog", strip).mount();
-    shop.say("shop:save:7", { error: "Failed to save product." });
-    blog.say("blog:topic", { working: "Saving blog changes…" });
-    blog.say("blog:topic", { message: 'Topic "News" saved.' });
-    expect(errorsStillToRead(strip.state)).toEqual(["Failed to save product."]);
+  it("a deleted row still leaves its result when its screen goes", () => {
+    show([{ scope: "shop" }]);
+    say(() => reporters.shop.success("delete:7", 'Deleted product "Mug".'));
+    show([]);
+    expect(stripText()).toBe('Deleted product "Mug".');
   });
 
-  it("a slow step keeps its working line until it ends, however it ends", () => {
-    const strip = newStrip();
-    const gallery = new Form("gallery", strip).mount();
-    const shop = new Form("shop", strip).mount();
-    gallery.say("gallery:upload", { working: "Uploading to the gallery…" });
-    expect(visibleStripMessage(strip.state)).toMatchObject({ kind: "working", text: "Uploading to the gallery…" });
+  it("success closes by itself after four seconds; the save card after three", () => {
+    show([{ scope: "polls" }]);
+    say(() => reporters.polls.success("hide:1", 'Hidden poll "A".'));
+    act(() => void vi.advanceTimersByTime(3999));
+    expect(stripText()).toBe('Hidden poll "A".');
+    act(() => void vi.advanceTimersByTime(1));
+    expect(stripText()).toBeNull();
 
-    // Another form reports while the upload runs; its message closes by itself.
-    shop.say("shop:save:7", { message: "Saved product." });
-    strip.state = run([{ type: "dismiss", id: strip.state.current!.id }], strip.state);
-    expect(visibleStripMessage(strip.state)).toMatchObject({ kind: "working", text: "Uploading to the gallery…" });
+    say(() => reporters.polls.success("quality:1", 'Saved quality "Good" for poll "A".'));
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(stripText()).toBeNull();
+  });
+});
 
-    // It ends in failure: the error takes the strip and the working line is gone.
-    gallery.say("gallery:upload", { error: "Failed to upload media." });
-    expect(visibleStripMessage(strip.state)).toMatchObject({ kind: "error", text: "Failed to upload media." });
-    expect(strip.state.working).toEqual({});
+describe("the real strip: a working line", () => {
+  it("stays until the step ends, though results come and go meanwhile", () => {
+    show([{ scope: "gallery", working: "Uploading to the gallery…" }, { scope: "shop" }]);
+    expect(stripText()).toBe("Uploading to the gallery…");
+
+    // Associating another file reports while the upload runs, and its message closes itself.
+    say(() => reporters.gallery.success("associate:bbb.png", "bbb.png: associated."));
+    expect(stripText()).toBe("bbb.png: associated.");
+    act(() => void vi.advanceTimersByTime(4000));
+    expect(stripText()).toBe("Uploading to the gallery…");
+
+    // The step ends in failure: the working line goes and the error stays.
+    show([{ scope: "gallery", working: null }, { scope: "shop" }]);
+    expect(stripText()).toBeNull();
+    say(() => reporters.gallery.fail("upload:a.png", "a.png: Failed to upload media."));
+    expect(errorsOnPage()).toEqual(["a.png: Failed to upload media."]);
+  });
+});
+
+describe("the real strip: reporting never redraws the screen that reports", () => {
+  it("a message closing by itself does not redraw a screen that only reports, so typed work survives", () => {
+    const draws = { count: 0 };
+    const countDraw = (): void => {
+      draws.count += 1;
+    };
+    function Typing(): ReactNode {
+      const reporter = useAdminReporter("gallery");
+      const [typed, setTyped] = useState("");
+      const keep = useRef(reporter);
+      countDraw();
+      useEffect(() => {
+        reporters.gallery = keep.current;
+      });
+      return createElement("input", { "aria-label": "question", value: typed, onChange: (event) => setTyped(event.target.value) });
+    }
+    show([], createElement(Typing, { key: "typing" }));
+    const input = container.querySelector("input")!;
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(input, "Which one?");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const before = draws.count;
+
+    say(() => reporters.gallery.success("upload:a.png", "Uploaded a.png to the gallery."));
+    act(() => void vi.advanceTimersByTime(4000));
+
+    expect(draws.count).toBe(before);
+    expect(container.querySelector("input")!.value).toBe("Which one?");
   });
 
-  it("a deleted row still leaves its result", () => {
-    const strip = newStrip();
-    const row = new Form("shop", strip).mount();
-    row.say("shop:delete:7", { message: 'Deleted product "Mug".' });
-    row.unmount();
-    expect(visibleStripMessage(strip.state)?.text).toBe('Deleted product "Mug".');
-  });
-
-  it("drops a form's working line and displaced errors when it goes away", () => {
-    const strip = newStrip();
-    const a = new Form("a", strip).mount();
-    const b = new Form("b", strip).mount();
-    a.say("a:one", { error: "Boom." });
-    b.say("b:one", { message: "Fine." });
-    a.say("a:two", { working: "Working…" });
-    a.unmount();
-    expect(strip.state.displaced).toEqual([]);
-    expect(strip.state.working).toEqual({});
+  it("the reporter is the same object between draws", () => {
+    const seen: AdminReporter[] = [];
+    function Probe(): ReactNode {
+      seen.push(useAdminReporter("probe"));
+      return null;
+    }
+    show([], createElement(Probe, { key: "probe" }));
+    show([], createElement(Probe, { key: "probe" }));
+    expect(new Set(seen).size).toBe(1);
   });
 });
 
@@ -252,77 +312,6 @@ function adminScreenFiles(): string[] {
 // The strip itself draws the words when no strip is above it. The page builder
 // and the sign-in screen are not under the admin frame's strip.
 const OWN_RESULT_ALLOWED = new Set(["admin-message-strip.tsx", "admin-builder-editor.tsx", "admin-login-screen.tsx"]);
-
-describe("the names the screens really use", () => {
-  it("polls: a refused delete is still readable after another poll is deleted", () => {
-    const strip = newStrip();
-    const polls = new Form("polls-screen", strip).mount();
-    polls.say("polls:delete:poll-1", {});
-    polls.say("polls:delete:poll-1", { error: "Poll 1 delete refused." });
-    polls.say("polls:delete:poll-2", {});
-    polls.say("polls:delete:poll-2", { message: 'Deleted poll "Two".' });
-    expect(errorsStillToRead(strip.state)).toEqual(["Poll 1 delete refused."]);
-  });
-
-  it("blog topics: a refused edit is still readable after another topic is saved", () => {
-    const strip = newStrip();
-    const blog = new Form("blog-screen", strip).mount();
-    blog.say("blog:topics:edit:topic-a", { error: "Topic A could not be saved." });
-    blog.say("blog:topics:edit:topic-b", {});
-    blog.say("blog:topics:edit:topic-b", { message: 'Topic "B" updated.' });
-    expect(errorsStillToRead(strip.state)).toEqual(["Topic A could not be saved."]);
-  });
-
-  it("blog posts: a retried delete that works leaves no old error behind", () => {
-    const strip = newStrip();
-    const blog = new Form("blog-screen", strip).mount();
-    // Post 1 is refused, post 2 is deleted, the green message closes by itself.
-    blog.say("blog:delete:post-1", {});
-    blog.say("blog:delete:post-1", { error: "Post 1 delete refused." });
-    blog.say("blog:delete:post-2", {});
-    blog.say("blog:delete:post-2", { message: 'Post "Two" deleted.' });
-    strip.state = run([{ type: "dismiss", id: strip.state.current!.id }], strip.state);
-    blog.forgetClosedWords();
-    expect(errorsStillToRead(strip.state)).toEqual(["Post 1 delete refused."]);
-
-    // Post 1 again: the action starts, with no working line and no words showing.
-    blog.say("blog:delete:post-1", {});
-    expect(errorsStillToRead(strip.state)).toEqual([]);
-    blog.say("blog:delete:post-1", { message: 'Post "One" deleted.' });
-    expect(visibleStripMessage(strip.state)?.text).toBe('Post "One" deleted.');
-    expect(strip.state.displaced).toEqual([]);
-  });
-});
-
-describe("every action name says which thing it is about", () => {
-  const read = (file: string): string => readFileSync(path.join(process.cwd(), file), "utf8");
-
-  it("polls delete and hide carry the poll ids", () => {
-    const source = read("components/admin-polls-manager.tsx");
-    expect(source).not.toMatch(/setResultAction\("(delete|hide)"\)/);
-    expect(source).toMatch(/setResultAction\(`delete:\$\{actionIds\(/);
-    expect(source).toMatch(/setResultAction\(`hide:\$\{actionIds\(/);
-  });
-
-  it("blog lists pass up which item and which action", () => {
-    const source = read("components/admin-blog-workspace.tsx");
-    expect(source).not.toMatch(/setResultAction\("(topics|categories|tags)"\)/);
-    expect(source).toMatch(/setResultAction\(`topics:\$\{action\}`\)/);
-    const list = read("components/admin-blog-taxonomy-list.tsx");
-    expect(list).toMatch(/`edit:\$\{editingId\}`/);
-    expect(list).toMatch(/`delete:\$\{/);
-  });
-
-  it("an action's result is never renamed to a refresh in the same step", () => {
-    expect(read("components/admin-blog-workspace.tsx")).not.toMatch(/setResultAction\("refresh"\)/);
-    expect(read("components/admin-users-workspace.tsx")).toMatch(/loadUsers\(true\)/);
-  });
-
-  it("gallery menus and the file window name their file", () => {
-    const source = read("components/admin-gallery-workspace.tsx");
-    expect(source).not.toMatch(/onError=\{setError\}/);
-  });
-});
 
 describe("every admin screen reports through the one strip", () => {
   it("no admin screen draws its own success or error notice", () => {

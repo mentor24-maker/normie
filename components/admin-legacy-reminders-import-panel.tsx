@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BuilderPageRecord } from "@/lib/builder-template";
 import { readAdminJson } from "@/lib/admin-fetch";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 type LegacyReminderImportStatus = {
   slug: string;
@@ -39,8 +39,9 @@ export function AdminLegacyRemindersImportPanel({
   onPageImported
 }: AdminLegacyRemindersImportPanelProps) {
   const [status, setStatus] = useState<LegacyReminderImportStatus | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const reporter = useAdminReporter("legacy-reminders");
+  // The import report (counts and next steps) is a result to read, so it stays in the page.
+  const [report, setReport] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isImporting, setIsImporting] = useState(false);
@@ -53,7 +54,7 @@ export function AdminLegacyRemindersImportPanel({
   if (prevSlug !== normalizedSlug) {
     setPrevSlug(normalizedSlug);
     setIsLoading(true);
-    setError(null);
+    setReport(null);
     setLoadTrouble(null);
   }
 
@@ -81,7 +82,6 @@ export function AdminLegacyRemindersImportPanel({
 
   const refreshStatus = useCallback(() => {
     setIsLoading(true);
-    setError(null);
     setLoadTrouble(null);
     return loadStatus();
   }, [loadStatus]);
@@ -92,8 +92,8 @@ export function AdminLegacyRemindersImportPanel({
 
   async function importLegacyReminders() {
     setIsImporting(true);
-    setMessage(null);
-    setError(null);
+    setReport(null);
+    reporter.begin(normalizedSlug);
 
     try {
       const response = await fetch("/api/admin/game/reminders/import-to-builder", {
@@ -110,7 +110,7 @@ export function AdminLegacyRemindersImportPanel({
         onPageImported(data.page);
       }
 
-      setMessage(
+      setReport(
         `Imported ${data.importedCount ?? 0} reminder${data.importedCount === 1 ? "" : "s"} from the database` +
           `${data.skippedCount ? ` (${data.skippedCount} already on the page)` : ""}.` +
           `${data.createdReminderModule ? " Added a Reminders module to this page." : ""}` +
@@ -119,7 +119,7 @@ export function AdminLegacyRemindersImportPanel({
 
       await refreshStatus();
     } catch (importError) {
-      setError(importError instanceof Error ? importError.message : "Failed to import legacy reminders.");
+      reporter.fail(normalizedSlug, `Could not import legacy reminders to page "${normalizedSlug}": ${importError instanceof Error ? importError.message : "Failed to import legacy reminders."}`);
     } finally {
       setIsImporting(false);
     }
@@ -139,7 +139,8 @@ export function AdminLegacyRemindersImportPanel({
       </p>
 
       {isLoading ? <p className="panel-copy">Checking reminder storage…</p> : null}
-      <AdminResult scope="legacy-reminders" onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isImporting ? "Importing legacy reminders…" : null} />
+      <AdminResult reporter={reporter} working={isImporting ? "Importing legacy reminders…" : null} />
+      {report ? <p className="admin-import-report" role="status">{report}</p> : null}
       {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 
       {status ? (

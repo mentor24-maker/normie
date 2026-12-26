@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { AdminResult } from "@/components/admin-message-strip";
+import { AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 export function AdminPollResponsePurgePanel() {
   const [isPurging, setIsPurging] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const reporter = useAdminReporter("poll-purge");
 
   async function handlePurge() {
     const confirmed = window.confirm(
@@ -18,8 +17,7 @@ export function AdminPollResponsePurgePanel() {
     }
 
     setIsPurging(true);
-    setError(null);
-    setMessage(null);
+    reporter.begin();
 
     try {
       const response = await fetch("/api/admin/responses/purge-orphaned", { method: "POST" });
@@ -34,13 +32,12 @@ export function AdminPollResponsePurgePanel() {
         throw new Error(data.error ?? "Failed to purge stale poll responses.");
       }
 
-      setMessage(
+      reporter.success(
+        null,
         `Removed ${data.deletedResponseCount ?? 0} stale answer row(s) and ${data.deletedReactionCount ?? 0} stale reaction row(s).`
       );
     } catch (purgeError) {
-      setError(
-        purgeError instanceof Error ? purgeError.message : "Failed to purge stale poll responses."
-      );
+      reporter.fail(null, purgeError instanceof Error ? purgeError.message : "Failed to purge stale poll responses.");
     } finally {
       setIsPurging(false);
     }
@@ -55,7 +52,7 @@ export function AdminPollResponsePurgePanel() {
         inflate player totals. This removes every player record that does not point at a currently published poll.
       </p>
 
-      <AdminResult scope="poll-purge" onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isPurging ? "Removing stale poll responses…" : null} />
+      <AdminResult reporter={reporter} working={isPurging ? "Removing stale poll responses…" : null} />
 
       <button
         className="btn"

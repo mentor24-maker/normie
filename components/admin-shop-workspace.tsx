@@ -6,7 +6,7 @@ import type { BuilderProductRecord } from "@/lib/builder-template";
 import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
 import { DeleteIcon, EditIcon } from "@/components/admin-icons";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 type ImagePreviewState = {
   url: string;
@@ -337,10 +337,8 @@ export function AdminShopWorkspace() {
   const [draft, setDraft] = useState<ProductDraft>(createEmptyProductDraft());
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
-  const [resultAction, setResultAction] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const reporter = useAdminReporter("shop");
   const [sortKey, setSortKey] = useState<ProductSortKey>("updatedAt");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [imagePreview, setImagePreview] = useState<ImagePreviewState | null>(null);
@@ -395,8 +393,6 @@ export function AdminShopWorkspace() {
 
   function refreshProducts() {
     setIsLoading(true);
-    setResultAction("refresh");
-    setError(null);
     setLoadTrouble(null);
     return loadProducts();
   }
@@ -408,17 +404,11 @@ export function AdminShopWorkspace() {
   function startNewProduct() {
     setEditingProductId("new");
     setDraft(createEmptyProductDraft());
-    setResultAction("edit:new");
-    setMessage(null);
-    setError(null);
   }
 
   function startEditing(product: BuilderProductRecord) {
     setEditingProductId(product.id);
     setDraft({ ...product });
-    setResultAction(`edit:${product.id}`);
-    setMessage(null);
-    setError(null);
   }
 
   function cancelEditing() {
@@ -427,10 +417,10 @@ export function AdminShopWorkspace() {
   }
 
   async function saveProduct() {
+    const action = `save:${editingProductId || "new"}`;
+    const productName = draft.name || "new product";
     setIsSaving(true);
-    setResultAction(`save:${editingProductId || "new"}`);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch(draft.id ? `/api/admin/products/${draft.id}` : "/api/admin/products", {
@@ -454,10 +444,10 @@ export function AdminShopWorkspace() {
           ? current.map((product) => (product.id === data.product!.id ? data.product! : product))
           : [data.product!, ...current]
       );
-      setMessage(`Saved product "${data.product.name}".`);
+      reporter.success(action, `Saved product "${data.product.name}".`);
       cancelEditing();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save product.");
+      reporter.fail(action, `Could not save product "${productName}": ${saveError instanceof Error ? saveError.message : "Failed to save product."}`);
     } finally {
       setIsSaving(false);
     }
@@ -466,19 +456,18 @@ export function AdminShopWorkspace() {
   async function deleteProduct(product: BuilderProductRecord) {
     if (!window.confirm(`Delete product "${product.name}"? This cannot be undone.`)) return;
 
+    const action = `delete:${product.id}`;
     setIsSaving(true);
-    setResultAction(`delete:${product.id}`);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
       await readAdminJson<{ error?: string }>(response, "Failed to delete product.");
 
       setProducts((current) => current.filter((candidate) => candidate.id !== product.id));
-      setMessage(`Deleted product "${product.name}".`);
+      reporter.success(action, `Deleted product "${product.name}".`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete product.");
+      reporter.fail(action, `Could not delete product "${product.name}": ${deleteError instanceof Error ? deleteError.message : "Failed to delete product."}`);
     } finally {
       setIsSaving(false);
     }
@@ -504,7 +493,7 @@ export function AdminShopWorkspace() {
           </div>
         </div>
 
-        <AdminResult scope="shop" action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isSaving ? "Saving product…" : null} />
+        <AdminResult reporter={reporter} working={isSaving ? "Saving product…" : null} />
 
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 

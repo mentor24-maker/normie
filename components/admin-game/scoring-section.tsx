@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
+import type { AdminReporter } from "@/components/admin-message-strip";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { GameScoringRule } from "@/lib/game-admin";
@@ -24,9 +25,7 @@ type ScoringSectionProps = {
   isLoading: boolean;
   isSaving: boolean;
   setIsSaving: (value: boolean) => void;
-  setError: (value: string | null) => void;
-  setMessage: (value: string | null) => void;
-  setAction: (action: string | null) => void;
+  reporter: AdminReporter;
 };
 
 export function ScoringSection({
@@ -35,9 +34,7 @@ export function ScoringSection({
   isLoading,
   isSaving,
   setIsSaving,
-  setError,
-  setMessage,
-  setAction
+  reporter
 }: ScoringSectionProps) {
   const [editingScoringRuleId, setEditingScoringRuleId] = useState("");
   const [scoringRuleDraft, setScoringRuleDraft] = useState<ScoringRuleDraft>(createScoringRuleDraft());
@@ -89,12 +86,6 @@ export function ScoringSection({
     scoringRuleQuery.trim() || scoringRuleMinPoints.trim() || scoringRuleMaxPoints.trim()
   );
 
-  function resetMessages(action: string) {
-    setAction(action);
-    setError(null);
-    setMessage(null);
-  }
-
   function handleScoringRuleSort(nextKey: ScoringRuleSortKey) {
     if (scoringRuleSortKey === nextKey) {
       setScoringRuleSortDirection((current) => (current === "asc" ? "desc" : "asc"));
@@ -106,14 +97,16 @@ export function ScoringSection({
   }
 
   function startNewScoringRule() {
-    resetMessages("startNewScoringRule");
+    const action = "startNewScoringRule";
+    reporter.begin(action);
     setEditingScoringRuleId("new");
     setScoringRuleDraft(createScoringRuleDraft());
   }
 
   async function saveScoringRule() {
     setIsSaving(true);
-    resetMessages(`saveScoringRule:${scoringRuleDraft.id ?? "new"}`);
+    const action = `saveScoringRule:${scoringRuleDraft.id ?? "new"}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(
@@ -143,11 +136,11 @@ export function ScoringSection({
           ? current.map((item) => (item.id === data.scoringRule!.id ? data.scoringRule! : item))
           : [data.scoringRule!, ...current]
       );
-      setMessage(`Saved scoring rule "${data.scoringRule.scoreName}".`);
+      reporter.success(action, `Saved scoring rule "${data.scoringRule.scoreName}".`);
       setEditingScoringRuleId("");
       setScoringRuleDraft(createScoringRuleDraft());
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save scoring rule.");
+      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save scoring rule.");
     } finally {
       setIsSaving(false);
     }
@@ -156,15 +149,16 @@ export function ScoringSection({
   async function deleteScoringRule(scoringRule: GameScoringRule) {
     if (!window.confirm(`Delete scoring rule "${scoringRule.scoreName}"?`)) return;
     setIsSaving(true);
-    resetMessages(`deleteScoringRule:${scoringRule.id}`);
+    const action = `deleteScoringRule:${scoringRule.id}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/game/scoring/${scoringRule.id}`, { method: "DELETE" });
       await readAdminJson<{ error?: string }>(response, "Failed to delete scoring rule.");
       setScoringRules((current) => current.filter((item) => item.id !== scoringRule.id));
-      setMessage(`Deleted scoring rule "${scoringRule.scoreName}".`);
+      reporter.success(action, `Deleted scoring rule "${scoringRule.scoreName}".`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete scoring rule.");
+      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete scoring rule.");
     } finally {
       setIsSaving(false);
     }

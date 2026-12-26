@@ -10,7 +10,7 @@ import {
 } from "@/components/admin-poll-pod-editor";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { AdminMediaItem } from "@/lib/admin-media";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 import {
   POLL_POD_LABELS,
   POLL_POD_TYPES,
@@ -45,9 +45,7 @@ export function AdminPollSettingsForm() {
   const [galleryImagePath, setGalleryImagePath] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [resultAction, setResultAction] = useState<string | null>(null);
+  const reporter = useAdminReporter("poll-settings");
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
 
   const activeConfig = pods[activePod];
@@ -99,9 +97,7 @@ export function AdminPollSettingsForm() {
 
   async function saveSettings() {
     setIsSaving(true);
-    setResultAction("save");
-    setError("");
-    setMessage("");
+    reporter.begin("save");
 
     try {
       await readAdminJson<{ error?: string }>(
@@ -113,18 +109,17 @@ export function AdminPollSettingsForm() {
         "Failed to save poll settings."
       );
 
-      setMessage("Poll settings saved.");
+      reporter.success("save", "Poll settings saved.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save poll settings.");
+      reporter.fail("save", `Could not save poll settings: ${saveError instanceof Error ? saveError.message : "Failed to save poll settings."}`);
     } finally {
       setIsSaving(false);
     }
   }
 
   function applyClone(mode: "layout" | "all") {
-    setResultAction("clone");
     setPods((current) => clonePollPodConfig(current, cloneSource, activePod, mode));
-    setMessage(
+    reporter.success("clone",
       mode === "layout"
         ? `Copied layout from ${POLL_POD_LABELS[cloneSource]} to ${POLL_POD_LABELS[activePod]}.`
         : `Copied settings from ${POLL_POD_LABELS[cloneSource]} to ${POLL_POD_LABELS[activePod]}.`
@@ -153,7 +148,7 @@ export function AdminPollSettingsForm() {
             </button>
           </div>
         </div>
-        <AdminResult scope="poll-settings" action={resultAction} onClose={(kind) => (kind === "error" ? setError("") : setMessage(""))} message={message} error={error} working={isSaving ? "Saving poll settings…" : null} />
+        <AdminResult reporter={reporter} working={isSaving ? "Saving poll settings…" : null} />
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       </section>
 

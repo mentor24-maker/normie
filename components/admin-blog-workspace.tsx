@@ -25,7 +25,7 @@ import { AdminBlogTaxonomyList } from "@/components/admin-blog-taxonomy-list";
 import { BuilderGalleryModal } from "@/components/builder/builder-gallery-modal";
 import { BuilderInlineNumberSelect } from "@/components/builder/builder-inline-number-select";
 import { DeleteIcon, EditIcon, OpenIcon, PublishIcon, ViewIcon } from "@/components/admin-icons";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 type BlogView = "posts" | "topics" | "categories" | "tags" | "settings";
 
@@ -322,10 +322,10 @@ export function AdminBlogWorkspace() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const reporter = useAdminReporter("blog");
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
-  const [resultAction, setResultAction] = useState<string | null>(null);
+  // The image picker has its own trouble: it must not make the posts and topics lists say they failed.
+  const [mediaTrouble, setMediaTrouble] = useState<string | null>(null);
 
   const [topicDraft, setTopicDraft] = useState({ name: "", slug: "" });
   const [categoryDraft, setCategoryDraft] = useState({ name: "", slug: "" });
@@ -388,8 +388,9 @@ export function AdminBlogWorkspace() {
       );
 
       setGalleryMedia(payload.media ?? []);
+      setMediaTrouble(null);
     } catch (loadError) {
-      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load media gallery.");
+      setMediaTrouble(loadError instanceof Error ? loadError.message : "Failed to load media gallery.");
     }
   }, []);
 
@@ -476,9 +477,7 @@ export function AdminBlogWorkspace() {
   }, []);
 
   const refreshAll = useCallback(() => {
-    // Called right after an action wrote its own result: keep that action's name.
     setIsLoading(true);
-    setError("");
     setLoadTrouble(null);
     return loadAll();
   }, [loadAll]);
@@ -493,17 +492,17 @@ export function AdminBlogWorkspace() {
     }
 
     const validationError = validateBlogPostInput(editingDraft);
+    const action = `post:${editingDraft.id ?? "new"}`;
+    const postName = editingDraft.title.trim() || "Untitled";
 
-    setResultAction(`post:${editingDraft.id ?? "new"}`);
+    reporter.begin(action);
 
     if (validationError) {
-      setError(validationError);
+      reporter.fail(action, `Could not save post "${postName}": ${validationError}`);
       return;
     }
 
     setIsSaving(true);
-    setError("");
-    setMessage("");
 
     try {
       const { id, ...createPayload } = editingDraft;
@@ -517,11 +516,11 @@ export function AdminBlogWorkspace() {
       );
       await readAdminJson<{ post?: BlogPostRecord; error?: string }>(response, "Failed to save post.");
 
-      setMessage(`Post "${editingDraft.title.trim() || "Untitled"}" saved.`);
+      reporter.success(action, `Post "${postName}" saved.`);
       setEditingDraft(null);
       await refreshAll();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save post.");
+      reporter.fail(action, `Could not save post "${postName}": ${saveError instanceof Error ? saveError.message : "Failed to save post."}`);
     } finally {
       setIsSaving(false);
     }
@@ -544,10 +543,9 @@ export function AdminBlogWorkspace() {
       return;
     }
 
+    const action = `publish:${post.id}`;
     setIsSaving(true);
-    setResultAction(`publish:${post.id}`);
-    setError("");
-    setMessage("");
+    reporter.begin(action);
 
     try {
       const draft = postToDraft(post);
@@ -562,10 +560,10 @@ export function AdminBlogWorkspace() {
       });
       await readAdminJson<{ error?: string }>(response, "Failed to publish post.");
 
-      setMessage(`"${post.title}" is published.`);
+      reporter.success(action, `"${post.title}" is published.`);
       await refreshAll();
     } catch (publishError) {
-      setError(publishError instanceof Error ? publishError.message : "Failed to publish post.");
+      reporter.fail(action, `Could not publish "${post.title}": ${publishError instanceof Error ? publishError.message : "Failed to publish post."}`);
     } finally {
       setIsSaving(false);
     }
@@ -577,30 +575,30 @@ export function AdminBlogWorkspace() {
       return;
     }
 
-    setResultAction(`delete:${postId}`);
-    setError("");
-    setMessage("");
+    const action = `delete:${postId}`;
+    const postName = postTitle ? `post "${postTitle}"` : "post";
+    reporter.begin(action);
 
     const response = await fetch(`/api/admin/blog/posts/${postId}`, { method: "DELETE" });
 
     if (!response.ok) {
       try {
         const payload = await parseAdminJsonResponse<{ error?: string }>(response, "Failed to delete post.");
-        setError(payload.error ?? "Failed to delete post.");
+        reporter.fail(action, `Could not delete ${postName}: ${payload.error ?? "Failed to delete post."}`);
       } catch (deleteError) {
-        setError(deleteError instanceof Error ? deleteError.message : "Failed to delete post.");
+        reporter.fail(action, `Could not delete ${postName}: ${deleteError instanceof Error ? deleteError.message : "Failed to delete post."}`);
       }
       return;
     }
 
-    setMessage(postTitle ? `Post "${postTitle}" deleted.` : "Post deleted.");
+    reporter.success(action, postTitle ? `Post "${postTitle}" deleted.` : "Post deleted.");
     await refreshAll();
   }
 
   async function saveTopic() {
     setIsSaving(true);
-    setResultAction("topic");
-    setError("");
+    const action = `topic:${topicDraft.slug || topicDraft.name}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/blog/topics", {
@@ -611,10 +609,10 @@ export function AdminBlogWorkspace() {
       await readAdminJson<{ error?: string }>(response, "Failed to save topic.");
 
       setTopicDraft({ name: "", slug: "" });
-      setMessage(`Topic "${topicDraft.name.trim()}" saved.`);
+      reporter.success(action, `Topic "${topicDraft.name.trim()}" saved.`);
       await refreshAll();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save topic.");
+      reporter.fail(action, `Could not save topic "${topicDraft.name.trim()}": ${saveError instanceof Error ? saveError.message : "Failed to save topic."}`);
     } finally {
       setIsSaving(false);
     }
@@ -622,8 +620,8 @@ export function AdminBlogWorkspace() {
 
   async function saveCategory() {
     setIsSaving(true);
-    setResultAction("category");
-    setError("");
+    const action = `category:${categoryDraft.slug || categoryDraft.name}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/blog/categories", {
@@ -634,10 +632,10 @@ export function AdminBlogWorkspace() {
       await readAdminJson<{ error?: string }>(response, "Failed to save category.");
 
       setCategoryDraft({ name: "", slug: "" });
-      setMessage(`Category "${categoryDraft.name.trim()}" saved.`);
+      reporter.success(action, `Category "${categoryDraft.name.trim()}" saved.`);
       await refreshAll();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save category.");
+      reporter.fail(action, `Could not save category "${categoryDraft.name.trim()}": ${saveError instanceof Error ? saveError.message : "Failed to save category."}`);
     } finally {
       setIsSaving(false);
     }
@@ -645,8 +643,8 @@ export function AdminBlogWorkspace() {
 
   async function saveTag() {
     setIsSaving(true);
-    setResultAction("tag");
-    setError("");
+    const action = `tag:${tagDraft.slug || tagDraft.name}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/blog/tags", {
@@ -657,10 +655,10 @@ export function AdminBlogWorkspace() {
       await readAdminJson<{ error?: string }>(response, "Failed to save tag.");
 
       setTagDraft({ name: "", slug: "" });
-      setMessage(`Tag "${tagDraft.name.trim()}" saved.`);
+      reporter.success(action, `Tag "${tagDraft.name.trim()}" saved.`);
       await refreshAll();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save tag.");
+      reporter.fail(action, `Could not save tag "${tagDraft.name.trim()}": ${saveError instanceof Error ? saveError.message : "Failed to save tag."}`);
     } finally {
       setIsSaving(false);
     }
@@ -668,9 +666,7 @@ export function AdminBlogWorkspace() {
 
   async function saveBlogSettings() {
     setIsSaving(true);
-    setResultAction("settings");
-    setError("");
-    setMessage("");
+    reporter.begin("settings");
 
     try {
       const response = await fetch("/api/admin/blog/settings", {
@@ -684,9 +680,9 @@ export function AdminBlogWorkspace() {
       }>(response, "Failed to save blog settings.");
 
       setBlogSettings(payload.settings ?? blogSettings);
-      setMessage("Blog settings saved.");
+      reporter.success("settings", "Blog settings saved.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save blog settings.");
+      reporter.fail("settings", `Could not save blog settings: ${saveError instanceof Error ? saveError.message : "Failed to save blog settings."}`);
     } finally {
       setIsSaving(false);
     }
@@ -694,11 +690,7 @@ export function AdminBlogWorkspace() {
 
   const result = (
     <AdminResult
-      scope="blog"
-      action={resultAction}
-      onClose={(kind) => (kind === "error" ? setError("") : setMessage(""))}
-      message={message}
-      error={error}
+      reporter={reporter}
       working={isSaving ? "Saving blog changes…" : null}
     />
   );
@@ -762,6 +754,7 @@ export function AdminBlogWorkspace() {
           ))}
         </div>
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
+        {mediaTrouble ? <AdminInlineNote>{mediaTrouble}</AdminInlineNote> : null}
       </section>
 
       {view === "posts" ? (
@@ -1220,14 +1213,8 @@ export function AdminBlogWorkspace() {
             label="topic"
             onChanged={loadAll}
             loadFailed={Boolean(loadTrouble)}
-            onError={(text, action) => {
-              setResultAction(`topics:${action}`);
-              setError(text);
-            }}
-            onMessage={(text, action) => {
-              setResultAction(`topics:${action}`);
-              setMessage(text);
-            }}
+            onError={(text, action) => (text ? reporter.fail(`topics:${action}`, text) : reporter.begin(`topics:${action}`))}
+            onMessage={(text, action) => reporter.success(`topics:${action}`, text)}
             resource="topics"
           />
         </section>
@@ -1272,14 +1259,8 @@ export function AdminBlogWorkspace() {
             label="category"
             onChanged={loadAll}
             loadFailed={Boolean(loadTrouble)}
-            onError={(text, action) => {
-              setResultAction(`categories:${action}`);
-              setError(text);
-            }}
-            onMessage={(text, action) => {
-              setResultAction(`categories:${action}`);
-              setMessage(text);
-            }}
+            onError={(text, action) => (text ? reporter.fail(`categories:${action}`, text) : reporter.begin(`categories:${action}`))}
+            onMessage={(text, action) => reporter.success(`categories:${action}`, text)}
             resource="categories"
           />
         </section>
@@ -1323,14 +1304,8 @@ export function AdminBlogWorkspace() {
             label="tag"
             onChanged={loadAll}
             loadFailed={Boolean(loadTrouble)}
-            onError={(text, action) => {
-              setResultAction(`tags:${action}`);
-              setError(text);
-            }}
-            onMessage={(text, action) => {
-              setResultAction(`tags:${action}`);
-              setMessage(text);
-            }}
+            onError={(text, action) => (text ? reporter.fail(`tags:${action}`, text) : reporter.begin(`tags:${action}`))}
+            onMessage={(text, action) => reporter.success(`tags:${action}`, text)}
             resource="tags"
           />
         </section>

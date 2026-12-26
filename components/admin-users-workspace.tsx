@@ -13,7 +13,7 @@ import { PUBLIC_USER_STATUSES, type PublicUserRecord, type PublicUserStatus } fr
 import { formatPlayerLastSignIn } from "@/lib/player-email-confirmation";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { DeleteIcon, EditIcon, ResendIcon } from "@/components/admin-icons";
-import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 type PollPickerRow = {
   id: string;
@@ -278,11 +278,9 @@ export function AdminUsersWorkspace({
   const [isSaving, setIsSaving] = useState(false);
   const [isInviting, setIsInviting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [testerPollsTrouble, setTesterPollsTrouble] = useState<string | null>(null);
-  const [resultAction, setResultAction] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const reporter = useAdminReporter(`directory-${directoryKind}`);
   const [testerPollOptions, setTesterPollOptions] = useState<PollPickerRow[]>([]);
   const [isLoadingTesterPolls, setIsLoadingTesterPolls] = useState(false);
   const [sortKey, setSortKey] = useState<DirectorySortKey>("createdAt");
@@ -335,13 +333,8 @@ export function AdminUsersWorkspace({
     setSortDirection(nextKey === "createdAt" || nextKey === "lastSignIn" ? "desc" : "asc");
   }
 
-  const loadUsers = useCallback(async function loadUsers(afterAction = false) {
+  const loadUsers = useCallback(async function loadUsers() {
     setIsLoading(true);
-    // Right after a save, invite or delete the result keeps that action's name.
-    if (!afterAction) {
-      setResultAction("load");
-    }
-    setError(null);
     setLoadTrouble(null);
 
     try {
@@ -429,16 +422,12 @@ export function AdminUsersWorkspace({
   function resetForm() {
     setSelectedUserId("");
     setForm(createEmptyForm(directoryKind));
-    setResultAction("form");
-    setError(null);
-    setMessage(null);
   }
 
   async function handleSubmit() {
+    const action = `save:${selectedUserId || "new"}`;
     setIsSaving(true);
-    setResultAction(`save:${selectedUserId || "new"}`);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch(
@@ -458,8 +447,8 @@ export function AdminUsersWorkspace({
         throw new Error(data.error ?? "Failed to save user.");
       }
 
-      setMessage(`${selectedUserId ? "Updated" : "Created"} ${form.email}.`);
-      await loadUsers(true);
+      reporter.success(action, `${selectedUserId ? "Updated" : "Created"} ${form.email}.`);
+      await loadUsers();
 
       if (data.user?.id) {
         setSelectedUserId(data.user.id);
@@ -468,7 +457,7 @@ export function AdminUsersWorkspace({
         setForm(createEmptyForm(directoryKind));
       }
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save user.");
+      reporter.fail(action, `Could not ${selectedUserId ? "update" : "create"} ${form.email}: ${saveError instanceof Error ? saveError.message : "Failed to save user."}`);
     } finally {
       setIsSaving(false);
     }
@@ -477,10 +466,9 @@ export function AdminUsersWorkspace({
   async function handleInvite(source?: DirectoryRecord) {
     const payload = source ? createFormFromUser(source, directoryKind) : form;
 
+    const action = `invite:${source?.id || selectedUserId || "new"}`;
     setIsInviting(true);
-    setResultAction(`invite:${source?.id || selectedUserId || "new"}`);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/team/invite", {
@@ -499,14 +487,14 @@ export function AdminUsersWorkspace({
         throw new Error(data.error ?? "Failed to invite team member.");
       }
 
-      setMessage(data.message ?? "Invitation sent.");
-      await loadUsers(true);
+      reporter.success(action, data.message ?? `Invitation sent to ${payload.email}.`);
+      await loadUsers();
 
       if (data.user?.id) {
         setSelectedUserId(data.user.id);
       }
     } catch (inviteError) {
-      setError(inviteError instanceof Error ? inviteError.message : "Failed to invite team member.");
+      reporter.fail(action, `Could not invite ${payload.email}: ${inviteError instanceof Error ? inviteError.message : "Failed to invite team member."}`);
     } finally {
       setIsInviting(false);
     }
@@ -522,10 +510,9 @@ export function AdminUsersWorkspace({
       return;
     }
 
+    const action = `delete:${user.id}`;
     setIsDeleting(true);
-    setResultAction(`delete:${user.id}`);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch(`${apiPath}/${user.id}`, { method: "DELETE" });
@@ -539,10 +526,10 @@ export function AdminUsersWorkspace({
         resetForm();
       }
 
-      setMessage(`Deleted ${user.email}.`);
-      await loadUsers(true);
+      reporter.success(action, `Deleted ${user.email}.`);
+      await loadUsers();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete user.");
+      reporter.fail(action, `Could not delete ${user.email}: ${deleteError instanceof Error ? deleteError.message : "Failed to delete user."}`);
     } finally {
       setIsDeleting(false);
     }
@@ -720,7 +707,7 @@ export function AdminUsersWorkspace({
           ) : null}
         </div>
 
-        <AdminResult scope={`directory-${directoryKind}`} action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isSaving ? "Saving user…" : isInviting ? "Sending invitation…" : isDeleting ? "Deleting user…" : null} />
+        <AdminResult reporter={reporter} working={isSaving ? "Saving user…" : isInviting ? "Sending invitation…" : isDeleting ? "Deleting user…" : null} />
 
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
         {testerPollsTrouble ? <AdminInlineNote>{testerPollsTrouble}</AdminInlineNote> : null}

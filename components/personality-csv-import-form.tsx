@@ -5,7 +5,7 @@ import { AdminImportDiagnostics } from "@/components/admin-import-diagnostics";
 import { AdminPollUploadFileInput } from "@/components/admin-poll-upload-file-input";
 import { parseAdminJsonResponse } from "@/lib/admin-fetch";
 import type { PersonalityImportDiagnostics } from "@/lib/personality-poll-csv-import";
-import { AdminResult } from "@/components/admin-message-strip";
+import { AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 type PersonalityCsvImportFormProps = {
   endpoint: string;
@@ -30,21 +30,21 @@ export function PersonalityCsvImportForm({ endpoint, onImported }: PersonalityCs
   const [file, setFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [report, setReport] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const reporter = useAdminReporter(`personality-csv-import:${endpoint}`);
   const [diagnostics, setDiagnostics] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!file) {
-      setError("Choose a CSV file first.");
+      reporter.fail(null, "Choose a CSV file first.");
       setDiagnostics(null);
       return;
     }
 
     setIsSubmitting(true);
     setReport(null);
-    setError(null);
+    reporter.begin();
     setDiagnostics(null);
 
     try {
@@ -71,7 +71,7 @@ export function PersonalityCsvImportForm({ endpoint, onImported }: PersonalityCs
       setFile(null);
       await onImported?.();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Import failed.");
+      reporter.fail(null, `${file.name}: ${submitError instanceof Error ? submitError.message : "Import failed."}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -88,7 +88,7 @@ export function PersonalityCsvImportForm({ endpoint, onImported }: PersonalityCs
         {isSubmitting ? "Importing..." : "Upload CSV"}
       </button>
 
-      <AdminResult scope={`personality-csv-import:${endpoint}`} onClose={() => setError(null)} error={error} working={isSubmitting ? `Importing ${file?.name ?? "the CSV file"}…` : null} />
+      <AdminResult reporter={reporter} working={isSubmitting ? `Importing ${file?.name ?? "the CSV file"}…` : null} />
       {report ? <p className="admin-import-report" role="status">{report}</p> : null}
       {diagnostics ? (
         <AdminImportDiagnostics diagnostics={diagnostics} onDismiss={() => setDiagnostics(null)} />
