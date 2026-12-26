@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { GalleryPollAssociateMenu } from "@/components/gallery-poll-associate-menu";
 import { GALLERY_FILTER_EXTENSIONS } from "@/lib/admin-media-shared";
 import {
@@ -41,7 +41,6 @@ type GalleryMediaFilterBarProps = {
   onBulkAssociateToggle?: () => void;
   onBulkAssociated?: (message: string) => void;
   onBulkAssociateError?: (message: string) => void;
-  onBulkAssociateSomeFailed?: ComponentProps<typeof GalleryPollAssociateMenu>["onSomeFailed"];
   bulkAssociateOpen?: boolean;
   bulkAssociateDisabled?: boolean;
   bulkAssociateWrapRef?: RefObject<HTMLDivElement | null>;
@@ -151,7 +150,6 @@ export function GalleryMediaFilterBar({
   onBulkAssociateToggle,
   onBulkAssociated,
   onBulkAssociateError,
-  onBulkAssociateSomeFailed,
   bulkAssociateOpen = false,
   bulkAssociateDisabled = false,
   bulkAssociateWrapRef,
@@ -446,7 +444,6 @@ export function GalleryMediaFilterBar({
                   onAssociated={onBulkAssociated}
                   onClose={onBulkAssociateToggle}
                   onError={onBulkAssociateError}
-                  onSomeFailed={onBulkAssociateSomeFailed}
                   storageNames={selectedStorageNamesInOrder}
                 />
               ) : null}
@@ -526,7 +523,6 @@ export function GalleryMediaFilterBar({
                   onAssociated={onBulkAssociated}
                   onClose={onBulkAssociateToggle}
                   onError={onBulkAssociateError}
-                  onSomeFailed={onBulkAssociateSomeFailed}
                   storageNames={selectedStorageNamesInOrder}
                 />
               ) : null}

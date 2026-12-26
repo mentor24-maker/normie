@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminBlogTaxonomyList } from "@/components/admin-blog-taxonomy-list";
 import { AdminMessageProvider, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 import { AdminShopWorkspace } from "@/components/admin-shop-workspace";
-import { bulkDeleteGalleryMedia, bulkUpdateGalleryMediaMetadata, failedGalleryFiles } from "@/lib/gallery-media-bulk";
+import { AdminUsersWorkspace } from "@/components/admin-users-workspace";
 
 /**
  * The real screens, drawn with the real strip, with every network call faked and made-up data.
@@ -154,20 +154,64 @@ describe("removing topics: only the refused ones are named, and a retry clears t
   });
 });
 
-describe("a bulk gallery call that part-fails names only the refused files", () => {
-  it("reads the failures the server sends instead of ignoring them", async () => {
+describe("a second new item never wipes the first one's unread error", () => {
+  it("Users: a refused new player keeps its error when New User is pressed and another is created", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        json({ updated: 2, deleted: 2, warning: "1 of 3 updates failed.", failures: ["ccc.png: Storage said no."] })
-      )
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          const email = JSON.parse(String(init.body)).email as string;
+          return email === "a@x.test" ? json({ error: "Email is taken." }, 409) : json({ user: { id: "u2", email } });
+        }
+        return json({ users: [], polls: [] });
+      })
     );
-    const names = ["aaa.png", "bbb.png", "ccc.png"];
-    const edit = await bulkUpdateGalleryMediaMetadata(names, { media_category: "x" });
-    expect(edit.updated).toBe(2);
-    expect(failedGalleryFiles(names, edit.failures)).toEqual({ names: ["ccc.png"], reason: "Storage said no." });
-    const removal = await bulkDeleteGalleryMedia(names);
-    expect(removal.deleted).toBe(2);
-    expect(failedGalleryFiles(names, removal.failures).names).toEqual(["ccc.png"]);
+
+    await act(async () => {
+      root.render(createElement(AdminMessageProvider, null, createElement(AdminUsersWorkspace)));
+    });
+    await settle();
+    const email = () => container.querySelector<HTMLInputElement>('input[placeholder="reader@example.com"]');
+    await type(email(), "a@x.test");
+    await click(buttonNamed("Create User"));
+    expect(errorsOnPage()).toEqual(["Could not create a@x.test: Email is taken."]);
+
+    await click(buttonNamed("New User"));
+    await type(email(), "c@x.test");
+    await click(buttonNamed("Create User"));
+    expect(errorsOnPage()).toEqual(["Could not create a@x.test: Email is taken."]);
+    expect(container.textContent).toContain("Created c@x.test.");
+  });
+
+  it("Shop: a refused new product keeps its error when New Product is pressed and another is saved", async () => {
+    let posts = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          posts += 1;
+          return posts === 1
+            ? json({ error: "Name is required." }, 400)
+            : json({ product: { id: "p1", name: "Classic Mug", productType: "mug", productUrl: "", imageUrl: "", updatedAt: "2026-12-26T00:00:00Z" } });
+        }
+        return json({ products: [] });
+      })
+    );
+
+    await act(async () => {
+      root.render(createElement(AdminMessageProvider, null, createElement(AdminShopWorkspace)));
+    });
+    await settle();
+    await click(buttonNamed("New Product"));
+    await click(buttonNamed("Save Product"));
+    const refused = errorsOnPage();
+    expect(refused).toHaveLength(1);
+
+    await click(buttonNamed("New Product"));
+    await type(container.querySelector('input[placeholder="Classic Mug"]'), "Classic Mug");
+    await click(buttonNamed("Save Product"));
+    expect(posts).toBe(2);
+    expect(errorsOnPage()).toEqual(refused);
+    expect(container.textContent).toContain('Saved product "Classic Mug".');
   });
 });

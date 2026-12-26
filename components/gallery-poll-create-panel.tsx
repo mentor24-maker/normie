@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DeleteIcon } from "@/components/admin-icons";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { galleryFileNameToQuestionHint } from "@/lib/gallery-display-filename";
@@ -65,17 +65,10 @@ export function GalleryPollCreatePanel({
     return sortPollCategoryNames(names);
   }, [extraCategories, pollCategoryCatalog]);
 
-  // The parent hands in fresh functions on every draw. The effects below must not run again for that
-  // (the defaults load would reset what has been typed), so they read the latest ones from here.
-  const latest = useRef({ onCreated, onError, onClose });
-  useEffect(() => {
-    latest.current = { onCreated, onError, onClose };
-  });
-
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        latest.current.onClose();
+        onClose();
       }
     }
 
@@ -84,7 +77,7 @@ export function GalleryPollCreatePanel({
     return () => {
       document.removeEventListener("keydown", handleEscape);
     };
-  }, []);
+  }, [onClose]);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,8 +119,8 @@ export function GalleryPollCreatePanel({
           poll_options: [createOption(1), createOption(2)]
         });
       } catch (loadError) {
-        latest.current.onError(loadError instanceof Error ? loadError.message : "Failed to load poll defaults.");
-        latest.current.onClose();
+        onError(loadError instanceof Error ? loadError.message : "Failed to load poll defaults.");
+        onClose();
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -140,7 +133,7 @@ export function GalleryPollCreatePanel({
     return () => {
       cancelled = true;
     };
-  }, [fileName, imageUrl]);
+  }, [fileName, imageUrl, onClose, onError]);
 
   function updateDraft<K extends keyof PollCreateDraft>(key: K, value: PollCreateDraft[K]) {
     setDraft((current) => (current ? { ...current, [key]: value } : current));

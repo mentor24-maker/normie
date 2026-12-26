@@ -404,6 +404,7 @@ export function AdminShopWorkspace() {
   }, []);
 
   function startNewProduct() {
+    newProductId.renew();
     setEditingProductId("new");
     setDraft(createEmptyProductDraft());
   }

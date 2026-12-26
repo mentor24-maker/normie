@@ -422,6 +422,7 @@ export function AdminUsersWorkspace({
   }
 
   function resetForm() {
+    newUserId.renew();
     setSelectedUserId("");
     setForm(createEmptyForm(directoryKind));
   }
