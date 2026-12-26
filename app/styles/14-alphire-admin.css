@@ -664,6 +664,8 @@
 .alphire-admin .alphire-admin-screen.alphire-admin-forms label:not([class*="gallery-filter"]) > input[type="radio"] {
   order: -1;
   flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
   margin: 0;
 }
 
@@ -701,4 +703,429 @@
 .alphire-admin .alphire-admin-screen.alphire-admin-forms .field > p {
   grid-column: 1 / -1;
   max-width: none;
+}
+
+/* The Game editors draw each setting as a label cell and a value cell. A short
+   setting keeps its label beside it; a text box takes its label above (6.2), and
+   every box in them takes the shared widths (6.4). */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-row-full {
+  grid-template-columns: var(--field-label-min) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-row-full:has(textarea),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-row-full:has(input[type="text"]),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-row-full:has(input[type="url"]) {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-label {
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  white-space: normal;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input[type="text"]:not(.admin-game-reward-field-short):not(.admin-game-reward-field-number),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input[type="url"],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value textarea {
+  width: var(--field-w-long);
+}
+
+/* Short values take a short box (6.4): a size, a colour, an amount. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input.admin-game-reward-field-short,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input[type="number"].admin-game-reward-field-short {
+  width: var(--field-w-short);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input.admin-game-reward-field-number {
+  width: var(--field-w-number);
+}
+
+/* The reward editor's columns each keep room for their boxes, and a lone column does not stretch. */
+.alphire-admin .admin-game-reward-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 28rem));
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input[type="number"]:not(.admin-game-reward-field-short) {
+  width: var(--field-w-number);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value select {
+  width: var(--field-w-short);
+}
+
+/* ---- Filter bar: one row at every width (Alphire UX 8.10) ----
+   Search takes the room left, never less than 16 characters. Pickers have a
+   set width that narrows with the row. When the row still cannot hold
+   everything, Search, Filters (n) and Clear stay in view and the other
+   filters open in a panel. */
+.alphire-admin .alphire-filter-frame {
+  position: relative;
+  container-type: inline-size;
+  margin-bottom: var(--space-5);
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.alphire-admin .alphire-filter-fields {
+  display: contents;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .field,
+.alphire-admin .alphire-filter-frame .alphire-filter-fields > .field {
+  flex: 0 1 var(--field-w-short);
+  min-width: 6.5rem;
+  gap: var(--space-1);
+}
+
+.alphire-admin .alphire-filter-frame .field > span {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar select,
+.alphire-admin .alphire-filter-frame .alphire-filter-bar input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: var(--btn-height);
+}
+
+/* Search: the room left, never under 16 characters of the box's own text plus its
+   padding and border. --search-font and --search-pad drive the box, so the minimum
+   below always matches what is drawn (the forms rules are more specific than a
+   plain filter-bar rule, so the box repeats .alphire-filter-bar to win). */
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
+  --search-font: var(--text-base);
+  --search-pad: var(--field-pad-x);
+  font-size: var(--search-font);
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search > span {
+  font-size: var(--text-xs);
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar.alphire-filter-bar.alphire-filter-bar .alphire-filter-search input {
+  padding-inline: var(--search-pad);
+  font-size: var(--search-font);
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .field.alphire-filter-search,
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-field.alphire-filter-search {
+  flex: 1 1 var(--field-w-short);
+  min-width: calc(16ch + 2 * var(--search-pad) + 2px);
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.alphire-admin .alphire-filter-frame .polls-filter-check {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn.alphire-filter-toggle {
+  display: none;
+}
+
+/* Too narrow for every filter: the others go in a panel. */
+@container (max-width: 780px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn.alphire-filter-toggle {
+    display: inline-flex;
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-fields {
+    display: none;
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-fields[data-open="true"] {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-input);
+    background: var(--bg-input);
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-fields[data-open="true"] > .field {
+    flex: initial;
+    min-width: 0;
+  }
+}
+
+@container (max-width: 1320px) {
+  .alphire-admin .alphire-filter-frame.is-many .alphire-filter-bar > .btn.alphire-filter-toggle {
+    display: inline-flex;
+  }
+
+  .alphire-admin .alphire-filter-frame.is-many .alphire-filter-fields {
+    display: none;
+  }
+
+  .alphire-admin .alphire-filter-frame.is-many .alphire-filter-fields[data-open="true"] {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-input);
+    background: var(--bg-input);
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+
+  .alphire-admin .alphire-filter-frame.is-many .alphire-filter-fields[data-open="true"] > .field {
+    flex: initial;
+    min-width: 0;
+  }
+}
+
+@container (max-width: 1340px) {
+  .alphire-admin .alphire-filter-frame.is-most .alphire-filter-bar > .btn.alphire-filter-toggle {
+    display: inline-flex;
+  }
+
+  .alphire-admin .alphire-filter-frame.is-most .alphire-filter-fields {
+    display: none;
+  }
+
+  .alphire-admin .alphire-filter-frame.is-most .alphire-filter-fields[data-open="true"] {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-input);
+    background: var(--bg-input);
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+
+  .alphire-admin .alphire-filter-frame.is-most .alphire-filter-fields[data-open="true"] > .field {
+    flex: initial;
+    min-width: 0;
+  }
+}
+
+/* Very narrow: smaller text and less space in the row's buttons (8.10, steps 3 and 4). */
+@container (max-width: 420px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar {
+    gap: var(--space-2);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+    padding-inline: var(--space-3);
+    font-size: var(--text-xs);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .polls-filter-select-all {
+    padding: 0;
+  }
+}
+
+/* On a phone the page leaves wide side margins; the bar uses some of them so Search, Filters, Clear and Actions all fit in one row. */
+@container (max-width: 440px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar {
+    margin-inline: calc(-1 * var(--space-4));
+  }
+}
+
+/* Gallery bulk actions: at the right-hand end of the row; one Actions button when there is no room (8.10). */
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn.alphire-actions-toggle {
+  display: none;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-actions-list {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-actions-list {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  flex-wrap: nowrap;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-actions-list > * {
+  width: auto;
+  max-width: none;
+}
+
+@container (max-width: 1320px) {
+  .alphire-admin .alphire-filter-frame.is-many .alphire-filter-bar > .btn.alphire-actions-toggle {
+    display: inline-flex;
+  }
+
+  .alphire-admin .alphire-filter-frame.is-many .alphire-actions-list {
+    display: none;
+  }
+
+  .alphire-admin .alphire-filter-frame.is-many .alphire-actions-list[data-open="true"] {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: var(--space-2) 0 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-input);
+    background: var(--bg-input);
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+}
+
+@container (max-width: 1340px) {
+  .alphire-admin .alphire-filter-frame.is-most .alphire-filter-bar > .btn.alphire-actions-toggle {
+    display: inline-flex;
+  }
+
+  .alphire-admin .alphire-filter-frame.is-most .alphire-actions-list {
+    display: none;
+  }
+
+  .alphire-admin .alphire-filter-frame.is-most .alphire-actions-list[data-open="true"] {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: var(--space-2) 0 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-input);
+    background: var(--bg-input);
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-field {
+  flex: 0 1 8rem;
+  min-width: 4.5rem;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-selection-column {
+  flex: 0 0 auto;
+}
+
+/* The Poll tick box takes only its own width (11-admin.css gives it 100%). */
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-poll-toggle {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-field:has(select[aria-label="Sort"]) {
+  flex: 0 1 10rem;
+  min-width: 7.5rem;
+}
+
+.alphire-admin .admin-gallery-filters-module {
+  padding: var(--space-3);
+}
+
+@container (max-width: 360px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+    padding-inline: var(--space-2);
+  }
+}
+
+@container (max-width: 360px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar {
+    gap: var(--space-1);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+    min-width: 0;
+    padding-inline: var(--space-2);
+    letter-spacing: 0;
+  }
+}
+
+/* Create Poll: the Order box sits next to its label, however wide the window (6.4). */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-editor-fields > .field:has(> input[type="number"]) {
+  --field-label-max: 4.5rem;
+}
+
+/* Narrowest rows: tighter search padding and buttons so Search keeps 16 characters (8.10, steps 3 and 4). */
+@container (max-width: 560px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
+    --search-pad: var(--space-3);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+    padding-inline: var(--space-3);
+  }
+}
+
+@container (max-width: 440px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
+    --search-pad: var(--space-2);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+    padding-inline: var(--space-2);
+  }
+}
+
+@container (max-width: 340px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
+    --search-pad: var(--space-1);
+    --search-font: var(--text-xs);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar {
+    gap: var(--space-1);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+  }
 }

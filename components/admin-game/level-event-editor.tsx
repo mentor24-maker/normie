@@ -54,6 +54,7 @@ export function LevelEventEditor({
       <div className="admin-game-reward-grid">
         <BuilderSettingRow fullWidth label="Event Name">
           <input
+            aria-label="Event Name"
             className="admin-game-reward-field-medium"
             type="text"
             value={draft.eventName ?? ""}
@@ -63,6 +64,7 @@ export function LevelEventEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Grade">
           <input
+            aria-label="Grade"
             className="admin-game-reward-field-number"
             min="1"
             type="number"
@@ -74,6 +76,7 @@ export function LevelEventEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Level">
           <select
+            aria-label="Level"
             className="admin-game-reward-field-select"
             value={levelTier}
             onChange={(event) =>
@@ -89,6 +92,7 @@ export function LevelEventEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Polls Per Level">
           <input
+            aria-label="Polls Per Level"
             className="admin-game-reward-field-number"
             min="1"
             type="number"
@@ -105,6 +109,7 @@ export function LevelEventEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Poll">
           <select
+            aria-label="Poll"
             className="admin-game-reward-field-select"
             value={pollTier}
             onChange={(event) =>
@@ -126,6 +131,7 @@ export function LevelEventEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Module">
           <select
+            aria-label="Module"
             className="admin-game-reward-field-select"
             value={draft.moduleId ?? ""}
             onChange={(event) => updateDraft({ ...draft, moduleId: event.target.value })}
@@ -139,7 +145,8 @@ export function LevelEventEditor({
           </select>
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Trigger">
-          <select className="admin-game-reward-field-select" value="game" disabled>
+          <select
+            aria-label="Trigger" className="admin-game-reward-field-select" value="game" disabled>
             <option value="game">Game</option>
           </select>
         </BuilderSettingRow>
@@ -149,6 +156,7 @@ export function LevelEventEditor({
         />
         <BuilderSettingRow fullWidth label="Status">
           <select
+            aria-label="Status"
             className="admin-game-reward-field-select"
             value={draft.isActive === false ? "draft" : "active"}
             onChange={(event) => updateDraft({ ...draft, isActive: event.target.value === "active" })}

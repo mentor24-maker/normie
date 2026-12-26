@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdminMediaItem } from "@/lib/admin-media";
 import type {
@@ -733,8 +734,16 @@ export function AdminBlogWorkspace() {
 
       {view === "posts" ? (
         <section className="admin-section">
-          <div className="admin-blog-posts-filter-bar">
-            <label className="field">
+          <AdminFilterBar
+            activeCount={[filterTitle.trim(), filterStatus, filterPrimaryTopicId, filterPrimaryCategoryId].filter(Boolean).length}
+            onClear={() => {
+              setFilterTitle("");
+              setFilterStatus("");
+              setFilterPrimaryTopicId("");
+              setFilterPrimaryCategoryId("");
+            }}
+            search={
+            <label className="field alphire-filter-search">
               <span>Title</span>
               <input
                 type="search"
@@ -743,6 +752,8 @@ export function AdminBlogWorkspace() {
                 placeholder="Filter by title"
               />
             </label>
+            }
+          >
             <label className="field">
               <span>Status</span>
               <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value as "" | BlogPostStatus)}>
@@ -777,20 +788,7 @@ export function AdminBlogWorkspace() {
                 ))}
               </select>
             </label>
-            <button
-              className="btn"
-              disabled={!hasActivePostFilters}
-              onClick={() => {
-                setFilterTitle("");
-                setFilterStatus("");
-                setFilterPrimaryTopicId("");
-                setFilterPrimaryCategoryId("");
-              }}
-              type="button"
-            >
-              Clear
-            </button>
-          </div>
+          </AdminFilterBar>
           {hasActivePostFilters ? (
             <p className="admin-products-filter-summary">
               Showing {sortedPosts.length} of {posts.length} posts

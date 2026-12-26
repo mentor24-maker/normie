@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin-filter-bar";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
@@ -79,6 +80,20 @@ const emptyFilters: PollFilterState = {
   requireImage: false,
   requireBlogPost: false
 };
+
+function pollFilterCount(filters: PollFilterState): number {
+  return [
+    filters.collection,
+    filters.category.trim(),
+    filters.question.trim(),
+    filters.status !== "all",
+    filters.quality,
+    filters.not,
+    filters.requireYoutube,
+    filters.requireImage,
+    filters.requireBlogPost
+  ].filter(Boolean).length;
+}
 
 function matchesPollAttributeFilter(require: boolean, hasValue: boolean, invert: boolean): boolean {
   if (!require) {
@@ -567,11 +582,27 @@ export function AdminPollsManager() {
           </section>
         ) : null}
 
-        <div className="polls-filter-grid admin-polls-filter-bar">
+        <AdminFilterBar
+          activeCount={pollFilterCount(activeFilters)}
+          className="admin-polls-filter-bar"
+          lead={
           <label className="polls-filter-select-all" aria-label="Select all visible polls">
             <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} disabled={filteredPolls.length === 0} />
           </label>
-          <div className="polls-filter-spacer polls-filter-spacer-image" aria-hidden />
+          }
+          many
+          onClear={() => setFilters(emptyFilters)}
+          search={
+          <label className="field polls-filter-field alphire-filter-search">
+            <span>Question</span>
+            <input
+              type="text"
+              value={activeFilters.question}
+              onChange={(event) => setFilters((current) => ({ ...current, question: event.target.value }))}
+            />
+          </label>
+          }
+        >
           <label className="field polls-filter-field">
             <span>Collection</span>
             <select
@@ -606,14 +637,6 @@ export function AdminPollsManager() {
                 <option key={category} value={category} />
               ))}
             </datalist>
-          </label>
-          <label className="field polls-filter-field">
-            <span>Question</span>
-            <input
-              type="text"
-              value={activeFilters.question}
-              onChange={(event) => setFilters((current) => ({ ...current, question: event.target.value }))}
-            />
           </label>
           <label className="polls-filter-check">
             <input
@@ -689,10 +712,7 @@ export function AdminPollsManager() {
               <option value="3">3 – Bad</option>
             </select>
           </label>
-          <button className="btn" onClick={() => setFilters(emptyFilters)} type="button">
-            Clear
-          </button>
-        </div>
+        </AdminFilterBar>
 
         <div className="admin-polls-bulk-actions-bar">
           <button

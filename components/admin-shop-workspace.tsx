@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { useEffect, useMemo, useState } from "react";
 import type { BuilderProductRecord } from "@/lib/builder-template";
 import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
@@ -509,16 +510,25 @@ export function AdminShopWorkspace() {
       </section>
 
       <section className="admin-section">
-        <div className="admin-products-filter-bar">
-          <label className="field">
-            <span>Name</span>
-            <input
-              type="search"
-              value={filterName}
-              onChange={(event) => setFilterName(event.target.value)}
-              placeholder="Filter by product name"
-            />
-          </label>
+        <AdminFilterBar
+          activeCount={[filterName.trim(), filterProductUrl.trim(), filterType].filter(Boolean).length}
+          onClear={() => {
+            setFilterName("");
+            setFilterProductUrl("");
+            setFilterType("");
+          }}
+          search={
+            <label className="field alphire-filter-search">
+              <span>Name</span>
+              <input
+                type="search"
+                value={filterName}
+                onChange={(event) => setFilterName(event.target.value)}
+                placeholder="Filter by product name"
+              />
+            </label>
+          }
+        >
           <label className="field">
             <span>Product URL</span>
             <input
@@ -544,19 +554,7 @@ export function AdminShopWorkspace() {
               ))}
             </select>
           </label>
-          <button
-            className="btn"
-            disabled={!hasActiveFilters}
-            onClick={() => {
-              setFilterName("");
-              setFilterProductUrl("");
-              setFilterType("");
-            }}
-            type="button"
-          >
-            Clear
-          </button>
-        </div>
+        </AdminFilterBar>
         {hasActiveFilters ? (
           <p className="admin-products-filter-summary">
             Showing {sortedProducts.length} of {products.length} products

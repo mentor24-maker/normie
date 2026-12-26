@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { GameScoringRule } from "@/lib/game-admin";
@@ -186,8 +187,15 @@ export function ScoringSection({
           onSave={() => void saveScoringRule()}
         />
       ) : null}
-      <div className="admin-products-filter-bar admin-game-filter-bar">
-        <label className="field">
+      <AdminFilterBar
+        activeCount={[scoringRuleQuery.trim(), scoringRuleMinPoints.trim(), scoringRuleMaxPoints.trim()].filter(Boolean).length}
+        onClear={() => {
+          setScoringRuleQuery("");
+          setScoringRuleMinPoints("");
+          setScoringRuleMaxPoints("");
+        }}
+        search={
+<label className="field alphire-filter-search">
           <span>Score name or criteria</span>
           <input
             type="search"
@@ -196,7 +204,9 @@ export function ScoringSection({
             placeholder="Filter scoring rules"
           />
         </label>
-        <label className="field">
+        }
+      >
+<label className="field">
           <span>Min points</span>
           <input
             min="0"
@@ -206,7 +216,7 @@ export function ScoringSection({
             placeholder="Any"
           />
         </label>
-        <label className="field">
+<label className="field">
           <span>Max points</span>
           <input
             min="0"
@@ -216,7 +226,7 @@ export function ScoringSection({
             placeholder="Any"
           />
         </label>
-      </div>
+      </AdminFilterBar>
       {hasScoringRuleFilters ? (
         <p className="admin-products-filter-summary">
           Showing {sortedScoringRules.length} of {scoringRules.length} scoring rules

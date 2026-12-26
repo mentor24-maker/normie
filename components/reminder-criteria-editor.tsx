@@ -53,6 +53,7 @@ function ReminderCriterionFields({
       <>
         <BuilderSettingRow fullWidth label="Threshold">
           <select
+            aria-label="Threshold"
             className="admin-game-reward-field-select"
             value={numeric.operator}
             onChange={(event) =>
@@ -71,6 +72,7 @@ function ReminderCriterionFields({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Count">
           <input
+            aria-label="Count"
             className="admin-game-reward-field-number"
             min="0"
             type="number"
@@ -93,6 +95,7 @@ function ReminderCriterionFields({
     return (
       <BuilderSettingRow fullWidth label="Poll">
         <select
+          aria-label="Poll"
           className="admin-game-reward-field-wide"
           value={pollId}
           onChange={(event) => onChange({ ...criterion, value: { pollId: event.target.value } })}
@@ -114,6 +117,7 @@ function ReminderCriterionFields({
   return (
     <BuilderSettingRow fullWidth label="Registered">
       <select
+        aria-label="Registered"
         className="admin-game-reward-field-select"
         value={registered ? "yes" : "no"}
         onChange={(event) => onChange({ ...criterion, value: { registered: event.target.value === "yes" } })}
@@ -162,6 +166,7 @@ export function ReminderCriteriaEditor({
     <>
       <BuilderSettingRow fullWidth label="Match Logic">
         <select
+          aria-label="Match Logic"
           disabled={disabled}
           value={criteriaLogic}
           onChange={(event) => onCriteriaLogicChange(event.target.value as GameReminderCriteriaLogic)}
@@ -203,6 +208,7 @@ export function ReminderCriteriaEditor({
               </div>
               <BuilderSettingRow fullWidth label="Type">
                 <select
+                  aria-label="Type"
                   className="admin-game-reward-field-select"
                   disabled={disabled}
                   value={criterion.type}

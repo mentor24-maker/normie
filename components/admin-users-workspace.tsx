@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   TEAM_USER_ROLES,
@@ -722,8 +723,16 @@ export function AdminUsersWorkspace({
           </div>
         </div>
 
-        <div className="admin-products-filter-bar">
-          <label className="field">
+        <AdminFilterBar
+          activeCount={[filterUser.trim(), filterStatus, directoryKind === "users" ? filterHandle.trim() : filterRole].filter(Boolean).length}
+          onClear={() => {
+            setFilterUser("");
+            setFilterStatus("");
+            setFilterHandle("");
+            setFilterRole("");
+          }}
+          search={
+<label className="field alphire-filter-search">
             <span>User</span>
             <input
               type="search"
@@ -732,7 +741,9 @@ export function AdminUsersWorkspace({
               placeholder="Filter by name or email"
             />
           </label>
-          {directoryKind === "users" ? (
+          }
+        >
+{directoryKind === "users" ? (
             <label className="field">
               <span>Handle</span>
               <input
@@ -755,7 +766,7 @@ export function AdminUsersWorkspace({
               </select>
             </label>
           )}
-          <label className="field">
+<label className="field">
             <span>Status</span>
             <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>
               <option value="">All statuses</option>
@@ -766,7 +777,7 @@ export function AdminUsersWorkspace({
               ))}
             </select>
           </label>
-        </div>
+        </AdminFilterBar>
         {hasActiveFilters ? (
           <p className="admin-products-filter-summary">
             Showing {sortedUsers.length} of {users.length} {directoryKind === "users" ? "players" : "users"}

@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 
 /** The screens whose forms take the Alphire UX box rules; the others keep theirs. */
-const CONTENT_FORM_SCREENS = ["/admin/polls", "/admin/blog", "/admin/gallery", "/admin/shop"];
+const CONTENT_FORM_SCREENS = ["/admin/polls", "/admin/blog", "/admin/gallery", "/admin/shop", "/admin/game", "/admin/users", "/admin/team", "/admin/crypto"];
 
 /**
  * Wraps every protected admin screen. The page builder keeps the look it has,

@@ -44,6 +44,7 @@ export function InterstitialEditor({
       <div className="admin-game-reward-grid">
         <BuilderSettingRow fullWidth label="Name">
           <input
+            aria-label="Name"
             className="admin-game-reward-field-medium"
             type="text"
             value={draft.name ?? ""}
@@ -53,6 +54,7 @@ export function InterstitialEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Type">
           <select
+            aria-label="Type"
             className="admin-game-reward-field-select"
             value={draft.interstitialType ?? "custom"}
             onChange={(event) => handleTypeChange(event.target.value as GameInterstitialType)}
@@ -66,6 +68,7 @@ export function InterstitialEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Status">
           <select
+            aria-label="Status"
             className="admin-game-reward-field-select"
             value={draft.status ?? "draft"}
             onChange={(event) =>
@@ -81,6 +84,7 @@ export function InterstitialEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Display Order">
           <input
+            aria-label="Display Order"
             className="admin-game-reward-field-number"
             min="1"
             type="number"
@@ -92,6 +96,7 @@ export function InterstitialEditor({
         </BuilderSettingRow>
         <BuilderSettingRow fullWidth label="Admin Notes">
           <textarea
+            aria-label="Admin Notes"
             className="admin-game-reward-field-textarea"
             value={draft.description ?? ""}
             onChange={(event) => onChange({ ...draft, description: event.target.value })}

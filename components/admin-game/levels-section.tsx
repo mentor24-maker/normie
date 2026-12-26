@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { useMemo, useState, type DragEvent, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { GAME_LEVEL_NAMES } from "@/lib/game-admin";
@@ -260,8 +261,26 @@ export function LevelsSection({
           onSave={() => void saveGameLevel()}
         />
       ) : null}
-      <div className="admin-products-filter-bar admin-game-filter-bar">
-        <label className="field">
+      <AdminFilterBar
+        activeCount={[gameLevelNameFilter, gameLevelOrderFilter.trim(), gameLevelQuery.trim()].filter(Boolean).length}
+        onClear={() => {
+          setGameLevelNameFilter("");
+          setGameLevelOrderFilter("");
+          setGameLevelQuery("");
+        }}
+        search={
+<label className="field alphire-filter-search">
+          <span>Sublevels</span>
+          <input
+            type="search"
+            value={gameLevelQuery}
+            onChange={(event) => setGameLevelQuery(event.target.value)}
+            placeholder="Filter sublevels"
+          />
+        </label>
+        }
+      >
+<label className="field">
           <span>Progression Track</span>
           <select
             value={gameLevelNameFilter}
@@ -273,7 +292,7 @@ export function LevelsSection({
             ))}
           </select>
         </label>
-        <label className="field">
+<label className="field">
           <span>Track Order</span>
           <select
             value={gameLevelOrderFilter}
@@ -285,16 +304,7 @@ export function LevelsSection({
             ))}
           </select>
         </label>
-        <label className="field">
-          <span>Sublevels</span>
-          <input
-            type="search"
-            value={gameLevelQuery}
-            onChange={(event) => setGameLevelQuery(event.target.value)}
-            placeholder="Filter sublevels"
-          />
-        </label>
-      </div>
+      </AdminFilterBar>
       {hasGameLevelFilters ? (
         <p className="admin-products-filter-summary">
           Showing {sortedGameLevels.length} of {gameLevels.length} progression tracks
