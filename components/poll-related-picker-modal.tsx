@@ -81,7 +81,7 @@ export function PollRelatedPickerModal({
             <div className="panel-label">Related Polls</div>
             <h3 id="poll-related-picker-title">Select polls to relate</h3>
           </div>
-          <button className="secondary-button" onClick={onClose} type="button">
+          <button className="btn" onClick={onClose} type="button">
             Cancel
           </button>
         </div>
@@ -120,7 +120,7 @@ export function PollRelatedPickerModal({
             {draftIds.length} poll{draftIds.length === 1 ? "" : "s"} selected
           </span>
           <button
-            className="submit-button admin-blog-add-button"
+            className="btn btn-save"
             onClick={() => {
               onApply(draftIds);
               onClose();

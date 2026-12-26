@@ -148,7 +148,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
               <strong>Question {questionIndex + 1}</strong>
               {normalized.questions.length > 1 ? (
                 <button
-                  className="btn"
+                  className="btn btn-danger"
                   onClick={() => removeQuestion(question.id)}
                   type="button"
                 >

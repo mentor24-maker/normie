@@ -331,7 +331,8 @@ function adminFiles(): string[] {
     "components/gallery-media-card-metadata.tsx",
     "components/gallery-media-detail-modal.tsx",
     "components/gallery-poll-associate-menu.tsx",
-    "components/gallery-poll-create-panel.tsx"
+    "components/gallery-poll-create-panel.tsx",
+    "components/poll-related-picker-modal.tsx"
   ];
   return [...own, ...game, ...shared];
 }
