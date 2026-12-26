@@ -22,6 +22,7 @@ import {
 import { POLL_COLLECTIONS, type PollCollection } from "@/lib/poll-collections";
 import { POLL_TABLE_THUMB_WIDTH, resolvePollTableThumbnailSrc } from "@/lib/poll-table-thumbnail";
 import { pollStatusLabel } from "@/lib/poll-visibility";
+import { DeleteIcon, EditIcon, OpenIcon } from "@/components/admin-icons";
 
 const STANDARD_UPLOAD_COLUMNS = ["Category", "Question", "Option_A", "Option_B"];
 
@@ -436,28 +437,25 @@ export function AdminPollsManager() {
 
             <div className="admin-polls-title-aside">
               <div className="admin-polls-action-bar admin-actions">
-                <Link
-                  className="submit-button admin-blog-add-button admin-polls-create-button"
-                  href="/admin/polls/new"
-                >
+                <Link className="btn btn-primary" href="/admin/polls/new">
                   Create Poll
                 </Link>
                 <button
-                  className={`secondary-button admin-polls-import-button${isImportOpen ? " admin-polls-import-button-is-open" : ""}`}
+                  className={`btn${isImportOpen ? " is-active" : ""}`}
                   onClick={() => setIsImportOpen((current) => !current)}
                   type="button"
                 >
                   {isImportOpen ? "Hide Import" : "Import"}
                 </button>
                 <button
-                  className={`secondary-button admin-polls-purge-button${isPurgeOpen ? " admin-polls-purge-button-is-open" : ""}`}
+                  className={`btn${isPurgeOpen ? " is-active" : ""}`}
                   onClick={() => setIsPurgeOpen((current) => !current)}
                   type="button"
                   aria-expanded={isPurgeOpen}
                 >
                   {isPurgeOpen ? "Close" : "Purge"}
                 </button>
-                <Link className="secondary-button admin-polls-settings-button" href="/admin/polls/settings">
+                <Link className="btn" href="/admin/polls/settings">
                   Settings
                 </Link>
               </div>
@@ -506,7 +504,7 @@ export function AdminPollsManager() {
           </p>
           <div className="admin-actions">
             <button
-              className="secondary-button"
+              className="btn"
               disabled={isDeleting}
               onClick={() => setDeleteDialog(null)}
               type="button"
@@ -514,7 +512,7 @@ export function AdminPollsManager() {
               Cancel
             </button>
             <button
-              className="submit-button admin-save-button"
+              className="btn btn-danger"
               disabled={isDeleting}
               onClick={() => void confirmDeletePolls()}
               type="button"
@@ -703,7 +701,7 @@ export function AdminPollsManager() {
 
         <div className="admin-polls-bulk-actions-bar">
           <button
-            className="secondary-button"
+            className="btn"
             disabled={isHiding || selectedPollIds.length === 0}
             onClick={() => void hideSelectedPolls()}
             type="button"
@@ -711,7 +709,7 @@ export function AdminPollsManager() {
             {isHiding ? "Hiding..." : "Hide Selected"}
           </button>
           <button
-            className="danger-button"
+            className="btn btn-danger"
             disabled={isDeleting || selectedPollIds.length === 0}
             onClick={() => requestDeletePolls(selectedPollIds)}
             type="button"
@@ -773,31 +771,31 @@ export function AdminPollsManager() {
                     <div className="polls-row-actions">
                       {poll.is_published && !poll.is_hidden ? (
                         <Link
-                          className="polls-icon-button polls-icon-button-view"
+                          className="btn btn-icon btn-sm"
                           href={buildPublicPollViewPath(poll)}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Open poll on home page"
                           title="View Poll"
                         >
-                          <span aria-hidden="true">↗</span>
+                          <OpenIcon />
                         </Link>
                       ) : null}
                       <Link
-                        className="polls-icon-button polls-icon-button-edit"
+                        className="btn btn-icon btn-sm"
                         href={`/admin/polls/${poll.id}/edit`}
                         aria-label="Edit poll"
                       >
-                        ✎
+                        <EditIcon />
                       </Link>
                       <button
-                        className="polls-icon-button polls-icon-button-danger polls-icon-button-delete"
+                        className="btn btn-icon btn-sm btn-danger"
                         onClick={() => requestDeletePolls([poll.id])}
                         type="button"
                         disabled={isDeleting}
                         aria-label="Delete poll"
                       >
-                        🗑
+                        <DeleteIcon />
                       </button>
                     </div>
                   </td>

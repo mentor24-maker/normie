@@ -11,6 +11,7 @@ import type { PollRelatedPickerItem } from "@/components/poll-related-picker-mod
 import { normalizeDeepDiveRelatedPollIds } from "@/lib/poll-deep-dive";
 import { sortPollCategoryNames } from "@/lib/load-poll-category-catalog";
 import { usePollCategoryCatalog } from "@/lib/use-poll-category-catalog";
+import { DeleteIcon } from "@/components/admin-icons";
 
 type PollOption = {
   id: string;
@@ -305,7 +306,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
         <section className="admin-section">
           <div className="admin-toolbar alphire-admin-title-row">
             <h1 className="alphire-admin-title">{isCreating ? "Create Poll" : "Edit Poll"}</h1>
-            <Link className="secondary-button" href="/admin/polls">
+            <Link className="btn" href="/admin/polls">
               Back to Poll Manager
             </Link>
           </div>
@@ -325,11 +326,11 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
             <p className="alphire-admin-title-line">{isCreating ? "Create a single poll without using CSV import." : `Order #${poll?.order_index}`}</p>
           </div>
           <div className="admin-actions">
-            <Link className="secondary-button" href="/admin/polls">
+            <Link className="btn" href="/admin/polls">
               Back to Poll Manager
             </Link>
             <button
-              className="submit-button admin-blog-add-button"
+              className="btn btn-save"
               disabled={isSaving}
               onClick={() => void savePoll()}
               type="button"
@@ -408,16 +409,16 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
                   />
                   <button
                     aria-label={`Remove option ${index + 1}`}
-                    className="polls-icon-button polls-icon-button-danger"
+                    className="btn btn-icon btn-danger"
                     disabled={draft.poll_options.length <= 2}
                     onClick={() => removeDraftOption(option.id)}
                     type="button"
                   >
-                    🗑
+                    <DeleteIcon />
                   </button>
                 </div>
               ))}
-              <button className="secondary-button" onClick={addDraftOption} type="button">
+              <button className="btn" onClick={addDraftOption} type="button">
                 Add Option
               </button>
             </div>
@@ -446,7 +447,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
 
         <div className="admin-poll-editor-footer">
           <button
-            className="submit-button admin-blog-add-button"
+            className="btn btn-save"
             disabled={isSaving}
             onClick={() => void savePoll()}
             type="button"

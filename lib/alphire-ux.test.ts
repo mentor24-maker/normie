@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -288,5 +288,127 @@ describe("the admin frame", () => {
     for (const file of screens) {
       expect(read(file), `${file} has no h1`).toMatch(/<h1 className="alphire-admin-title"/);
     }
+  });
+});
+
+/**
+ * Every admin button takes a kind (Alphire UX 3.1, NO-17): `btn` plus nothing
+ * (secondary), `btn-primary`, `btn-save` or `btn-danger`. A control that draws
+ * itself by a rule of its own is listed here by its class, with its reason
+ * (3.11), in the pull request that adds it. The page builder's buttons are not
+ * part of this check.
+ */
+const OWN_RULES: Record<string, string> = {
+  "admin-table-sort-button": "a table heading's sort button (8.7)",
+  "admin-game-tile": "a tile that switches the Game screen's section, drawn as a tab",
+  "admin-blog-taxonomy-display": "a name that opens its row for editing, drawn as text",
+  "admin-blog-rainbow-button": "a colour swatch on the paint picker",
+  "admin-gallery-file-name-button": "a file name that opens its detail, drawn as a link",
+  "admin-product-thumb-button": "a product picture that opens the full image"
+};
+
+type FoundButton = { file: string; line: number; tag: string; classes: string };
+
+function adminFiles(): string[] {
+  const components = path.join(ROOT, "components");
+  const own = readdirSync(components)
+    .filter((name) => /^admin-.*\.tsx$/.test(name) && name !== "admin-builder-editor.tsx")
+    .map((name) => `components/${name}`);
+  const game = readdirSync(path.join(components, "admin-game"))
+    .filter((name) => name.endsWith(".tsx"))
+    .map((name) => `components/admin-game/${name}`);
+  const shared = [
+    "components/csv-import-form.tsx",
+    "components/personality-csv-import-form.tsx",
+    "components/gallery-media-filter-bar.tsx",
+    "components/gallery-media-card-metadata.tsx"
+  ];
+  return [...own, ...game, ...shared];
+}
+
+function classNameOf(tag: string): string {
+  const at = tag.indexOf("className=");
+  if (at < 0) return "";
+  const rest = tag.slice(at + "className=".length);
+  if (rest.startsWith('"')) return rest.slice(1, rest.indexOf('"', 1));
+  let depth = 0;
+  for (let index = 0; index < rest.length; index += 1) {
+    if (rest[index] === "{") depth += 1;
+    if (rest[index] === "}") depth -= 1;
+    if (depth === 0) return rest.slice(1, index);
+  }
+  return "";
+}
+
+function buttonsIn(file: string): FoundButton[] {
+  const source = readFileSync(path.join(ROOT, file), "utf8");
+  const found: FoundButton[] = [];
+  for (const match of source.matchAll(/<button\b/g)) {
+    const start = match.index ?? 0;
+    let depth = 0;
+    let quote: string | null = null;
+    let end = -1;
+    for (let at = start + 7; at < source.length; at += 1) {
+      const char = source[at];
+      if (quote) {
+        if (char === quote && source[at - 1] !== "\\") quote = null;
+      } else if (depth > 0 && (char === '"' || char === "'" || char === "`")) {
+        quote = char;
+      } else if (char === "{") {
+        depth += 1;
+      } else if (char === "}") {
+        depth -= 1;
+      } else if (char === ">" && depth === 0 && source[at - 1] !== "=") {
+        end = at;
+        break;
+      }
+    }
+    const tag = source.slice(start, end + 1);
+    const classes = classNameOf(tag);
+    found.push({ file, line: source.slice(0, start).split("\n").length, tag, classes });
+  }
+  return found;
+}
+
+describe("the admin's buttons", () => {
+  const buttons = adminFiles().flatMap(buttonsIn);
+
+  it("finds the admin's buttons", () => {
+    expect(buttons.length).toBeGreaterThan(100);
+  });
+
+  it("gives every admin button a kind, or lists its own rule", () => {
+    const without = buttons
+      .filter(({ classes }) => !/(^|[\s`"])btn(?=[\s`"$]|$)/.test(classes))
+      .filter(({ classes }) => !Object.keys(OWN_RULES).some((name) => classes.includes(name)))
+      .map(({ file, line, classes }) => `${file}:${line} (${classes || "no class"})`);
+    expect(without, `Admin buttons with no kind:\n${without.join("\n")}`).toEqual([]);
+  });
+
+  it("names every icon-only button", () => {
+    const unnamed = buttons
+      .filter(({ classes }) => classes.includes("btn-icon"))
+      .filter(({ tag }) => !tag.includes("aria-label"))
+      .map(({ file, line }) => `${file}:${line}`);
+    expect(unnamed, `Icon buttons with no aria-label:\n${unnamed.join("\n")}`).toEqual([]);
+  });
+
+  it("uses no kind other than the four", () => {
+    const odd = buttons
+      .flatMap(({ file, line, classes }) =>
+        [...classes.matchAll(/\bbtn-([a-z]+)/g)]
+          .map((match) => match[1])
+          .filter((name) => !["primary", "save", "danger", "sm", "icon"].includes(name))
+          .map((name) => `${file}:${line} btn-${name}`)
+      );
+    expect(odd).toEqual([]);
+  });
+
+  it("keeps the old button classes out of the pieces only the admin shows", () => {
+    const old = buttons
+      .filter(({ file }) => !/csv-import-form|gallery-media-filter-bar|admin-import-diagnostics/.test(file))
+      .filter(({ classes }) => /secondary-button|submit-button|danger-button|polls-icon-button/.test(classes))
+      .map(({ file, line }) => `${file}:${line}`);
+    expect(old).toEqual([]);
   });
 });

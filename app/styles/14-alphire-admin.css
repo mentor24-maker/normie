@@ -196,12 +196,6 @@
   outline-offset: 2px;
 }
 
-.alphire-admin .alphire-admin-logout {
-  flex: 0 0 auto;
-  border-color: var(--btn-secondary-border);
-  color: var(--btn-secondary-ink);
-}
-
 /* The screens (everything but the page builder). */
 .alphire-admin .alphire-admin-screen:not(.alphire-admin-builder) {
   font-family: var(--font-sans);
@@ -321,4 +315,157 @@
    trapped open dialogs inside the box and left the menu bar clickable above them. */
 .alphire-admin .admin-shell {
   backdrop-filter: none;
+}
+
+/* Buttons: four kinds and two sizes (Alphire UX 3). The page builder keeps
+   its own buttons, so nothing here reaches inside it. A button that also
+   carries an older class (a piece shared with the public site) takes these
+   values over inside the admin. */
+.alphire-admin .btn:not(.alphire-admin-builder .btn) {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: auto;
+  min-width: fit-content;
+  min-height: var(--btn-height);
+  margin: 0;
+  padding: 0 var(--btn-pad-x);
+  border: 1px solid var(--btn-secondary-border);
+  border-radius: var(--radius-btn);
+  background: var(--btn-secondary-bg);
+  box-shadow: none;
+  color: var(--btn-secondary-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.2;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 1;
+  transform: none;
+  transition: none;
+  cursor: pointer;
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn):hover {
+  background: var(--btn-secondary-hover-bg);
+  border-color: var(--btn-secondary-hover-border);
+  box-shadow: none;
+  color: var(--btn-secondary-ink);
+  transform: none;
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn):disabled,
+.alphire-admin .btn:not(.alphire-admin-builder .btn)[aria-disabled="true"] {
+  background: var(--btn-secondary-bg);
+  border-color: var(--btn-secondary-disabled-border);
+  color: var(--btn-secondary-disabled-ink);
+  cursor: not-allowed;
+  opacity: 1;
+  transform: none;
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn):focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* A button that is switched on (a tab, a toggle) */
+.alphire-admin .btn:not(.alphire-admin-builder .btn).is-active {
+  border-color: var(--tab-selected);
+  color: var(--tab-selected);
+  font-weight: 700;
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-primary,
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-save,
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-danger {
+  color: var(--btn-text);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-primary {
+  background: var(--btn-blue);
+  border-color: var(--btn-blue);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-primary:hover {
+  background: var(--btn-blue-hover);
+  border-color: var(--btn-blue-hover);
+  color: var(--btn-text);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-primary:disabled,
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-primary[aria-disabled="true"] {
+  background: var(--btn-blue-disabled);
+  border-color: var(--btn-blue-disabled);
+  color: var(--btn-text);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-save {
+  background: var(--btn-green);
+  border-color: var(--btn-green);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-save:hover {
+  background: var(--btn-green-hover);
+  border-color: var(--btn-green-hover);
+  color: var(--btn-text);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-save:disabled,
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-save[aria-disabled="true"] {
+  background: var(--btn-green-disabled);
+  border-color: var(--btn-green-disabled);
+  color: var(--btn-text);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-danger {
+  background: var(--btn-danger-flat);
+  border-color: var(--btn-danger-flat);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-danger:hover {
+  background: var(--btn-danger-flat-hover);
+  border-color: var(--btn-danger-flat-hover);
+  color: var(--btn-text);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-danger:disabled,
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-danger[aria-disabled="true"] {
+  background: var(--btn-danger-flat-disabled);
+  border-color: var(--btn-danger-flat-disabled);
+  color: var(--btn-text);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-sm {
+  min-height: var(--btn-height-sm);
+  padding: 0 var(--btn-pad-x-sm);
+  font-size: var(--text-xs);
+}
+
+/* An icon-only button is a square with its icon centred. */
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-icon {
+  width: var(--icon-btn-size);
+  min-width: var(--icon-btn-size);
+  height: var(--icon-btn-size);
+  min-height: var(--icon-btn-size);
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn).btn-icon.btn-sm {
+  width: var(--icon-btn-size-sm);
+  min-width: var(--icon-btn-size-sm);
+  height: var(--icon-btn-size-sm);
+  min-height: var(--icon-btn-size-sm);
+}
+
+.alphire-admin .btn:not(.alphire-admin-builder .btn) svg {
+  flex: 0 0 auto;
 }

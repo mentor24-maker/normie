@@ -11,6 +11,7 @@ import {
 import { PUBLIC_USER_STATUSES, type PublicUserRecord, type PublicUserStatus } from "@/lib/public-users";
 import { formatPlayerLastSignIn } from "@/lib/player-email-confirmation";
 import { readAdminJson } from "@/lib/admin-fetch";
+import { DeleteIcon, EditIcon, ResendIcon } from "@/components/admin-icons";
 
 type PollPickerRow = {
   id: string;
@@ -547,16 +548,16 @@ export function AdminUsersWorkspace({
             </p>
           </div>
           <div className="admin-actions">
-            <button className="secondary-button" onClick={resetForm} type="button">
+            <button className="btn" onClick={resetForm} type="button">
               {newButtonLabel}
             </button>
             {directoryKind === "team" ? (
-              <button className="secondary-button" onClick={() => void handleInvite()} type="button" disabled={isInviting}>
+              <button className="btn" onClick={() => void handleInvite()} type="button" disabled={isInviting}>
                 {isInviting ? "Inviting..." : "Invite Team Member"}
               </button>
             ) : null}
             <button
-              className="submit-button admin-blog-add-button"
+              className="btn btn-save"
               onClick={() => void handleSubmit()}
               type="button"
               disabled={isSaving}
@@ -715,7 +716,7 @@ export function AdminUsersWorkspace({
             <p className="page-copy admin-copy">{userSummary}</p>
           </div>
           <div className="admin-actions">
-            <button className="secondary-button" onClick={() => void loadUsers()} type="button" disabled={isLoading}>
+            <button className="btn" onClick={() => void loadUsers()} type="button" disabled={isLoading}>
               Refresh
             </button>
           </div>
@@ -884,35 +885,35 @@ export function AdminUsersWorkspace({
                   <td className="crud-actions-cell">
                     <div className="table-actions">
                       <button
-                        className="polls-icon-button polls-icon-button-edit"
+                        className="btn btn-icon btn-sm"
                         onClick={() => setSelectedUserId(user.id)}
                         type="button"
                         aria-label="Edit user"
                         title="Edit"
                       >
-                        ✎
+                        <EditIcon />
                       </button>
                       {directoryKind === "team" && user.status === "invited" ? (
                         <button
-                          className="polls-icon-button"
+                          className="btn btn-icon btn-sm"
                           onClick={() => void handleInvite(user)}
                           type="button"
                           disabled={isInviting}
                           aria-label="Resend invite"
                           title="Resend invite"
                         >
-                          ↻
+                          <ResendIcon />
                         </button>
                       ) : null}
                       <button
-                        className="polls-icon-button polls-icon-button-danger"
+                        className="btn btn-icon btn-sm btn-danger"
                         onClick={() => void handleDelete(user)}
                         type="button"
                         disabled={isDeleting}
                         aria-label="Delete user"
                         title="Delete"
                       >
-                        🗑
+                        <DeleteIcon />
                       </button>
                     </div>
                   </td>

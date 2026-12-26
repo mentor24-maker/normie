@@ -139,7 +139,7 @@ export function AdminPollSettingsForm() {
           </div>
           <div className="admin-actions">
             <button
-              className="submit-button admin-blog-add-button"
+              className="btn btn-save"
               disabled={isSaving || isLoading}
               onClick={() => void saveSettings()}
               type="button"
@@ -157,7 +157,7 @@ export function AdminPollSettingsForm() {
           {POLL_POD_TYPES.map((podType) => (
             <button
               key={podType}
-              className={podType === activePod ? "admin-poll-pod-tab is-active" : "admin-poll-pod-tab"}
+              className={podType === activePod ? "btn is-active" : "btn"}
               onClick={() => setActivePod(podType)}
               role="tab"
               type="button"
@@ -181,10 +181,10 @@ export function AdminPollSettingsForm() {
               ))}
             </select>
           </label>
-          <button className="secondary-button" onClick={() => applyClone("layout")} type="button">
+          <button className="btn" onClick={() => applyClone("layout")} type="button">
             Copy layout &gt;&gt;
           </button>
-          <button className="secondary-button" onClick={() => applyClone("all")} type="button">
+          <button className="btn" onClick={() => applyClone("all")} type="button">
             Copy all &gt;&gt;
           </button>
         </div>

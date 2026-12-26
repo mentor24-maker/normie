@@ -134,7 +134,7 @@ export function AdminLoginScreen() {
         </p>
         <div className="admin-auth-mode-toggle">
           <button
-            className={`secondary-button ${mode === "login" ? "is-active-auth-mode" : ""}`}
+            className={`btn${mode === "login" ? " is-active" : ""}`}
             onClick={() => {
               setMode("login");
               setError(null);
@@ -144,7 +144,7 @@ export function AdminLoginScreen() {
             Login
           </button>
           <button
-            className={`secondary-button ${mode === "register" ? "is-active-auth-mode" : ""}`}
+            className={`btn${mode === "register" ? " is-active" : ""}`}
             onClick={() => {
               setMode("register");
               setError(null);
@@ -202,7 +202,7 @@ export function AdminLoginScreen() {
               />
             </label>
           ) : null}
-          <button className="submit-button" disabled={isSubmitting} type="submit">
+          <button className="btn btn-primary" disabled={isSubmitting} type="submit">
             {isSubmitting
               ? mode === "login"
                 ? "Signing In..."
@@ -212,7 +212,7 @@ export function AdminLoginScreen() {
                 : "Register Admin"}
           </button>
           {searchParams?.get("invite") !== "1" ? (
-            <button className="secondary-button" onClick={() => void handleGoogleSignIn()} type="button">
+            <button className="btn" onClick={() => void handleGoogleSignIn()} type="button">
               Continue with Google
             </button>
           ) : null}

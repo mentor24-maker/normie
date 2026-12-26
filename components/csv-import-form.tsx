@@ -61,7 +61,7 @@ export function CsvImportForm({
     <form className="admin-poll-upload-form" onSubmit={handleSubmit}>
       <AdminPollUploadFileInput file={file} onFileChange={setFile} />
       <button
-        className="submit-button admin-blog-add-button admin-poll-upload-submit"
+        className="submit-button admin-blog-add-button admin-poll-upload-submit btn btn-save"
         disabled={isSubmitting}
         type="submit"
       >

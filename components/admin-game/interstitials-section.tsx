@@ -12,6 +12,7 @@ import {
   type InterstitialDraft
 } from "./helpers";
 import { InterstitialEditor } from "./interstitial-editor";
+import { DeleteIcon, EditIcon } from "@/components/admin-icons";
 
 type InterstitialsSectionProps = {
   interstitials: GameInterstitial[];
@@ -131,7 +132,7 @@ export function InterstitialsSection({
             Configure messages that appear in the main polling panel between questions.
           </p>
         </div>
-        <button className="submit-button" disabled={isSaving} onClick={startNewInterstitial} type="button">
+        <button className="btn btn-primary" disabled={isSaving} onClick={startNewInterstitial} type="button">
           New Interstitial
         </button>
       </div>
@@ -168,7 +169,7 @@ export function InterstitialsSection({
                   <div className="crud-actions">
                     <button
                       aria-label="Edit interstitial"
-                      className="polls-icon-button polls-icon-button-edit"
+                      className="btn btn-icon btn-sm"
                       disabled={isSaving}
                       onClick={() => {
                         setEditingInterstitialId(interstitial.id);
@@ -177,17 +178,17 @@ export function InterstitialsSection({
                       title="Edit"
                       type="button"
                     >
-                      ✎
+                      <EditIcon />
                     </button>
                     <button
                       aria-label="Delete interstitial"
-                      className="polls-icon-button polls-icon-button-danger"
+                      className="btn btn-icon btn-sm btn-danger"
                       disabled={isSaving}
                       onClick={() => void deleteInterstitial(interstitial)}
                       title="Delete"
                       type="button"
                     >
-                      ×
+                      <DeleteIcon />
                     </button>
                   </div>
                 </td>

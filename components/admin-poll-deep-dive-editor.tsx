@@ -118,7 +118,7 @@ export function AdminPollDeepDiveEditor({
                 {summarizeDeepDiveRelatedPolls(draft.deep_dive_related_poll_ids.length)}
               </p>
               <button
-                className="secondary-button"
+                className="btn"
                 onClick={() => setPickerOpen(true)}
                 type="button"
               >
@@ -131,7 +131,7 @@ export function AdminPollDeepDiveEditor({
         {!hideSaveButton ? (
           <div className="polls-deep-dive-save-row">
             <button
-              className="submit-button admin-blog-add-button"
+              className="btn btn-save"
               disabled={isSaving}
               onClick={() => {
                 onSave?.();

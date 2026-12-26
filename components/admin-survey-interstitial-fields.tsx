@@ -11,6 +11,7 @@ import {
   SURVEY_QUESTION_MAX
 } from "@/lib/game-interstitial-survey";
 import { BuilderSettingRow } from "@/components/builder/builder-setting-row";
+import { DeleteIcon } from "@/components/admin-icons";
 
 type AdminSurveyInterstitialFieldsProps = {
   survey: GameInterstitialSurveyConfig;
@@ -147,7 +148,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
               <strong>Question {questionIndex + 1}</strong>
               {normalized.questions.length > 1 ? (
                 <button
-                  className="secondary-button admin-survey-remove-button"
+                  className="btn"
                   onClick={() => removeQuestion(question.id)}
                   type="button"
                 >
@@ -178,12 +179,12 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
                     {question.options.length > SURVEY_OPTION_MIN ? (
                       <button
                         aria-label={`Remove option ${optionIndex + 1}`}
-                        className="polls-icon-button polls-icon-button-danger"
+                        className="btn btn-icon btn-danger"
                         onClick={() => removeOption(question.id, option.id)}
                         title="Remove"
                         type="button"
                       >
-                        ×
+                        <DeleteIcon />
                       </button>
                     ) : null}
                   </div>
@@ -192,7 +193,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
             </div>
             {question.options.length < SURVEY_OPTION_MAX ? (
               <button
-                className="secondary-button admin-survey-add-button"
+                className="btn"
                 onClick={() => addOption(question.id)}
                 type="button"
               >
@@ -204,7 +205,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
       </div>
 
       {normalized.questions.length < SURVEY_QUESTION_MAX ? (
-        <button className="secondary-button admin-survey-add-button" onClick={addQuestion} type="button">
+        <button className="btn" onClick={addQuestion} type="button">
           Add Question
         </button>
       ) : null}

@@ -18,6 +18,7 @@ import {
 } from "./helpers";
 import { AdminTableSortButton } from "./table-sort-button";
 import { GameLevelEditor } from "./level-editors";
+import { AddIcon, DeleteIcon, EditIcon, MoveDownIcon, MoveUpIcon } from "@/components/admin-icons";
 
 type LevelsSectionProps = {
   gameLevels: GameLevel[];
@@ -246,7 +247,7 @@ export function LevelsSection({
           <div className="panel-label">Progression</div>
           <h2>Progression Tracks</h2>
         </div>
-        <button className="submit-button" disabled={isSaving} onClick={startNewGameLevel} type="button">
+        <button className="btn btn-primary" disabled={isSaving} onClick={startNewGameLevel} type="button">
           New Progression Track
         </button>
       </div>
@@ -345,23 +346,23 @@ export function LevelsSection({
                     <span>{gameLevel.levelOrder}</span>
                     <button
                       aria-label="Move progression track up"
-                      className="polls-icon-button"
+                      className="btn btn-icon btn-sm"
                       disabled={isSaving || orderedIndex <= 0}
                       onClick={() => moveGameLevel(gameLevel.id, -1)}
                       title="Move up"
                       type="button"
                     >
-                      ↑
+                      <MoveUpIcon />
                     </button>
                     <button
                       aria-label="Move progression track down"
-                      className="polls-icon-button"
+                      className="btn btn-icon btn-sm"
                       disabled={isSaving || orderedIndex === gameLevels.length - 1}
                       onClick={() => moveGameLevel(gameLevel.id, 1)}
                       title="Move down"
                       type="button"
                     >
-                      ↓
+                      <MoveDownIcon />
                     </button>
                   </div>
                 </td>
@@ -374,7 +375,7 @@ export function LevelsSection({
                   <div className="table-actions">
                     <button
                       aria-label="Edit progression track"
-                      className="polls-icon-button polls-icon-button-edit"
+                      className="btn btn-icon btn-sm"
                       disabled={isSaving}
                       onClick={() => {
                         setEditingGameLevelId(gameLevel.id);
@@ -383,17 +384,17 @@ export function LevelsSection({
                       title="Edit"
                       type="button"
                     >
-                      ✎
+                      <EditIcon />
                     </button>
                     <button
                       aria-label="Delete progression track"
-                      className="polls-icon-button polls-icon-button-danger"
+                      className="btn btn-icon btn-sm btn-danger"
                       disabled={isSaving}
                       onClick={() => void deleteGameLevel(gameLevel)}
                       title="Delete"
                       type="button"
                     >
-                      ×
+                      <DeleteIcon />
                     </button>
                   </div>
                 </td>
@@ -425,13 +426,13 @@ export function LevelsSection({
       ) : null}
       <button
         aria-label="Add progression track"
-        className="polls-icon-button polls-icon-button-success admin-game-add-after-list"
+        className="btn btn-icon"
         disabled={isSaving}
         onClick={startNewGameLevel}
         title="Add progression track"
         type="button"
       >
-        +
+        <AddIcon />
       </button>
     </section>
   );

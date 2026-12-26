@@ -68,7 +68,8 @@ function AnswerAbRow({
     <div className="admin-poll-ab-row">
       {columnA}
       <button
-        className="admin-poll-copy-ab"
+        aria-label="Copy button A value to button B"
+        className="btn btn-icon"
         onClick={onCopyBFromA}
         title="Copy button A value to button B"
         type="button"
@@ -174,7 +175,7 @@ export function PollPodLayoutFields({
           </label>
           {onOpenGallery ? (
             <div className="builder-media-actions">
-              <button className="secondary-button builder-gallery-button" onClick={onOpenGallery} type="button">
+              <button className="btn" onClick={onOpenGallery} type="button">
                 Choose background image
               </button>
             </div>

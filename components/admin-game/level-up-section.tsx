@@ -38,6 +38,7 @@ import {
 import { AdminTableSortButton } from "./table-sort-button";
 import { LevelUpRuleEditor, ProgressiveFeatureEditor } from "./level-editors";
 import { LevelEventEditor } from "./level-event-editor";
+import { AddIcon, CloneIcon, DeleteIcon, EditIcon, HideIcon, ViewIcon } from "@/components/admin-icons";
 
 type LevelUpSectionProps = {
   levelUpRules: GameLevelUpRule[];
@@ -531,7 +532,7 @@ export function LevelUpSection({
             <div className="panel-label">Progression Logic</div>
             <h2>Level Up</h2>
           </div>
-          <button className="submit-button" disabled={isSaving || gameLevels.length === 0 || scoringRules.length === 0} onClick={startNewLevelUpRule} type="button">
+          <button className="btn" disabled={isSaving || gameLevels.length === 0 || scoringRules.length === 0} onClick={startNewLevelUpRule} type="button">
             New Level Up Rule
           </button>
         </div>
@@ -570,7 +571,7 @@ export function LevelUpSection({
                     <div className="table-actions">
                       <button
                         aria-label="Edit level up rule"
-                        className="polls-icon-button polls-icon-button-edit"
+                        className="btn btn-icon btn-sm"
                         disabled={isSaving}
                         onClick={() => {
                           setEditingLevelUpRuleId(rule.id);
@@ -579,17 +580,17 @@ export function LevelUpSection({
                         title="Edit"
                         type="button"
                       >
-                        ✎
+                        <EditIcon />
                       </button>
                       <button
                         aria-label="Delete level up rule"
-                        className="polls-icon-button polls-icon-button-danger"
+                        className="btn btn-icon btn-sm btn-danger"
                         disabled={isSaving}
                         onClick={() => void deleteLevelUpRule(rule)}
                         title="Delete"
                         type="button"
                       >
-                        ×
+                        <DeleteIcon />
                       </button>
                     </div>
                   </td>
@@ -620,13 +621,13 @@ export function LevelUpSection({
         ) : null}
         <button
           aria-label="Add level up rule"
-          className="polls-icon-button polls-icon-button-success admin-game-add-after-list"
+          className="btn btn-icon"
           disabled={isSaving || gameLevels.length === 0 || scoringRules.length === 0}
           onClick={startNewLevelUpRule}
           title="Add level up rule"
           type="button"
         >
-          +
+          <AddIcon />
         </button>
       </section>
       <section className="admin-section">
@@ -638,7 +639,7 @@ export function LevelUpSection({
               Define player features that become available after a progression milestone.
             </p>
           </div>
-          <button className="submit-button" disabled={isSaving || gameLevels.length === 0} onClick={startNewProgressiveFeature} type="button">
+          <button className="btn" disabled={isSaving || gameLevels.length === 0} onClick={startNewProgressiveFeature} type="button">
             New Feature
           </button>
         </div>
@@ -679,7 +680,7 @@ export function LevelUpSection({
                     <div className="table-actions">
                       <button
                         aria-label="Edit progressive feature"
-                        className="polls-icon-button polls-icon-button-edit"
+                        className="btn btn-icon btn-sm"
                         disabled={isSaving}
                         onClick={() => {
                           setEditingProgressiveFeatureId(feature.id);
@@ -688,17 +689,17 @@ export function LevelUpSection({
                         title="Edit"
                         type="button"
                       >
-                        ✎
+                        <EditIcon />
                       </button>
                       <button
                         aria-label="Delete progressive feature"
-                        className="polls-icon-button polls-icon-button-danger"
+                        className="btn btn-icon btn-sm btn-danger"
                         disabled={isSaving}
                         onClick={() => void deleteProgressiveFeature(feature)}
                         title="Delete"
                         type="button"
                       >
-                        ×
+                        <DeleteIcon />
                       </button>
                     </div>
                   </td>
@@ -726,13 +727,13 @@ export function LevelUpSection({
         ) : null}
         <button
           aria-label="Add progressive feature"
-          className="polls-icon-button polls-icon-button-success admin-game-add-after-list"
+          className="btn btn-icon"
           disabled={isSaving || gameLevels.length === 0}
           onClick={startNewProgressiveFeature}
           title="Add progressive feature"
           type="button"
         >
-          +
+          <AddIcon />
         </button>
       </section>
       <section className="admin-section">
@@ -744,7 +745,7 @@ export function LevelUpSection({
               Define one-time effects that fire after a specific progress poll. Use Grade, Level, and Poll to target milestones; Polls Per Level defaults to 10.
             </p>
           </div>
-          <button className="submit-button" disabled={isSaving || eventModules.length === 0} onClick={startNewLevelEvent} type="button">
+          <button className="btn" disabled={isSaving || eventModules.length === 0} onClick={startNewLevelEvent} type="button">
             New Event
           </button>
         </div>
@@ -865,22 +866,17 @@ export function LevelUpSection({
                               ? "Hide event from players"
                               : "Show event to players"
                           }
-                          className="polls-icon-button polls-icon-button-view"
+                          className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => void toggleLevelEventPlayerVisibility(event)}
                           title={event.isActive ? "Hide on Site" : "Show on Site"}
                           type="button"
                         >
-                          <span
-                            aria-hidden="true"
-                            className={
-                              event.isActive ? "polls-icon-glyph-eye-hidden" : "polls-icon-glyph-eye"
-                            }
-                          />
+                          {event.isActive ? <HideIcon /> : <ViewIcon />}
                         </button>
                         <button
                           aria-label="Edit level event"
-                          className="polls-icon-button polls-icon-button-edit"
+                          className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => {
                             setEditingLevelEventId(event.id);
@@ -889,27 +885,27 @@ export function LevelUpSection({
                           title="Edit"
                           type="button"
                         >
-                          ✎
+                          <EditIcon />
                         </button>
                         <button
                           aria-label="Clone event"
-                          className="polls-icon-button polls-icon-button-view"
+                          className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => void cloneLevelEvent(event)}
                           title="Clone"
                           type="button"
                         >
-                          ⧉
+                          <CloneIcon />
                         </button>
                         <button
                           aria-label="Delete level event"
-                          className="polls-icon-button polls-icon-button-danger"
+                          className="btn btn-icon btn-sm btn-danger"
                           disabled={isSaving}
                           onClick={() => void deleteLevelEvent(event)}
                           title="Delete"
                           type="button"
                         >
-                          ×
+                          <DeleteIcon />
                         </button>
                       </div>
                     </td>
@@ -948,13 +944,13 @@ export function LevelUpSection({
         </div>
         <button
           aria-label="Add event"
-          className="polls-icon-button polls-icon-button-success admin-game-add-after-list"
+          className="btn btn-icon"
           disabled={isSaving || gameLevels.length === 0 || eventModules.length === 0}
           onClick={startNewLevelEvent}
           title="Add event"
           type="button"
         >
-          +
+          <AddIcon />
         </button>
       </section>
       </>

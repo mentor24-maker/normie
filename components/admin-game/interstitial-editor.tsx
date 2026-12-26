@@ -109,10 +109,10 @@ export function InterstitialEditor({
         </p>
       )}
       <div className="builder-meta-actions">
-        <button className="secondary-button" onClick={onCancel} type="button">
+        <button className="btn" onClick={onCancel} type="button">
           Cancel
         </button>
-        <button className="submit-button admin-blog-add-button" disabled={isSaving} onClick={onSave} type="button">
+        <button className="btn btn-save" disabled={isSaving} onClick={onSave} type="button">
           {isSaving ? "Saving..." : "Save Interstitial"}
         </button>
       </div>

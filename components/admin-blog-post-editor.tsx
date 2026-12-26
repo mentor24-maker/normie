@@ -143,11 +143,11 @@ export function AdminBlogPostEditor({
           <p className="alphire-admin-title-line">Main content uses the blog editor. SEO fields fall back to title, excerpt, and featured image.</p>
         </div>
         <div className="admin-actions">
-          <button className="secondary-button" disabled={isSaving} onClick={onCancel} type="button">
+          <button className="btn" disabled={isSaving} onClick={onCancel} type="button">
             Back
           </button>
           <button
-            className="submit-button admin-blog-add-button"
+            className="btn btn-save"
             disabled={isSaving}
             onClick={onSave}
             type="button"
@@ -254,7 +254,7 @@ export function AdminBlogPostEditor({
             <span>Featured image</span>
             <div className="admin-blog-image-field">
               <input readOnly value={draft.featuredImageUrl} />
-              <button className="secondary-button" onClick={() => void openGallery("featured")} type="button">
+              <button className="btn" onClick={() => void openGallery("featured")} type="button">
                 Gallery
               </button>
             </div>
@@ -383,7 +383,7 @@ export function AdminBlogPostEditor({
               <span>OG image</span>
               <div className="admin-blog-image-field">
                 <input readOnly value={draft.ogImageUrl} />
-                <button className="secondary-button" onClick={() => void openGallery("og")} type="button">
+                <button className="btn" onClick={() => void openGallery("og")} type="button">
                   Gallery
                 </button>
               </div>

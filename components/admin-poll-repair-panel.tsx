@@ -110,10 +110,10 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
       {candidates.length > 0 ? (
         <>
           <div className="admin-actions">
-            <button className="secondary-button" onClick={() => void refreshCandidates()} type="button" disabled={isLoading}>
+            <button className="btn" onClick={() => void refreshCandidates()} type="button" disabled={isLoading}>
               Refresh Check
             </button>
-            <button className="submit-button" onClick={() => void handleRepair()} type="button" disabled={isRepairing}>
+            <button className="btn btn-save" onClick={() => void handleRepair()} type="button" disabled={isRepairing}>
               {isRepairing ? "Repairing..." : `Repair ${candidates.length} Polls`}
             </button>
           </div>

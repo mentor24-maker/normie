@@ -214,14 +214,14 @@ export function AdminBlogTaxonomyList({
             </label>
             <div className="admin-blog-taxonomy-inline-actions">
               <button
-                className="submit-button admin-blog-add-button"
+                className="btn btn-save"
                 disabled={isBusy || !editDraft.name.trim()}
                 onClick={() => void saveEdit()}
                 type="button"
               >
                 Save
               </button>
-              <button className="secondary-button" disabled={isBusy} onClick={cancelEdit} type="button">
+              <button className="btn" disabled={isBusy} onClick={cancelEdit} type="button">
                 Cancel
               </button>
             </div>
@@ -260,7 +260,7 @@ export function AdminBlogTaxonomyList({
 
       <div className="admin-blog-taxonomy-toolbar">
         <button
-          className="danger-button admin-blog-taxonomy-delete-button"
+          className="btn btn-danger"
           disabled={disabled || isBusy || selectedCount === 0}
           onClick={() => void bulkDelete()}
           type="button"
