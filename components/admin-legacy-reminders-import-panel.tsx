@@ -139,7 +139,7 @@ export function AdminLegacyRemindersImportPanel({
       </p>
 
       {isLoading ? <p className="panel-copy">Checking reminder storage…</p> : null}
-      <AdminResult message={message} error={error} working={isImporting ? "Importing legacy reminders…" : null} />
+      <AdminResult scope="legacy-reminders" onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isImporting ? "Importing legacy reminders…" : null} />
       {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 
       {status ? (

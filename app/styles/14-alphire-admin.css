@@ -861,6 +861,7 @@
    filters open in a panel. */
 .alphire-admin .alphire-filter-frame {
   position: relative;
+  z-index: 10;
   container-type: inline-size;
   margin-bottom: var(--space-5);
 }
@@ -1009,7 +1010,7 @@
   }
 }
 
-@container (max-width: 1340px) {
+@container (max-width: 1350px) {
   .alphire-admin .alphire-filter-frame.is-most .alphire-filter-bar > .btn.alphire-filter-toggle {
     display: inline-flex;
   }
@@ -1061,6 +1062,13 @@
 @container (max-width: 440px) {
   .alphire-admin .alphire-filter-frame .alphire-filter-bar {
     margin-inline: calc(-1 * var(--space-4));
+  }
+}
+
+/* Inside the Gallery's bordered panel the bar may only use the panel's own padding, so it never reaches its rounded border. */
+@container (max-width: 440px) {
+  .alphire-admin .admin-gallery-filters-module .alphire-filter-frame .alphire-filter-bar {
+    margin-inline: calc(-1 * var(--space-3));
   }
 }
 
@@ -1116,7 +1124,7 @@
   }
 }
 
-@container (max-width: 1340px) {
+@container (max-width: 1350px) {
   .alphire-admin .alphire-filter-frame.is-most .alphire-filter-bar > .btn.alphire-actions-toggle {
     display: inline-flex;
   }
@@ -1147,6 +1155,22 @@
   min-width: 4.5rem;
 }
 
+/* The full Gallery row is the tightest of all: a little less space between its boxes lets every label show in full. */
+.alphire-admin .admin-gallery-filters-module .alphire-filter-frame .alphire-filter-bar {
+  gap: var(--space-2);
+}
+
+@container (max-width: 360px) {
+  .alphire-admin .admin-gallery-filters-module .alphire-filter-frame .alphire-filter-bar {
+    gap: var(--space-1);
+  }
+}
+
+/* Category's label and its NOT box need 109px together; give that one field the room so no label is cut. */
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-field:has(select[aria-label="Category"]) {
+  min-width: 6.9rem;
+}
+
 .alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-selection-column {
   flex: 0 0 auto;
 }
@@ -1158,7 +1182,7 @@
 }
 
 .alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-field:has(select[aria-label="Sort"]) {
-  flex: 0 1 10rem;
+  flex: 0 1 7.5rem;
   min-width: 7.5rem;
 }
 

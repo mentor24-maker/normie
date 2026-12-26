@@ -47,6 +47,7 @@ export function AdminPollSettingsForm() {
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [resultAction, setResultAction] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
 
   const activeConfig = pods[activePod];
@@ -98,6 +99,7 @@ export function AdminPollSettingsForm() {
 
   async function saveSettings() {
     setIsSaving(true);
+    setResultAction("save");
     setError("");
     setMessage("");
 
@@ -120,6 +122,7 @@ export function AdminPollSettingsForm() {
   }
 
   function applyClone(mode: "layout" | "all") {
+    setResultAction("clone");
     setPods((current) => clonePollPodConfig(current, cloneSource, activePod, mode));
     setMessage(
       mode === "layout"
@@ -150,7 +153,7 @@ export function AdminPollSettingsForm() {
             </button>
           </div>
         </div>
-        <AdminResult message={message} error={error} working={isSaving ? "Saving poll settings…" : null} />
+        <AdminResult scope="poll-settings" action={resultAction} onClose={(kind) => (kind === "error" ? setError("") : setMessage(""))} message={message} error={error} working={isSaving ? "Saving poll settings…" : null} />
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       </section>
 

@@ -26,6 +26,7 @@ type ScoringSectionProps = {
   setIsSaving: (value: boolean) => void;
   setError: (value: string | null) => void;
   setMessage: (value: string | null) => void;
+  setAction: (action: string | null) => void;
 };
 
 export function ScoringSection({
@@ -35,7 +36,8 @@ export function ScoringSection({
   isSaving,
   setIsSaving,
   setError,
-  setMessage
+  setMessage,
+  setAction
 }: ScoringSectionProps) {
   const [editingScoringRuleId, setEditingScoringRuleId] = useState("");
   const [scoringRuleDraft, setScoringRuleDraft] = useState<ScoringRuleDraft>(createScoringRuleDraft());
@@ -87,7 +89,8 @@ export function ScoringSection({
     scoringRuleQuery.trim() || scoringRuleMinPoints.trim() || scoringRuleMaxPoints.trim()
   );
 
-  function resetMessages() {
+  function resetMessages(action: string) {
+    setAction(action);
     setError(null);
     setMessage(null);
   }
@@ -103,14 +106,14 @@ export function ScoringSection({
   }
 
   function startNewScoringRule() {
-    resetMessages();
+    resetMessages("startNewScoringRule");
     setEditingScoringRuleId("new");
     setScoringRuleDraft(createScoringRuleDraft());
   }
 
   async function saveScoringRule() {
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`saveScoringRule:${scoringRuleDraft.id ?? "new"}`);
 
     try {
       const response = await fetch(
@@ -153,7 +156,7 @@ export function ScoringSection({
   async function deleteScoringRule(scoringRule: GameScoringRule) {
     if (!window.confirm(`Delete scoring rule "${scoringRule.scoreName}"?`)) return;
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`deleteScoringRule:${scoringRule.id}`);
 
     try {
       const response = await fetch(`/api/admin/game/scoring/${scoringRule.id}`, { method: "DELETE" });

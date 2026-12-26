@@ -173,6 +173,7 @@ export function AdminPollsManager() {
   const [error, setError] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [resultAction, setResultAction] = useState<string | null>(null);
 
   // Fetch worker with no synchronous setState; event handlers use
   // refreshPolls so they still flip the loading state.
@@ -209,6 +210,7 @@ export function AdminPollsManager() {
 
   function refreshPolls() {
     setIsLoading(true);
+    setResultAction("refresh");
     setError(null);
     setLoadTrouble(null);
     setMessage(null);
@@ -254,6 +256,7 @@ export function AdminPollsManager() {
   const activeFilters = useMemo(() => normalizePollFilters(filters), [filters]);
 
   const filteredPolls = useMemo(() => {
+    const categoryFilter = activeFilters.category.trim();
     return polls.filter((poll) => {
       const statusText = pollStatusLabel(poll).toLowerCase();
       const hasYoutube = (poll.deep_dive_youtube_url ?? "").trim().length > 0;
@@ -262,7 +265,7 @@ export function AdminPollsManager() {
 
       return (
         (!activeFilters.collection || formatPollCollection(poll.collection) === activeFilters.collection) &&
-        (!activeFilters.category || pollCategoriesEqual(poll.category, activeFilters.category)) &&
+        (!categoryFilter || pollCategoriesEqual(poll.category, categoryFilter)) &&
         matchesFilter(poll.question, activeFilters.question) &&
         (activeFilters.status === "all" || statusText === activeFilters.status) &&
         (!activeFilters.quality || String(poll.quality ?? 1) === activeFilters.quality) &&
@@ -324,6 +327,7 @@ export function AdminPollsManager() {
 
     const pollIds = deleteDialog.pollIds;
     setIsDeleting(true);
+    setResultAction("delete");
     setError(null);
     setMessage(null);
 
@@ -384,11 +388,14 @@ export function AdminPollsManager() {
     });
 
     if (hideIds.length === 0) {
+      setResultAction("hide");
+      setError(null);
       setMessage("Selected polls are already hidden.");
       return;
     }
 
     setIsHiding(true);
+    setResultAction("hide");
     setError(null);
     setMessage(null);
 
@@ -425,6 +432,7 @@ export function AdminPollsManager() {
     const pollQuestion = polls.find((poll) => poll.id === pollId)?.question ?? "this poll";
     const qualityLabel = POLL_QUALITY_LABELS[quality] ?? String(quality);
     setPolls((current) => current.map((poll) => (poll.id === pollId ? { ...poll, quality } : poll)));
+    setResultAction(`quality:${pollId}`);
     setError(null);
     setMessage(null);
 
@@ -507,7 +515,7 @@ export function AdminPollsManager() {
           </div>
         </div>
 
-      <AdminResult message={message} error={error} working={isDeleting ? "Deleting polls…" : isHiding ? "Hiding polls…" : null} />
+      <AdminResult scope="polls" action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isDeleting ? "Deleting polls…" : isHiding ? "Hiding polls…" : null} />
 
       {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       {deleteDialog ? (
@@ -837,7 +845,9 @@ export function AdminPollsManager() {
               {filteredPolls.length === 0 ? (
                 <tr>
                   <td className="empty-cell" colSpan={10}>
-                    {polls.length === 0
+                    {loadTrouble
+                      ? "The list could not be loaded, so it is not shown: see the note above."
+                      : polls.length === 0
                       ? "No polls yet: polls you create or import will be listed here."
                       : "No polls match the current filters: clear a filter to see more."}
                   </td>

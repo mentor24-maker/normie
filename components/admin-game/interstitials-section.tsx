@@ -22,6 +22,7 @@ type InterstitialsSectionProps = {
   setIsSaving: (value: boolean) => void;
   setError: (value: string | null) => void;
   setMessage: (value: string | null) => void;
+  setAction: (action: string | null) => void;
 };
 
 export function InterstitialsSection({
@@ -31,7 +32,8 @@ export function InterstitialsSection({
   isSaving,
   setIsSaving,
   setError,
-  setMessage
+  setMessage,
+  setAction
 }: InterstitialsSectionProps) {
   const [editingInterstitialId, setEditingInterstitialId] = useState("");
   const [interstitialDraft, setInterstitialDraft] = useState<InterstitialDraft>(createInterstitialDraft());
@@ -44,20 +46,21 @@ export function InterstitialsSection({
     [interstitials]
   );
 
-  function resetMessages() {
+  function resetMessages(action: string) {
+    setAction(action);
     setError(null);
     setMessage(null);
   }
 
   function startNewInterstitial() {
-    resetMessages();
+    resetMessages("startNewInterstitial");
     setEditingInterstitialId("new");
     setInterstitialDraft(createInterstitialDraft());
   }
 
   async function saveInterstitial() {
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`saveInterstitial:${interstitialDraft.id ?? "new"}`);
 
     try {
       const response = await fetch(
@@ -104,7 +107,7 @@ export function InterstitialsSection({
   async function deleteInterstitial(interstitial: GameInterstitial) {
     if (!window.confirm(`Delete interstitial "${interstitial.name}"?`)) return;
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`deleteInterstitial:${interstitial.id}`);
 
     try {
       const response = await fetch(`/api/admin/game/interstitials/${interstitial.id}`, { method: "DELETE" });

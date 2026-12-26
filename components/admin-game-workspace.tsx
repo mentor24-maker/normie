@@ -31,6 +31,7 @@ export function AdminGameWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [resultAction, setResultAction] = useState<string | null>(null);
 
   async function loadGalleryMedia() {
     try {
@@ -47,6 +48,7 @@ export function AdminGameWorkspace() {
 
   async function loadGame() {
     setIsLoading(true);
+    setResultAction("load");
     setError(null);
     setLoadTrouble(null);
 
@@ -102,7 +104,7 @@ export function AdminGameWorkspace() {
             </Link>
           </div>
         </div>
-        <AdminResult message={message} error={error} working={isSaving ? "Saving game settings…" : null} />
+        <AdminResult scope="game" action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isSaving ? "Saving game settings…" : null} />
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
         <div className="admin-game-tile-grid">
           {GAME_SECTION_TILES.map((tile) => (
@@ -119,7 +121,7 @@ export function AdminGameWorkspace() {
         </div>
       </section>
 
-      {activeSection === "levels" ? (
+      {!loadTrouble && activeSection === "levels" ? (
         <LevelsSection
           gameLevels={gameLevels}
           setGameLevels={setGameLevels}
@@ -128,10 +130,11 @@ export function AdminGameWorkspace() {
           setIsSaving={setIsSaving}
           setError={setError}
           setMessage={setMessage}
+          setAction={setResultAction}
         />
       ) : null}
 
-      {activeSection === "level-up" ? (
+      {!loadTrouble && activeSection === "level-up" ? (
         <LevelUpSection
           levelUpRules={levelUpRules}
           setLevelUpRules={setLevelUpRules}
@@ -147,10 +150,11 @@ export function AdminGameWorkspace() {
           setIsSaving={setIsSaving}
           setError={setError}
           setMessage={setMessage}
+          setAction={setResultAction}
         />
       ) : null}
 
-      {activeSection === "redemptions" ? (
+      {!loadTrouble && activeSection === "redemptions" ? (
         <RedemptionsSection
           rewards={rewards}
           setRewards={setRewards}
@@ -163,10 +167,11 @@ export function AdminGameWorkspace() {
           setIsSaving={setIsSaving}
           setError={setError}
           setMessage={setMessage}
+          setAction={setResultAction}
         />
       ) : null}
 
-      {activeSection === "scoring" ? (
+      {!loadTrouble && activeSection === "scoring" ? (
         <ScoringSection
           scoringRules={scoringRules}
           setScoringRules={setScoringRules}
@@ -175,10 +180,11 @@ export function AdminGameWorkspace() {
           setIsSaving={setIsSaving}
           setError={setError}
           setMessage={setMessage}
+          setAction={setResultAction}
         />
       ) : null}
 
-      {activeSection === "interstitials" ? (
+      {!loadTrouble && activeSection === "interstitials" ? (
         <InterstitialsSection
           interstitials={interstitials}
           setInterstitials={setInterstitials}
@@ -187,6 +193,7 @@ export function AdminGameWorkspace() {
           setIsSaving={setIsSaving}
           setError={setError}
           setMessage={setMessage}
+          setAction={setResultAction}
         />
       ) : null}
     </section>

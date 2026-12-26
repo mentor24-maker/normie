@@ -18,6 +18,8 @@ type AdminBlogTaxonomyListProps = {
   label: string;
   columns?: number;
   disabled?: boolean;
+  /** The lists could not be loaded: say so, never "none yet". */
+  loadFailed?: boolean;
   onChanged: () => void | Promise<void>;
   onError: (message: string) => void;
   onMessage: (message: string) => void;
@@ -43,6 +45,7 @@ export function AdminBlogTaxonomyList({
   label,
   columns = 1,
   disabled = false,
+  loadFailed = false,
   onChanged,
   onError,
   onMessage
@@ -239,6 +242,10 @@ export function AdminBlogTaxonomyList({
         )}
       </li>
     );
+  }
+
+  if (items.length === 0 && loadFailed) {
+    return <p className="admin-blog-taxonomy-empty">The {label}s could not be loaded, so they are not shown: see the note above.</p>;
   }
 
   if (items.length === 0) {

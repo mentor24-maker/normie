@@ -56,6 +56,7 @@ type LevelUpSectionProps = {
   setIsSaving: (value: boolean) => void;
   setError: (value: string | null) => void;
   setMessage: (value: string | null) => void;
+  setAction: (action: string | null) => void;
 };
 
 export function LevelUpSection({
@@ -72,7 +73,8 @@ export function LevelUpSection({
   isSaving,
   setIsSaving,
   setError,
-  setMessage
+  setMessage,
+  setAction
 }: LevelUpSectionProps) {
   const [editingLevelUpRuleId, setEditingLevelUpRuleId] = useState("");
   const [editingLevelEventId, setEditingLevelEventId] = useState("");
@@ -88,7 +90,8 @@ export function LevelUpSection({
   const [levelEventSortKey, setLevelEventSortKey] = useState<LevelEventSortKey>("updatedAt");
   const [levelEventSortDirection, setLevelEventSortDirection] = useState<SortDirection>("desc");
 
-  function resetMessages() {
+  function resetMessages(action: string) {
+    setAction(action);
     setError(null);
     setMessage(null);
   }
@@ -104,13 +107,13 @@ export function LevelUpSection({
   }
 
   function startNewLevelUpRule() {
-    resetMessages();
+    resetMessages("startNewLevelUpRule");
     setEditingLevelUpRuleId("new");
     setLevelUpRuleDraft(createLevelUpRuleDraft(gameLevels, scoringRules));
   }
 
   function startNewLevelEvent() {
-    resetMessages();
+    resetMessages("startNewLevelEvent");
     if (eventModules.length === 0) {
       setError("No game-triggered Special Effects or Speech Bubble modules found. Save a module with Trigger set to Game first.");
       setEditingLevelEventId("");
@@ -122,14 +125,14 @@ export function LevelUpSection({
   }
 
   function startNewProgressiveFeature() {
-    resetMessages();
+    resetMessages("startNewProgressiveFeature");
     setEditingProgressiveFeatureId("new");
     setProgressiveFeatureDraft(createProgressiveFeatureDraft(gameLevels));
   }
 
   async function saveLevelUpRule() {
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`saveLevelUpRule:${levelUpRuleDraft.id ?? "new"}`);
 
     try {
       const response = await fetch(
@@ -171,7 +174,7 @@ export function LevelUpSection({
 
   async function saveProgressiveFeature() {
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`saveProgressiveFeature:${progressiveFeatureDraft.id ?? "new"}`);
 
     try {
       const response = await fetch(
@@ -218,7 +221,7 @@ export function LevelUpSection({
 
   async function saveLevelEvent() {
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`saveLevelEvent:${levelEventDraft.id ?? "new"}`);
 
     const payload = applyProgressionToLevelEventDraft(levelEventDraft);
 
@@ -267,7 +270,7 @@ export function LevelUpSection({
   async function deleteLevelUpRule(rule: GameLevelUpRule) {
     if (!window.confirm(`Delete level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}?`)) return;
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`deleteLevelUpRule:${rule.id}`);
 
     try {
       const response = await fetch(`/api/admin/game/level-up/${rule.id}`, { method: "DELETE" });
@@ -284,7 +287,7 @@ export function LevelUpSection({
   async function deleteProgressiveFeature(feature: GameProgressiveFeature) {
     if (!window.confirm(`Delete progressive feature "${feature.name}"?`)) return;
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`deleteProgressiveFeature:${feature.id}`);
 
     try {
       const response = await fetch(`/api/admin/game/progressive-features/${feature.id}`, { method: "DELETE" });
@@ -300,7 +303,7 @@ export function LevelUpSection({
 
   async function cloneLevelEvent(event: GameLevelEvent) {
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`cloneLevelEvent:${event.id}`);
 
     try {
       const payload = applyProgressionToLevelEventDraft({
@@ -344,7 +347,7 @@ export function LevelUpSection({
     const nextActive = !event.isActive;
 
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`toggleLevelEventPlayerVisibility:${event.id}`);
 
     try {
       const response = await fetch(`/api/admin/game/events/${event.id}`, {
@@ -394,7 +397,7 @@ export function LevelUpSection({
   async function deleteLevelEvent(event: GameLevelEvent) {
     if (!window.confirm(`Delete event "${event.eventName}"?`)) return;
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`deleteLevelEvent:${event.id}`);
 
     try {
       const response = await fetch(`/api/admin/game/events/${event.id}`, { method: "DELETE" });

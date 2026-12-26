@@ -280,6 +280,8 @@ export function AdminUsersWorkspace({
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
+  const [testerPollsTrouble, setTesterPollsTrouble] = useState<string | null>(null);
+  const [resultAction, setResultAction] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [testerPollOptions, setTesterPollOptions] = useState<PollPickerRow[]>([]);
   const [isLoadingTesterPolls, setIsLoadingTesterPolls] = useState(false);
@@ -335,6 +337,7 @@ export function AdminUsersWorkspace({
 
   const loadUsers = useCallback(async function loadUsers() {
     setIsLoading(true);
+    setResultAction("load");
     setError(null);
     setLoadTrouble(null);
 
@@ -386,6 +389,7 @@ export function AdminUsersWorkspace({
 
   const loadTesterPollOptions = useCallback(async () => {
     setIsLoadingTesterPolls(true);
+    setTesterPollsTrouble(null);
 
     try {
       const response = await fetch("/api/admin/polls/picker", { cache: "no-store" });
@@ -400,7 +404,7 @@ export function AdminUsersWorkspace({
 
       setTesterPollOptions(data.polls ?? []);
     } catch (loadError) {
-      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load polls.");
+      setTesterPollsTrouble(loadError instanceof Error ? loadError.message : "Failed to load polls.");
       setTesterPollOptions([]);
     } finally {
       setIsLoadingTesterPolls(false);
@@ -422,12 +426,14 @@ export function AdminUsersWorkspace({
   function resetForm() {
     setSelectedUserId("");
     setForm(createEmptyForm(directoryKind));
+    setResultAction("form");
     setError(null);
     setMessage(null);
   }
 
   async function handleSubmit() {
     setIsSaving(true);
+    setResultAction(`save:${selectedUserId || "new"}`);
     setError(null);
     setMessage(null);
 
@@ -469,6 +475,7 @@ export function AdminUsersWorkspace({
     const payload = source ? createFormFromUser(source, directoryKind) : form;
 
     setIsInviting(true);
+    setResultAction(`invite:${source?.id || selectedUserId || "new"}`);
     setError(null);
     setMessage(null);
 
@@ -513,6 +520,7 @@ export function AdminUsersWorkspace({
     }
 
     setIsDeleting(true);
+    setResultAction(`delete:${user.id}`);
     setError(null);
     setMessage(null);
 
@@ -709,9 +717,10 @@ export function AdminUsersWorkspace({
           ) : null}
         </div>
 
-        <AdminResult message={message} error={error} working={isSaving ? "Saving user…" : isInviting ? "Sending invitation…" : isDeleting ? "Deleting user…" : null} />
+        <AdminResult scope={`directory-${directoryKind}`} action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isSaving ? "Saving user…" : isInviting ? "Sending invitation…" : isDeleting ? "Deleting user…" : null} />
 
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
+        {testerPollsTrouble ? <AdminInlineNote>{testerPollsTrouble}</AdminInlineNote> : null}
       </section>
 
       <section className="admin-section">
@@ -937,7 +946,11 @@ export function AdminUsersWorkspace({
               {sortedUsers.length === 0 ? (
                 <tr>
                   <td className="empty-cell" colSpan={directoryKind === "users" ? 8 : 6}>
-                    {hasActiveFilters ? "No users match the current filters: clear a filter to see more." : emptyMessage}
+                    {loadTrouble
+                      ? "The list could not be loaded, so it is not shown: see the note above."
+                      : hasActiveFilters
+                        ? "No users match the current filters: clear a filter to see more."
+                        : emptyMessage}
                   </td>
                 </tr>
               ) : null}

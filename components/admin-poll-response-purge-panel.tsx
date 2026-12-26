@@ -55,7 +55,7 @@ export function AdminPollResponsePurgePanel() {
         inflate player totals. This removes every player record that does not point at a currently published poll.
       </p>
 
-      <AdminResult message={message} error={error} working={isPurging ? "Removing stale poll responses…" : null} />
+      <AdminResult scope="poll-purge" onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isPurging ? "Removing stale poll responses…" : null} />
 
       <button
         className="btn"

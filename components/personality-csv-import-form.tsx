@@ -88,7 +88,7 @@ export function PersonalityCsvImportForm({ endpoint, onImported }: PersonalityCs
         {isSubmitting ? "Importing..." : "Upload CSV"}
       </button>
 
-      <AdminResult error={error} working={isSubmitting ? `Importing ${file?.name ?? "the CSV file"}…` : null} />
+      <AdminResult scope={`personality-csv-import:${endpoint}`} onClose={() => setError(null)} error={error} working={isSubmitting ? `Importing ${file?.name ?? "the CSV file"}…` : null} />
       {report ? <p className="admin-import-report" role="status">{report}</p> : null}
       {diagnostics ? (
         <AdminImportDiagnostics diagnostics={diagnostics} onDismiss={() => setDiagnostics(null)} />

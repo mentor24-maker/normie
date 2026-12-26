@@ -341,7 +341,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
           </div>
         </div>
 
-        <AdminResult message={message} error={error} working={isSaving ? (isCreating ? `Creating poll…` : `Saving poll…`) : null} />
+        <AdminResult scope="poll-editor" onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isSaving ? (isCreating ? `Creating poll…` : `Saving poll…`) : null} />
 
         <div className="admin-poll-editor-fields">
           <label className="field">

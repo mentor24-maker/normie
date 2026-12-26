@@ -1,12 +1,14 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useMemo, useReducer } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useReducer, useRef } from "react";
 import {
   classifySuccess,
   closeDelayMs,
   initialStripState,
+  resultActionsFor,
   stripReducer,
   visibleStripMessage,
+  type ResultWords,
   type StripAction,
   type StripState
 } from "@/lib/admin-messages";
@@ -79,12 +81,22 @@ function AdminMessageStrip(): React.JSX.Element | null {
 }
 
 type AdminResultProps = {
+  /** Which screen or form speaks, such as "polls" or "csv-import". Stays the same when the form is closed and opened again. */
+  scope: string;
+  /**
+   * The action and thing the words are about, such as "quality:<poll id>".
+   * Leave it out when the form only has one action. The same action tried
+   * again replaces what it said before; no other action does.
+   */
+  action?: string | null;
   /** What the last action said went well. Empty or null when nothing is showing. */
   message?: string | null;
   /** What the last action said went wrong. Empty or null when nothing is showing. */
   error?: string | null;
   /** A step in progress ("Uploading…"). Empty or null once the step has ended. */
   working?: string | null;
+  /** The message was closed (its ×, or by itself): forget it, so the same words can be said again. */
+  onClose?: (kind: "message" | "error") => void;
 };
 
 /**
@@ -95,50 +107,51 @@ type AdminResultProps = {
  *
  * Outside the admin frame (no strip above it) the words are drawn in place.
  */
-export function AdminResult({ message, error, working }: Readonly<AdminResultProps>): React.JSX.Element | null {
+export function AdminResult({ scope, action, message, error, working, onClose }: Readonly<AdminResultProps>): React.JSX.Element | null {
   const owner = useId();
   const context = useContext(StripContext);
   const dispatch = context?.dispatch;
   const errorText = error ?? "";
   const messageText = message ?? "";
   const workingText = working ?? "";
+  const key = action ? `${scope}:${action}` : scope;
+  const onCloseRef = useRef(onClose);
+  const closedCount = context?.state.closed?.count ?? 0;
+  const handledClosed = useRef(closedCount);
 
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  const previousWords = useRef<ResultWords | null>(null);
   useEffect(() => {
     if (!dispatch) {
       return;
     }
-    if (messageText) {
-      dispatch({ type: "publish", owner, kind: classifySuccess(messageText), text: messageText });
-    } else {
-      dispatch({ type: "clear", owner, what: "result" });
+    const next: ResultWords = { key, error: errorText, message: messageText, working: workingText };
+    for (const stripAction of resultActionsFor(owner, previousWords.current, next)) {
+      dispatch(stripAction);
     }
-  }, [dispatch, owner, messageText]);
-
-  useEffect(() => {
-    if (!dispatch) {
-      return;
-    }
-    if (errorText) {
-      dispatch({ type: "publish", owner, kind: "error", text: errorText });
-    } else {
-      dispatch({ type: "clear", owner, what: "error" });
-    }
-  }, [dispatch, owner, errorText]);
+    previousWords.current = next;
+  }, [dispatch, owner, key, errorText, messageText, workingText]);
 
   useEffect(() => {
     if (!dispatch) {
       return undefined;
     }
-    dispatch({ type: "work", owner, text: workingText });
-    return () => dispatch({ type: "work", owner, text: "" });
-  }, [dispatch, owner, workingText]);
-
-  useEffect(() => {
-    if (!dispatch) {
-      return undefined;
-    }
-    return () => dispatch({ type: "clear", owner, what: "unmount" });
+    return () => dispatch({ type: "unmount", owner });
   }, [dispatch, owner]);
+
+  const closed = context?.state.closed ?? null;
+  useEffect(() => {
+    if (!closed || closed.count === handledClosed.current) {
+      return;
+    }
+    handledClosed.current = closed.count;
+    if (closed.owner === owner) {
+      onCloseRef.current?.(closed.kind === "error" ? "error" : "message");
+    }
+  }, [closed, owner]);
 
   if (!context) {
     return (
@@ -150,22 +163,26 @@ export function AdminResult({ message, error, working }: Readonly<AdminResultPro
     );
   }
 
-  const displacedText = context.state.displaced[owner];
-  if (!displacedText || displacedText !== errorText) {
+  const displaced = context.state.displaced.filter((entry) => entry.owner === owner);
+  if (displaced.length === 0) {
     return null;
   }
   return (
-    <div className="admin-result-displaced" role="alert">
-      <span className="admin-result-displaced-text">{displacedText}</span>
-      <button
-        type="button"
-        className="admin-message-strip-close"
-        aria-label="Close message"
-        onClick={() => context.dispatch({ type: "dismiss-displaced", owner })}
-      >
-        ×
-      </button>
-    </div>
+    <>
+      {displaced.map((entry) => (
+        <div key={entry.id} className="admin-result-displaced" role="alert">
+          <span className="admin-result-displaced-text">{entry.text}</span>
+          <button
+            type="button"
+            className="admin-message-strip-close"
+            aria-label="Close message"
+            onClick={() => context.dispatch({ type: "dismiss-displaced", id: entry.id })}
+          >
+            ×
+          </button>
+        </div>
+      ))}
+    </>
   );
 }
 

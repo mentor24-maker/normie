@@ -148,7 +148,9 @@ export function AdminCryptoHoldersWorkspace() {
               {!isLoading && (snapshot?.rows.length ?? 0) === 0 ? (
                 <tr>
                   <td className="empty-cell" colSpan={6}>
-                    No players with registered wallets found.
+                    {error
+                      ? "The list could not be loaded, so it is not shown: see the note above."
+                      : "No wallets yet: players who register a wallet will be listed here."}
                   </td>
                 </tr>
               ) : null}

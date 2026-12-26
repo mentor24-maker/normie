@@ -9,7 +9,7 @@ import type { GameLevel, GameProgressiveFeature, GameReward, GameRewardStatus, G
 
 import { normalizeBuilderHexColor } from "@/lib/builder-hex-color";
 
-import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardSaveDiagnosticTone, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection } from "./helpers";
+import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection } from "./helpers";
 import { AdminTableSortButton } from "./table-sort-button";
 import { RewardEditor, RewardVisualSummary } from "./reward-editor";
 import { CloneIcon, DeleteIcon, EditIcon } from "@/components/admin-icons";
@@ -26,6 +26,7 @@ type RedemptionsSectionProps = {
   setIsSaving: (value: boolean) => void;
   setError: (value: string | null) => void;
   setMessage: (value: string | null) => void;
+  setAction: (action: string | null) => void;
 };
 
 export function RedemptionsSection({
@@ -39,7 +40,8 @@ export function RedemptionsSection({
   isSaving,
   setIsSaving,
   setError,
-  setMessage
+  setMessage,
+  setAction
 }: RedemptionsSectionProps) {
   const [editingRewardId, setEditingRewardId] = useState("");
   const [rewardDraft, setRewardDraft] = useState<RewardDraft>(createRewardDraft());
@@ -56,7 +58,6 @@ export function RedemptionsSection({
   const [bulkPollVisualSize, setBulkPollVisualSize] = useState("20px");
   const [bulkLevelVisualSize, setBulkLevelVisualSize] = useState("42px");
   const [bulkRewardVisualColor, setBulkRewardVisualColor] = useState(DEFAULT_BADGE_BACKGROUND_COLOR);
-  const [rewardSaveDiagnostic, setRewardSaveDiagnostic] = useState<string | null>(null);
 
   // Selection is derived against the current reward list, so ids for deleted
   // rewards drop out without any state pruning.
@@ -74,7 +75,8 @@ export function RedemptionsSection({
     rewardClassFilter
   );
 
-  function resetMessages() {
+  function resetMessages(action: string) {
+    setAction(action);
     setError(null);
     setMessage(null);
   }
@@ -90,15 +92,14 @@ export function RedemptionsSection({
   }
 
   function startNewReward() {
-    resetMessages();
+    resetMessages("startNewReward");
     setEditingRewardId("new");
     setRewardDraft(createRewardDraft());
   }
 
   async function saveReward() {
     setIsSaving(true);
-    resetMessages();
-    setRewardSaveDiagnostic("Saving reward...");
+    resetMessages(`saveReward:${rewardDraft.id ?? "new"}`);
 
     try {
       const payload = rewardToPayload(rewardDraft);
@@ -107,9 +108,6 @@ export function RedemptionsSection({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      setRewardSaveDiagnostic(
-        `POST /api/admin/game/rewards returned ${response.status}. Type=${payload.rewardType ?? "(blank)"}, Status=${payload.status ?? "(blank)"}.`
-      );
       const data = await readAdminJson<{ reward?: GameReward; error?: string }>(response, "Failed to save reward.");
 
       if (!data.reward) {
@@ -120,12 +118,10 @@ export function RedemptionsSection({
         rewardDraft.id ? current.map((item) => (item.id === data.reward!.id ? data.reward! : item)) : [data.reward!, ...current]
       );
       setMessage(`Saved reward "${data.reward.name}".`);
-      setRewardSaveDiagnostic(`Saved reward "${data.reward.name}" (${data.reward.id}).`);
       setEditingRewardId("");
       setRewardDraft(createRewardDraft());
     } catch (saveError) {
       const saveMessage = saveError instanceof Error ? saveError.message : "Failed to save reward.";
-      setRewardSaveDiagnostic(`Reward save failed: ${saveMessage}`);
       setError(saveMessage);
     } finally {
       setIsSaving(false);
@@ -134,8 +130,7 @@ export function RedemptionsSection({
 
   async function cloneReward(reward: GameReward) {
     setIsSaving(true);
-    resetMessages();
-    setRewardSaveDiagnostic(`Cloning reward "${reward.name}"...`);
+    resetMessages(`cloneReward:${reward.id}`);
 
     try {
       const payload = rewardToPayload(reward, {
@@ -155,12 +150,10 @@ export function RedemptionsSection({
 
       setRewards((current) => [data.reward!, ...current]);
       setMessage(`Cloned reward "${reward.name}".`);
-      setRewardSaveDiagnostic(`Cloned reward as "${data.reward.name}" (${data.reward.id}).`);
       setEditingRewardId("");
       setRewardDraft(createRewardDraft());
     } catch (cloneError) {
       const cloneMessage = cloneError instanceof Error ? cloneError.message : "Failed to clone reward.";
-      setRewardSaveDiagnostic(`Reward clone failed: ${cloneMessage}`);
       setError(cloneMessage);
     } finally {
       setIsSaving(false);
@@ -188,6 +181,7 @@ export function RedemptionsSection({
   }
 
   async function copySelectedRewardsToNextTier() {
+    setAction("copySelectedRewardsToNextTier");
     if (!isRewardTierBulkAction(rewardBulkAction)) {
       return;
     }
@@ -203,7 +197,6 @@ export function RedemptionsSection({
     setIsSaving(true);
     setError(null);
     setMessage(null);
-    setRewardSaveDiagnostic("Copying selected rewards...");
 
     try {
       const createdRewards: GameReward[] = [];
@@ -234,17 +227,16 @@ export function RedemptionsSection({
       setRewards((current) => [...createdRewards, ...current]);
       setSelectedRewardIds([]);
       setMessage(`Copied ${createdRewards.length} reward${createdRewards.length === 1 ? "" : "s"} to next ${tierTarget === "levelTier" ? "level" : tierTarget === "gradeTier" ? "grade" : "class"}.`);
-      setRewardSaveDiagnostic(`Copied ${createdRewards.length} reward${createdRewards.length === 1 ? "" : "s"}.`);
     } catch (copyError) {
       const copyMessage = copyError instanceof Error ? copyError.message : "Failed to copy rewards.";
       setError(copyMessage);
-      setRewardSaveDiagnostic(`Reward copy failed: ${copyMessage}`);
     } finally {
       setIsSaving(false);
     }
   }
 
   async function applyBulkRewardSizeUpdate(target: "pollReward" | "levelReward") {
+    setAction("applyBulkRewardSizeUpdate");
     const selectedRewards = rewards.filter((reward) => selectedRewardIds.includes(reward.id));
 
     if (!selectedRewards.length) {
@@ -263,7 +255,6 @@ export function RedemptionsSection({
     setIsSaving(true);
     setError(null);
     setMessage(null);
-    setRewardSaveDiagnostic(`Updating ${targetLabel} size on selected rewards...`);
 
     try {
       const updatedRewards: GameReward[] = [];
@@ -292,17 +283,16 @@ export function RedemptionsSection({
       setMessage(
         `Updated ${targetLabel} disk size to ${size} on ${updatedRewards.length} reward${updatedRewards.length === 1 ? "" : "s"}.`
       );
-      setRewardSaveDiagnostic(`Updated ${updatedRewards.length} reward${updatedRewards.length === 1 ? "" : "s"}.`);
     } catch (updateError) {
       const updateMessage = updateError instanceof Error ? updateError.message : "Failed to update rewards.";
       setError(updateMessage);
-      setRewardSaveDiagnostic(`Reward bulk update failed: ${updateMessage}`);
     } finally {
       setIsSaving(false);
     }
   }
 
   async function applyBulkRewardColorUpdate() {
+    setAction("applyBulkRewardColorUpdate");
     const selectedRewards = rewards.filter((reward) => selectedRewardIds.includes(reward.id));
 
     if (!selectedRewards.length) {
@@ -315,7 +305,6 @@ export function RedemptionsSection({
     setIsSaving(true);
     setError(null);
     setMessage(null);
-    setRewardSaveDiagnostic("Updating disk color on selected rewards...");
 
     try {
       const updatedRewards: GameReward[] = [];
@@ -342,11 +331,9 @@ export function RedemptionsSection({
       const updatedById = new Map(updatedRewards.map((reward) => [reward.id, reward]));
       setRewards((current) => current.map((reward) => updatedById.get(reward.id) ?? reward));
       setMessage(`Updated disk color on ${updatedRewards.length} reward${updatedRewards.length === 1 ? "" : "s"}.`);
-      setRewardSaveDiagnostic(`Updated ${updatedRewards.length} reward${updatedRewards.length === 1 ? "" : "s"}.`);
     } catch (updateError) {
       const updateMessage = updateError instanceof Error ? updateError.message : "Failed to update rewards.";
       setError(updateMessage);
-      setRewardSaveDiagnostic(`Reward bulk update failed: ${updateMessage}`);
     } finally {
       setIsSaving(false);
     }
@@ -355,7 +342,7 @@ export function RedemptionsSection({
   async function deleteReward(reward: GameReward) {
     if (!window.confirm(`Delete reward "${reward.name}"?`)) return;
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`deleteReward:${reward.id}`);
 
     try {
       const response = await fetch(`/api/admin/game/rewards/${reward.id}`, { method: "DELETE" });
@@ -646,14 +633,6 @@ export function RedemptionsSection({
             ) : null}
           </div>
         </div>
-        {rewardSaveDiagnostic ? (
-          <div
-            className={`notice admin-game-reward-status admin-game-reward-status-${getRewardSaveDiagnosticTone(rewardSaveDiagnostic, isSaving) ?? "success"}`}
-            role="status"
-          >
-            {rewardSaveDiagnostic}
-          </div>
-        ) : null}
         <div className="table-shell builder-templates-shell">
           <table className="polls-table builder-templates-table">
             <thead>

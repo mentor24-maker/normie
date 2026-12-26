@@ -325,6 +325,7 @@ export function AdminBlogWorkspace() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
+  const [resultAction, setResultAction] = useState<string | null>(null);
 
   const [topicDraft, setTopicDraft] = useState({ name: "", slug: "" });
   const [categoryDraft, setCategoryDraft] = useState({ name: "", slug: "" });
@@ -476,6 +477,7 @@ export function AdminBlogWorkspace() {
 
   const refreshAll = useCallback(() => {
     setIsLoading(true);
+    setResultAction("refresh");
     setError("");
     setLoadTrouble(null);
     return loadAll();
@@ -491,6 +493,8 @@ export function AdminBlogWorkspace() {
     }
 
     const validationError = validateBlogPostInput(editingDraft);
+
+    setResultAction(`post:${editingDraft.id ?? "new"}`);
 
     if (validationError) {
       setError(validationError);
@@ -541,6 +545,7 @@ export function AdminBlogWorkspace() {
     }
 
     setIsSaving(true);
+    setResultAction(`publish:${post.id}`);
     setError("");
     setMessage("");
 
@@ -572,6 +577,10 @@ export function AdminBlogWorkspace() {
       return;
     }
 
+    setResultAction(`delete:${postId}`);
+    setError("");
+    setMessage("");
+
     const response = await fetch(`/api/admin/blog/posts/${postId}`, { method: "DELETE" });
 
     if (!response.ok) {
@@ -590,6 +599,7 @@ export function AdminBlogWorkspace() {
 
   async function saveTopic() {
     setIsSaving(true);
+    setResultAction("topic");
     setError("");
 
     try {
@@ -612,6 +622,7 @@ export function AdminBlogWorkspace() {
 
   async function saveCategory() {
     setIsSaving(true);
+    setResultAction("category");
     setError("");
 
     try {
@@ -634,6 +645,7 @@ export function AdminBlogWorkspace() {
 
   async function saveTag() {
     setIsSaving(true);
+    setResultAction("tag");
     setError("");
 
     try {
@@ -656,6 +668,7 @@ export function AdminBlogWorkspace() {
 
   async function saveBlogSettings() {
     setIsSaving(true);
+    setResultAction("settings");
     setError("");
     setMessage("");
 
@@ -679,8 +692,21 @@ export function AdminBlogWorkspace() {
     }
   }
 
+  const result = (
+    <AdminResult
+      scope="blog"
+      action={resultAction}
+      onClose={(kind) => (kind === "error" ? setError("") : setMessage(""))}
+      message={message}
+      error={error}
+      working={isSaving ? "Saving blog changes…" : null}
+    />
+  );
+
   if (editingDraft) {
     return (
+      <>
+        {result}
       <AdminBlogPostEditor
         authors={authors}
         canPublish={canPublish}
@@ -694,10 +720,13 @@ export function AdminBlogWorkspace() {
         tags={tags}
         topics={topics}
       />
+      </>
     );
   }
 
   return (
+    <>
+    {result}
     <section className="admin-stack">
       <section className="admin-section">
         <div className="admin-toolbar alphire-admin-title-row">
@@ -732,7 +761,6 @@ export function AdminBlogWorkspace() {
             </button>
           ))}
         </div>
-        <AdminResult message={message} error={error} working={isSaving ? "Saving blog changes…" : null} />
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       </section>
 
@@ -897,7 +925,9 @@ export function AdminBlogWorkspace() {
                 {!isLoading && sortedPosts.length === 0 ? (
                   <tr>
                     <td className="empty-cell" colSpan={7}>
-                      {posts.length === 0
+                      {loadTrouble
+                        ? "The list could not be loaded, so it is not shown: see the note above."
+                        : posts.length === 0
                         ? "No posts yet: posts you write will be listed here."
                         : "No posts match the current filters: clear a filter to see more."}
                     </td>
@@ -1189,8 +1219,15 @@ export function AdminBlogWorkspace() {
             items={topics}
             label="topic"
             onChanged={loadAll}
-            onError={setError}
-            onMessage={setMessage}
+            loadFailed={Boolean(loadTrouble)}
+            onError={(text) => {
+              setResultAction("topics");
+              setError(text);
+            }}
+            onMessage={(text) => {
+              setResultAction("topics");
+              setMessage(text);
+            }}
             resource="topics"
           />
         </section>
@@ -1234,8 +1271,15 @@ export function AdminBlogWorkspace() {
             items={categories}
             label="category"
             onChanged={loadAll}
-            onError={setError}
-            onMessage={setMessage}
+            loadFailed={Boolean(loadTrouble)}
+            onError={(text) => {
+              setResultAction("categories");
+              setError(text);
+            }}
+            onMessage={(text) => {
+              setResultAction("categories");
+              setMessage(text);
+            }}
             resource="categories"
           />
         </section>
@@ -1278,8 +1322,15 @@ export function AdminBlogWorkspace() {
             items={tags}
             label="tag"
             onChanged={loadAll}
-            onError={setError}
-            onMessage={setMessage}
+            loadFailed={Boolean(loadTrouble)}
+            onError={(text) => {
+              setResultAction("tags");
+              setError(text);
+            }}
+            onMessage={(text) => {
+              setResultAction("tags");
+              setMessage(text);
+            }}
             resource="tags"
           />
         </section>
@@ -1360,5 +1411,6 @@ export function AdminBlogWorkspace() {
         />
       ) : null}
     </section>
+    </>
   );
 }

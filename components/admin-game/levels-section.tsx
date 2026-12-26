@@ -29,6 +29,7 @@ type LevelsSectionProps = {
   setIsSaving: (value: boolean) => void;
   setError: (value: string | null) => void;
   setMessage: (value: string | null) => void;
+  setAction: (action: string | null) => void;
 };
 
 export function LevelsSection({
@@ -38,7 +39,8 @@ export function LevelsSection({
   isSaving,
   setIsSaving,
   setError,
-  setMessage
+  setMessage,
+  setAction
 }: LevelsSectionProps) {
   const [editingGameLevelId, setEditingGameLevelId] = useState("");
   const [gameLevelDraft, setGameLevelDraft] = useState<GameLevelDraft>(createGameLevelDraft());
@@ -84,7 +86,8 @@ export function LevelsSection({
 
   const hasGameLevelFilters = Boolean(gameLevelNameFilter || gameLevelOrderFilter.trim() || gameLevelQuery.trim());
 
-  function resetMessages() {
+  function resetMessages(action: string) {
+    setAction(action);
     setError(null);
     setMessage(null);
   }
@@ -100,14 +103,14 @@ export function LevelsSection({
   }
 
   function startNewGameLevel() {
-    resetMessages();
+    resetMessages("startNewGameLevel");
     setEditingGameLevelId("new");
     setGameLevelDraft(createGameLevelDraft());
   }
 
   async function saveGameLevel() {
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`saveGameLevel:${gameLevelDraft.id ?? "new"}`);
 
     try {
       const response = await fetch(
@@ -149,7 +152,7 @@ export function LevelsSection({
   async function deleteGameLevel(gameLevel: GameLevel) {
     if (!window.confirm(`Delete ${formatGameLevelName(gameLevel.levelName)} order ${gameLevel.levelOrder}?`)) return;
     setIsSaving(true);
-    resetMessages();
+    resetMessages(`deleteGameLevel:${gameLevel.id}`);
 
     try {
       const response = await fetch(`/api/admin/game/levels/${gameLevel.id}`, { method: "DELETE" });
@@ -165,7 +168,7 @@ export function LevelsSection({
 
   async function persistGameLevelOrder(nextLevels: GameLevel[]) {
     setIsSaving(true);
-    resetMessages();
+    resetMessages("persistGameLevelOrder");
 
     try {
       const orderedLevels = nextLevels

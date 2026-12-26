@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AdminResult } from "@/components/admin-message-strip";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 
 type RepairCandidate = {
   id: string;
@@ -19,6 +19,7 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
   const [isRepairing, setIsRepairing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
 
   // Fetch worker with no synchronous setState: the mount effect can call it
   // directly (isLoading starts true), event handlers go through
@@ -33,8 +34,9 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
       }
 
       setCandidates(data.candidates ?? []);
+      setLoadTrouble(null);
     } catch (loadError) {
-      setError(
+      setLoadTrouble(
         loadError instanceof Error ? loadError.message : "Failed to inspect legacy poll structure."
       );
       setCandidates([]);
@@ -45,7 +47,7 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
 
   function refreshCandidates() {
     setIsLoading(true);
-    setError(null);
+    setLoadTrouble(null);
     return loadCandidates();
   }
 
@@ -105,7 +107,8 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
         option.
       </p>
 
-      <AdminResult message={message} error={error} working={isRepairing ? "Repairing polls…" : null} />
+      <AdminResult scope="poll-repair" onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isRepairing ? "Repairing polls…" : null} />
+      {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 
       {candidates.length > 0 ? (
         <>

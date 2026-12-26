@@ -339,6 +339,7 @@ export function AdminShopWorkspace() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
+  const [resultAction, setResultAction] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<ProductSortKey>("updatedAt");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
@@ -394,6 +395,7 @@ export function AdminShopWorkspace() {
 
   function refreshProducts() {
     setIsLoading(true);
+    setResultAction("refresh");
     setError(null);
     setLoadTrouble(null);
     return loadProducts();
@@ -406,6 +408,7 @@ export function AdminShopWorkspace() {
   function startNewProduct() {
     setEditingProductId("new");
     setDraft(createEmptyProductDraft());
+    setResultAction("edit:new");
     setMessage(null);
     setError(null);
   }
@@ -413,6 +416,7 @@ export function AdminShopWorkspace() {
   function startEditing(product: BuilderProductRecord) {
     setEditingProductId(product.id);
     setDraft({ ...product });
+    setResultAction(`edit:${product.id}`);
     setMessage(null);
     setError(null);
   }
@@ -424,6 +428,7 @@ export function AdminShopWorkspace() {
 
   async function saveProduct() {
     setIsSaving(true);
+    setResultAction(`save:${editingProductId || "new"}`);
     setError(null);
     setMessage(null);
 
@@ -462,6 +467,7 @@ export function AdminShopWorkspace() {
     if (!window.confirm(`Delete product "${product.name}"? This cannot be undone.`)) return;
 
     setIsSaving(true);
+    setResultAction(`delete:${product.id}`);
     setError(null);
     setMessage(null);
 
@@ -498,7 +504,7 @@ export function AdminShopWorkspace() {
           </div>
         </div>
 
-        <AdminResult message={message} error={error} working={isSaving ? "Saving product…" : null} />
+        <AdminResult scope="shop" action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isSaving ? "Saving product…" : null} />
 
         {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 
@@ -629,6 +635,8 @@ export function AdminShopWorkspace() {
                   <td className="empty-cell" colSpan={6}>
                     {isLoading
                       ? "Loading products..."
+                      : loadTrouble
+                        ? "The list could not be loaded, so it is not shown: see the note above."
                       : products.length === 0
                         ? "No products yet: products you add will be listed here."
                         : "No products match the current filters: clear a filter to see more."}

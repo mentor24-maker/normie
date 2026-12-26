@@ -12,7 +12,7 @@ export default function TeamPage() {
       newButtonLabel="New Team Member"
       createButtonLabel="Create Team Member"
       directoryTitle="All Team Members"
-      emptyMessage="No team members found."
+      emptyMessage="No team members yet: the people you invite or register will be listed here."
     />
   );
 }

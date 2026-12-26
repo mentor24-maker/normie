@@ -57,6 +57,7 @@ export function AdminGalleryWorkspace() {
   const [viewMode, setViewMode] = useGalleryViewMode();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [resultAction, setResultAction] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedStorageNames, setSelectedStorageNames] = useState<Set<string>>(() => new Set());
@@ -217,6 +218,7 @@ export function AdminGalleryWorkspace() {
 
     const snapshot = ensureBulkEditSnapshot();
     setIsResolvingBulkSelection(true);
+    setResultAction("select-all");
     setError(null);
 
     try {
@@ -257,6 +259,7 @@ export function AdminGalleryWorkspace() {
     }
 
     setIsBulkDeleting(true);
+    setResultAction("bulk-delete");
     setError(null);
     setMessage(null);
 
@@ -283,6 +286,7 @@ export function AdminGalleryWorkspace() {
     }
 
     if (!hasGalleryBulkMetadataTargets(bulkTargets)) {
+      setResultAction("bulk-edit");
       setError("Choose at least one of Category, Type, or Aspect to apply.");
       setMessage(null);
       return;
@@ -291,6 +295,7 @@ export function AdminGalleryWorkspace() {
     const patch = buildGalleryBulkMetadataPatch(bulkTargets);
 
     setIsBulkEditing(true);
+    setResultAction("bulk-edit");
     setError(null);
     setMessage(null);
 
@@ -330,6 +335,7 @@ export function AdminGalleryWorkspace() {
   ) {
     const storageName = storageNameForItem(item);
 
+    setResultAction(`edit:${storageName}`);
     setError(null);
     setMessage(null);
 
@@ -367,6 +373,7 @@ export function AdminGalleryWorkspace() {
     const fileList = Array.from(files);
 
     setIsUploading(true);
+    setResultAction("upload");
     setError(null);
     setMessage(null);
 
@@ -456,6 +463,7 @@ export function AdminGalleryWorkspace() {
           {associateStorageName === storageName ? (
             <GalleryPollAssociateMenu
               onAssociated={(text) => {
+                setResultAction(`associate:${storageName}`);
                 setMessage(text);
                 setError(null);
                 setAssociateStorageName(null);
@@ -565,8 +573,8 @@ export function AdminGalleryWorkspace() {
           </div>
         ) : null}
 
-        <AdminResult message={message} error={error} working={isUploading ? "Uploading to the gallery…" : null} />
-        {loadError && !error ? <AdminInlineNote>{loadError}</AdminInlineNote> : null}
+        <AdminResult scope="gallery" action={resultAction} onClose={(kind) => (kind === "error" ? setError(null) : setMessage(null))} message={message} error={error} working={isUploading ? "Uploading to the gallery…" : null} />
+        {loadError ? <AdminInlineNote>{loadError}</AdminInlineNote> : null}
       </section>
 
       <section className="admin-section">
@@ -641,17 +649,21 @@ export function AdminGalleryWorkspace() {
           selectedStorageNamesInOrder={selectedStorageNamesInOrder}
           showFiltersHeading
           onBulkAssociated={(text) => {
+            setResultAction("bulk-associate");
             setMessage(text);
             setError(null);
             setBulkAssociateOpen(false);
             void loadMedia();
           }}
-          onBulkAssociateError={setError}
+          onBulkAssociateError={(text) => {
+            setResultAction("bulk-associate");
+            setError(text);
+          }}
         />
 
         {viewMode === "list" ? (
           <GalleryMediaListTable
-            emptyMessage="No media yet: files you upload will be listed here."
+            emptyMessage={loadError ? "The list could not be loaded, so it is not shown: see the note above." : "No media yet: files you upload will be listed here."}
             getRowClassName={(item) =>
               selectedStorageNames.has(storageNameForItem(item)) ? "is-bulk-selected" : ""
             }
@@ -761,7 +773,9 @@ export function AdminGalleryWorkspace() {
               );
             })}
             {!isLoading && media.length === 0 ? (
-              <div className="builder-gallery-empty">No media found yet.</div>
+              <div className="builder-gallery-empty">
+                {loadError ? "The list could not be loaded, so it is not shown: see the note above." : "No media yet: files you upload will be listed here."}
+              </div>
             ) : null}
           </div>
         )}
