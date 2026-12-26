@@ -14,3 +14,5 @@ Nothing outside the admin changed. The page builder, the player portal and the p
 - The "+" buttons under each Game list are back on the right edge.
 
 Review round three: the "Select polls to relate" pop-up in the poll editor still had the old large buttons, so Cancel and Apply Selection now use the new button kinds and the file is in the test's list. Remove Question in the survey editor is now red like Remove Option beside it.
+
+Follow-up after review: New Player (and New Team Member) is now the blue main button on its screen, and the Polls rows show "Edit" and "Delete" labels when you point at their icons, as they did before.

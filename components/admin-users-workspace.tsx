@@ -548,7 +548,7 @@ export function AdminUsersWorkspace({
             </p>
           </div>
           <div className="admin-actions">
-            <button className="btn" onClick={resetForm} type="button">
+            <button className="btn btn-primary" onClick={resetForm} type="button">
               {newButtonLabel}
             </button>
             {directoryKind === "team" ? (

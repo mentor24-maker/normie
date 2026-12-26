@@ -785,6 +785,7 @@ export function AdminPollsManager() {
                         className="btn btn-icon btn-sm"
                         href={`/admin/polls/${poll.id}/edit`}
                         aria-label="Edit poll"
+                        title="Edit"
                       >
                         <EditIcon />
                       </Link>
@@ -794,6 +795,7 @@ export function AdminPollsManager() {
                         type="button"
                         disabled={isDeleting}
                         aria-label="Delete poll"
+                        title="Delete"
                       >
                         <DeleteIcon />
                       </button>

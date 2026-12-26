@@ -110,7 +110,7 @@ parts keep the classes they have and new work follows the rulebook.
 | 4.4 to 4.5 Heading levels, no spaced capitals | Met for the page title; the older `panel-label` lines above some inner sections stay until forms and tables are adopted |
 | 10.9 A page of links is a compact grid of tiles | Met on Home |
 | 3.1 to 3.6 Four kinds, two sizes | Met on every admin screen: `btn` (white), `btn btn-primary` (blue), `btn btn-save` (green), `btn btn-danger` (red), and `btn-sm`, in Normie's own colours and corners. The older `secondary-button`, `submit-button`, `danger-button` and `polls-icon-button` stay for the builder, the portal and the public pages. The Reminders import panel (shown only in the builder) keeps them too; the Gallery's poll menu, shared with the builder's gallery pop-up, carries both |
-| 3.7 One main action, in the title row | Met: Create Poll, New Post, New Product, Upload Media, Sign In. The Game screen shows one section at a time and each has its own New button; Level Up has three lists, so none of them is blue |
+| 3.7 One main action, in the title row | Met: Create Poll, New Post, New Product, New Player, New Team Member, Upload Media, Sign In. The Game screen shows one section at a time and each has its own New button; Level Up has three lists, so none of them is blue |
 | 3.8, 3.10 Icon buttons, row actions as icons | Met: Lucide icons at stroke width 1 (`components/admin-icons.tsx`), each button with an `aria-label` |
 | 8.5 Delete always visible | Met on every admin row |
 | 1.1 Title Case for buttons and headings | Met for the new bar, titles and tiles |
