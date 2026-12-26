@@ -114,7 +114,7 @@ parts keep the classes they have and new work follows the rulebook.
 | 3.8, 3.10 Icon buttons, row actions as icons | Met: Lucide icons at stroke width 1 (`components/admin-icons.tsx`), each button with an `aria-label` |
 | 8.5 Delete always visible | Met on every admin row |
 | 6.1 Every box has a permanent label | Met on the Polls, Blog, Gallery and Shop screens; `lib/alphire-ux.test.ts` fails for a box with no `<label>`, `aria-label` or `id` |
-| 6.2 to 6.5 Label place, left alignment, box width and style | Met by the forms block of `14-alphire-admin.css`: numbers, lists, dates and colours keep the label beside; text boxes keep it above; widths are `--field-w-number`, `--field-w-short`, `--field-w-long`, never wider than the container |
+| 6.2 to 6.5 Label place, left alignment, box width and style | Met by the forms block of `14-alphire-admin.css`: numbers, lists and dates keep the label beside; text boxes keep it above; widths are `--field-w-number`, `--field-w-short`, `--field-w-long`, never wider than the container |
 | 6.7 Checkbox left of its label, one per line | Met on the poll filters; the poll table's row boxes and the Gallery cards carry an `aria-label` |
 | 6.9 Every filter can be cleared | Met: Polls, Blog, Shop (new `Clear` buttons) and Gallery (had one) |
 | 1.1 Title Case for buttons and headings | Met for the new bar, titles and tiles |
@@ -137,6 +137,7 @@ them only inside the admin and never inside the builder.
 ## Exceptions
 
 - **Nested label (6.8).** The Gallery filter bar, shared with the builder's gallery pop-up, wraps its NOT checkbox label inside the field's label. It stays until that bar is split from the builder's.
+- **Poll colour boxes (6.2).** A colour swatch and its code box sit together inside `.admin-poll-color-inputs`, so the label stays above them, as on `main`.
 - **Label wrapping setting (6.10).** Not built yet; the rulebook says it comes with sections 6 and 8 in each app.
 
 - **Root font size.** Normie's `html` is 20px, not 16px, so every size written

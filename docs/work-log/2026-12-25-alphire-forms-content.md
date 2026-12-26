@@ -35,3 +35,7 @@ pixels wide with made-up data. The poll Quality lists are green, amber and red
 again. In the blog post editor's side column the boxes keep a readable width
 (the Publish date shows in full at 1000 pixels). On narrow windows a label goes
 above its box, and Poll Settings no longer scrolls sideways on a phone.
+
+### Review round 4 (2026-12-25)
+
+Poll Settings: the labels beside a box now share one width, so the boxes start in one column; colour swatches keep their size, so the colour code boxes can be read on a phone, and the code boxes are a short width instead of stretching. Colour fields keep the label above, now listed as an exception in the Alphire UX notes. Looked at on the local database with made-up data at 1440, 1000 and 375px wide: no sideways scroll, boxes aligned at 1440px, code boxes 73px at 375px.

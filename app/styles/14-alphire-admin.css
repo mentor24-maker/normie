@@ -501,6 +501,25 @@
   gap: var(--space-2) var(--space-5);
 }
 
+/* Every label beside its box takes the same width, so the boxes start in one column. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> select):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="number"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="date"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="datetime-local"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="time"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span {
+  flex: 0 0 min(var(--field-label-max), 100%);
+}
+
+/* A colour swatch keeps its size; the code box beside it takes a short width. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-color-inputs input[type="color"] {
+  width: 48px;
+  flex: 0 0 auto;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-color-field .admin-poll-color-inputs input[type="text"] {
+  flex: 0 1 var(--field-w-short);
+}
+
 
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *),
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *),
