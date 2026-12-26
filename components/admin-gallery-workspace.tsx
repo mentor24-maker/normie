@@ -547,6 +547,7 @@ export function AdminGalleryWorkspace() {
               </div>
               <input
                 ref={fileInputRef}
+                aria-label="Upload Media Files"
                 className="gallery-file-input"
                 type="file"
                 accept="image/*,video/*"

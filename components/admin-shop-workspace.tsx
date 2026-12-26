@@ -544,6 +544,18 @@ export function AdminShopWorkspace() {
               ))}
             </select>
           </label>
+          <button
+            className="btn"
+            disabled={!hasActiveFilters}
+            onClick={() => {
+              setFilterName("");
+              setFilterProductUrl("");
+              setFilterType("");
+            }}
+            type="button"
+          >
+            Clear
+          </button>
         </div>
         {hasActiveFilters ? (
           <p className="admin-products-filter-summary">

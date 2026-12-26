@@ -423,3 +423,125 @@ describe("the admin's buttons", () => {
     expect(old).toEqual([]);
   });
 });
+
+/**
+ * Every box on the content screens has a permanent label (Alphire UX 6.1,
+ * NO-18): it sits inside a `<label>`, or carries an `aria-label` or an `id`
+ * that a `<label for>` names. Game, Users, Team, Crypto and Sign In follow in
+ * the next ticket.
+ */
+const FORM_FILES = [
+  "components/admin-polls-manager.tsx",
+  "components/admin-poll-editor-form.tsx",
+  "components/admin-poll-settings-form.tsx",
+  "components/admin-poll-pod-editor.tsx",
+  "components/admin-poll-deep-dive-editor.tsx",
+  "components/admin-poll-repair-panel.tsx",
+  "components/admin-poll-response-purge-panel.tsx",
+  "components/admin-survey-interstitial-fields.tsx",
+  "components/admin-import-diagnostics.tsx",
+  "components/admin-blog-workspace.tsx",
+  "components/admin-blog-post-editor.tsx",
+  "components/admin-blog-taxonomy-list.tsx",
+  "components/admin-gallery-workspace.tsx",
+  "components/admin-shop-workspace.tsx",
+  "components/csv-import-form.tsx",
+  "components/personality-csv-import-form.tsx",
+  "components/gallery-media-filter-bar.tsx"
+];
+
+type FoundBox = { file: string; line: number; tag: string; labelled: boolean };
+
+function boxesIn(file: string): FoundBox[] {
+  const source = readFileSync(path.join(ROOT, file), "utf8");
+  const found: FoundBox[] = [];
+  for (const match of source.matchAll(/<(input|select|textarea)\b/g)) {
+    const start = match.index ?? 0;
+    let depth = 0;
+    let quote: string | null = null;
+    let end = -1;
+    for (let at = start + 1; at < source.length; at += 1) {
+      const char = source[at];
+      if (quote) {
+        if (char === quote && source[at - 1] !== "\\") quote = null;
+      } else if (depth > 0 && (char === '"' || char === "'" || char === "`")) {
+        quote = char;
+      } else if (char === "{") {
+        depth += 1;
+      } else if (char === "}") {
+        depth -= 1;
+      } else if (char === ">" && depth === 0 && source[at - 1] !== "=") {
+        end = at;
+        break;
+      }
+    }
+    const tag = source.slice(start, end + 1);
+    const before = source.slice(0, start);
+    const insideLabel = before.lastIndexOf("<label") > before.lastIndexOf("</label>");
+    const named = /aria-label(?:ledby)?=|\bid=/.test(tag);
+    if (/type="hidden"/.test(tag)) continue;
+    found.push({ file, line: before.split("\n").length, tag, labelled: insideLabel || named });
+  }
+  return found;
+}
+
+describe("the admin's forms", () => {
+  const boxes = FORM_FILES.flatMap(boxesIn);
+
+  it("finds the boxes on the content screens", () => {
+    expect(boxes.length).toBeGreaterThan(100);
+  });
+
+  it("gives every box a permanent label (6.1)", () => {
+    const bare = boxes.filter(({ labelled }) => !labelled).map(({ file, line }) => `${file}:${line}`);
+    expect(bare, `Boxes with no label:\n${bare.join("\n")}`).toEqual([]);
+  });
+
+  it("lets every filter be cleared (6.9)", () => {
+    for (const file of [
+      "components/admin-polls-manager.tsx",
+      "components/admin-blog-workspace.tsx",
+      "components/admin-shop-workspace.tsx",
+      "components/gallery-media-filter-bar.tsx"
+    ]) {
+      const source = readFileSync(path.join(ROOT, file), "utf8");
+      expect(source, `${file} has a filter and no Clear button`).toMatch(/>\s*Clear\s*</);
+    }
+  });
+  it("limits the form rules to the Polls, Blog, Gallery and Shop screens", () => {
+    const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+    const forms = css.slice(css.indexOf("/* Forms (Alphire UX 6)"));
+    expect(forms).not.toMatch(/\.alphire-admin-screen:not\(\.alphire-admin-builder\)/);
+    const screen = readFileSync(path.join(ROOT, "components/admin-screen.tsx"), "utf8");
+    for (const route of ["/admin/polls", "/admin/blog", "/admin/gallery", "/admin/shop"]) {
+      expect(screen).toContain(`"${route}"`);
+    }
+    for (const route of ["/admin/users", "/admin/game", "/admin/team", "/admin/crypto"]) {
+      expect(screen).not.toContain(`"${route}"`);
+    }
+  });
+
+  it("keeps the compact Blog Settings boxes and help lines out of the label-beside rule", () => {
+    const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+    const beside = css.split("\n").filter((line) => line.includes(".field:has(> select)"));
+    expect(beside.length).toBeGreaterThan(0);
+    for (const line of beside) {
+      expect(line).toContain(":not(.admin-blog-compact-field)");
+      expect(line).toContain(":not(:has(> p))");
+    }
+  });
+
+  it("keeps the blue border on the Gallery lists that bulk edit will change", () => {
+    const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+    expect(css).toMatch(/is-bulk-target select[^{]*\{\s*border-color:/);
+  });
+
+  it("keeps the Quality list colours, and puts a label above a box when the window is narrow", () => {
+    const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+    expect(css).toContain("select:not(.polls-quality-select)");
+    expect(css).toMatch(/\.field:has\(> select\)[^{]*\{\s*display: flex;\s*flex-wrap: wrap;/);
+    expect(css).toContain("minmax(min(100%, var(--field-w-short)), 1fr)");
+    const beside = css.split("\n").filter((line) => line.includes(".field:has(> select)"));
+    for (const line of beside) expect(line).toContain(":not(.admin-blog-editor-sidebar .field)");
+  });
+});

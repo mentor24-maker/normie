@@ -469,3 +469,236 @@
 .alphire-admin .btn:not(.alphire-admin-builder .btn) svg {
   flex: 0 0 auto;
 }
+/* Forms (Alphire UX 6). A short setting keeps its label beside it, a text box
+   takes its label above; every box has one look and a width set by what goes in
+   it. Not applied to the page builder, the portal or the public pages. */
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > span {
+  max-width: var(--field-label-max);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  color: var(--ink-secondary);
+}
+
+/* Beside while there is room; the label drops above the box when there is not. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> select):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="number"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="color"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="date"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="datetime-local"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="time"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* Every label beside its box takes the same width, so the boxes start in one column. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> select):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="number"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="date"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="datetime-local"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="time"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) > span {
+  flex: 0 0 min(var(--field-label-max), 100%);
+}
+
+/* A colour swatch keeps its size; the code box beside it takes a short width. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-color-inputs input[type="color"] {
+  width: 48px;
+  flex: 0 0 auto;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-color-field .admin-poll-color-inputs input[type="text"] {
+  flex: 0 1 var(--field-w-short);
+}
+
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="url"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="email"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="password"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="tel"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="number"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="date"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--field-pad-y) var(--field-pad-x);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-input);
+  background: var(--bg-input);
+  box-shadow: none;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="url"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="email"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="password"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="tel"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="number"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="date"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="url"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="email"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="password"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="tel"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="number"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="date"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *):focus-visible {
+  border-color: var(--ink-primary);
+  outline: 1px solid var(--ink-primary);
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="url"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="email"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="password"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="tel"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="number"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="date"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="url"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="email"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="password"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="tel"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="number"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="date"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *)[readonly] {
+  background: var(--bg-hover);
+  color: var(--ink-muted);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="text"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="search"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="url"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="email"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="password"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="tel"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input:not([type]):not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > textarea:not(.builder-rich-text-shell *) {
+  width: var(--field-w-long);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="number"]:not(.builder-rich-text-shell *) {
+  width: var(--field-w-number);
+  min-width: min(var(--field-w-number), 100%);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > select:not(.polls-quality-select):not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="date"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="datetime-local"]:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="time"]:not(.builder-rich-text-shell *) {
+  width: var(--field-w-short);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *) {
+  min-height: calc(var(--btn-height) * 3);
+  resize: vertical;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="color"] {
+  box-sizing: border-box;
+  width: var(--field-w-number);
+  height: var(--btn-height);
+  padding: var(--space-1);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-input);
+  background: var(--bg-input);
+  cursor: pointer;
+}
+
+/* A checkbox or radio sits left of its label, one per line (6.7). */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms label:has(> input[type="checkbox"]):not([class*="gallery-filter"]),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms label:has(> input[type="radio"]):not([class*="gallery-filter"]) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-base);
+  font-weight: 400;
+  color: var(--ink-primary);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms label:not([class*="gallery-filter"]) > input[type="checkbox"],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms label:not([class*="gallery-filter"]) > input[type="radio"] {
+  order: -1;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .polls-filter-check > span {
+  font-size: var(--text-base);
+  font-weight: 400;
+  color: var(--ink-primary);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-size-settings-row {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--field-w-short)), 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .polls-option-editor-row > textarea {
+  flex: 0 1 var(--field-w-long);
+  width: var(--field-w-long);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-gutter-field {
+  max-width: 100%;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .polls-option-editor-row {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+/* A list that bulk edit will change keeps its blue border. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-gallery-filter-field-stacked.is-bulk-target select:not(.polls-quality-select):not(.builder-rich-text-shell *):not(:focus-visible) {
+  border-color: var(--link-ink);
+}
+
+/* A help line under a box spans the full width, under the box. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > p {
+  grid-column: 1 / -1;
+  max-width: none;
+}

@@ -106,6 +106,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
     <div className="admin-survey-interstitial-fields">
       <BuilderSettingRow fullWidth label="Header Label">
         <input
+          aria-label="Header Label"
           className="admin-game-reward-field-medium"
           type="text"
           value={normalized.headerLabel}
@@ -116,6 +117,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
       <BuilderSettingRow fullWidth label="Show Every">
         <div className="admin-survey-inline-number-field">
           <input
+            aria-label="Show Every, in Polls Answered"
             className="admin-game-reward-field-number"
             min="1"
             type="number"
@@ -129,6 +131,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
       </BuilderSettingRow>
       <BuilderSettingRow fullWidth label="Instructions">
         <textarea
+          aria-label="Instructions"
           className="admin-game-reward-field-textarea"
           value={instructionsHtmlToPlainText(normalized.instructionsHtml)}
           onChange={(event) =>
@@ -158,6 +161,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
             </div>
             <BuilderSettingRow fullWidth label="Prompt">
               <input
+                aria-label={`Prompt for question ${questionIndex + 1}`}
                 className="admin-game-reward-field-medium"
                 type="text"
                 value={question.prompt}
@@ -170,6 +174,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
                 <BuilderSettingRow fullWidth key={option.id} label={`Option ${optionIndex + 1}`}>
                   <div className="admin-survey-option-row">
                     <input
+                      aria-label={`Option ${optionIndex + 1} for question ${questionIndex + 1}`}
                       className="admin-game-reward-field-medium"
                       type="text"
                       value={option.label}

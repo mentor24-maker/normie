@@ -777,6 +777,19 @@ export function AdminBlogWorkspace() {
                 ))}
               </select>
             </label>
+            <button
+              className="btn"
+              disabled={!hasActivePostFilters}
+              onClick={() => {
+                setFilterTitle("");
+                setFilterStatus("");
+                setFilterPrimaryTopicId("");
+                setFilterPrimaryCategoryId("");
+              }}
+              type="button"
+            >
+              Clear
+            </button>
           </div>
           {hasActivePostFilters ? (
             <p className="admin-products-filter-summary">
