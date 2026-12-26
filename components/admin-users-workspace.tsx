@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -504,11 +505,18 @@ export function AdminUsersWorkspace({
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function handleDelete(user: DirectoryRecord) {
-    const deleteDetail = directoryKind === "users"
-      ? " This will also delete the player's poll responses and profile data."
-      : "";
-    const confirmed = window.confirm(`Delete ${user.email}?${deleteDetail} This cannot be undone.`);
+    const isPlayer = directoryKind === "users";
+    const confirmed = await confirm({
+      title: `Delete ${user.email}?`,
+      message: isPlayer
+        ? "The player's poll responses and profile data are deleted with them. This cannot be undone."
+        : "This cannot be undone.",
+      confirmLabel: isPlayer ? "Delete Player" : "Delete Team Member",
+      tone: "danger"
+    });
 
     if (!confirmed) {
       return;
@@ -545,6 +553,7 @@ export function AdminUsersWorkspace({
 
   return (
     <section className="admin-stack">
+      {dialog}
       <section className="admin-section">
         <div className="admin-toolbar alphire-admin-title-row">
           <div>

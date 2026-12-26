@@ -97,7 +97,7 @@ still green and Delete still red, so their meaning holds.
 
 ## Where Normie's admin stands
 
-So far this covers rulebook sections 2, 3, 4 and 7.1 to 7.4, the slim bar, and forms (6) on every admin screen. Dialogs and tables follow in later tickets; until each lands, those
+So far this covers rulebook sections 2, 3, 4, 9 and 7.1 to 7.4, the slim bar, and forms (6) on every admin screen. Tables follow in a later ticket; until each lands, those
 parts keep the classes they have and new work follows the rulebook.
 
 | Rule | Where it stands |
@@ -124,6 +124,7 @@ parts keep the classes they have and new work follows the rulebook.
 | 7.2 After a Save | A small card (fades after three seconds, nothing to close). It does not scroll the page: see the exception below |
 | 7.3 Each message names its thing | Met for saves and deletes of polls, posts, topics, categories, tags, products, people and the Game screen's items |
 | 7.4 An empty list says what it would hold and why it is empty | Met on the Polls, Blog, Gallery, Shop, Users, Team, Crypto holders and Game lists. A list that failed to load says "The list could not be loaded, so it is not shown" in its table, never "none yet"; the Game screen draws no section at all when its load failed |
+| 9.1 to 9.3 Dialogs | Met: every question on the admin screens is `components/admin-confirm-dialog.tsx` (`useAdminConfirm`), never the browser's own box; `lib/admin-dialogs.test.ts` fails for a `confirm(`, `alert(` or `prompt(` in an admin file (the builder's and the rich text editor's are out of scope). It names the thing and says what goes with it, is as wide as its content (never over 75% of the screen, text no wider than 56 characters), sits on the surface colour, closes with the corner × and Escape, keeps Tab inside, starts on Cancel and gives focus back to the button that opened it. Delete is red, Publish green, any other choice blue (3.9). The Gallery's file window, the poll picker and the product picture take the same box and scroll up and down inside it, never sideways |
 | 1.1 Title Case for buttons and headings | Met for the new bar, titles and tiles |
 
 ## Buttons that draw themselves (3.11)

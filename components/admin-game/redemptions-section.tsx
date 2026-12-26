@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
@@ -335,8 +336,16 @@ export function RedemptionsSection({
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function deleteReward(reward: GameReward) {
-    if (!window.confirm(`Delete reward "${reward.name}"?`)) return;
+    const confirmed = await confirm({
+      title: `Delete reward "${reward.name}"?`,
+      message: "This cannot be undone.",
+      confirmLabel: "Delete Reward",
+      tone: "danger"
+    });
+    if (!confirmed) return;
     setIsSaving(true);
     const action = `deleteReward:${reward.id}`;
     reporter.begin(action);
@@ -420,6 +429,7 @@ export function RedemptionsSection({
 
   return (
       <>
+      {dialog}
       <section className="admin-section">
         <div className="admin-toolbar">
           <div>

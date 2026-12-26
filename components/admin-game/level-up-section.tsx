@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
@@ -274,8 +275,16 @@ export function LevelUpSection({
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function deleteLevelUpRule(rule: GameLevelUpRule) {
-    if (!window.confirm(`Delete level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}?`)) return;
+    const confirmed = await confirm({
+      title: `Delete level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}?`,
+      message: "This cannot be undone.",
+      confirmLabel: "Delete Rule",
+      tone: "danger"
+    });
+    if (!confirmed) return;
     setIsSaving(true);
     const action = `deleteLevelUpRule:${rule.id}`;
     reporter.begin(action);
@@ -293,7 +302,13 @@ export function LevelUpSection({
   }
 
   async function deleteProgressiveFeature(feature: GameProgressiveFeature) {
-    if (!window.confirm(`Delete progressive feature "${feature.name}"?`)) return;
+    const confirmed = await confirm({
+      title: `Delete progressive feature "${feature.name}"?`,
+      message: "This cannot be undone.",
+      confirmLabel: "Delete Feature",
+      tone: "danger"
+    });
+    if (!confirmed) return;
     setIsSaving(true);
     const action = `deleteProgressiveFeature:${feature.id}`;
     reporter.begin(action);
@@ -407,7 +422,13 @@ export function LevelUpSection({
   }
 
   async function deleteLevelEvent(event: GameLevelEvent) {
-    if (!window.confirm(`Delete event "${event.eventName}"?`)) return;
+    const confirmed = await confirm({
+      title: `Delete event "${event.eventName}"?`,
+      message: "This cannot be undone.",
+      confirmLabel: "Delete Event",
+      tone: "danger"
+    });
+    if (!confirmed) return;
     setIsSaving(true);
     const action = `deleteLevelEvent:${event.id}`;
     reporter.begin(action);
@@ -543,6 +564,7 @@ export function LevelUpSection({
 
   return (
       <>
+      {dialog}
       <section className="admin-section">
         <div className="admin-toolbar">
           <div>

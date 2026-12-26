@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
@@ -101,8 +102,16 @@ export function InterstitialsSection({
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function deleteInterstitial(interstitial: GameInterstitial) {
-    if (!window.confirm(`Delete interstitial "${interstitial.name}"?`)) return;
+    const confirmed = await confirm({
+      title: `Delete interstitial "${interstitial.name}"?`,
+      message: "Any answers players have saved to it are deleted too. This cannot be undone.",
+      confirmLabel: "Delete Interstitial",
+      tone: "danger"
+    });
+    if (!confirmed) return;
     setIsSaving(true);
     const action = `deleteInterstitial:${interstitial.id}`;
     reporter.begin(action);
@@ -126,6 +135,7 @@ export function InterstitialsSection({
 
   return (
     <section className="admin-section">
+      {dialog}
       <div className="admin-toolbar">
         <div>
           <div className="panel-label">Interstitials</div>
