@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { useEffect, useState } from "react";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
@@ -56,10 +57,16 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
     void loadCandidates();
   }, []);
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function handleRepair() {
-    const confirmed = window.confirm(
-      `Repair ${candidates.length} legacy poll row(s)? This will move the current poll question into category, promote the first option into the actual question, and drop that first option from the answers.`
-    );
+    const confirmed = await confirm({
+      title: `Repair ${candidates.length} legacy poll row(s)?`,
+      message:
+        "For each one, the current poll question moves into the category, the first option becomes the question, and that option is dropped from the answers.",
+      confirmLabel: "Repair Polls",
+      tone: "choice"
+    });
 
     if (!confirmed) {
       return;
@@ -98,6 +105,7 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
   return (
     <section className="admin-section">
       <div className="panel-label">Legacy Data Check</div>
+      {dialog}
       <h2>Poll structure repair</h2>
       <p className="page-copy admin-copy">
         The intended model is a linked poll category, with the actual prompt in

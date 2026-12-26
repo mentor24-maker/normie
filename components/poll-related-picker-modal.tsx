@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useDialogBehaviour } from "@/components/admin-confirm-dialog";
+import { CloseIcon } from "@/components/admin-icons";
 
 export type PollRelatedPickerItem = {
   id: string;
@@ -34,16 +36,8 @@ export function PollRelatedPickerModal({
     setDraftIds(selectedIds);
   }
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehaviour(panelRef, onClose);
 
   const filteredPolls = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -72,6 +66,8 @@ export function PollRelatedPickerModal({
       <div
         className="poll-related-picker-modal"
         onClick={(event) => event.stopPropagation()}
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="poll-related-picker-title"
@@ -81,8 +77,8 @@ export function PollRelatedPickerModal({
             <div className="panel-label">Related Polls</div>
             <h3 id="poll-related-picker-title">Select polls to relate</h3>
           </div>
-          <button className="btn" onClick={onClose} type="button">
-            Cancel
+          <button aria-label="Close" className="btn btn-sm admin-dialog-close" onClick={onClose} type="button">
+            <CloseIcon />
           </button>
         </div>
 
@@ -119,16 +115,21 @@ export function PollRelatedPickerModal({
           <span className="poll-related-picker-count">
             {draftIds.length} poll{draftIds.length === 1 ? "" : "s"} selected
           </span>
-          <button
-            className="btn btn-save"
-            onClick={() => {
-              onApply(draftIds);
-              onClose();
-            }}
-            type="button"
-          >
-            Apply Selection
-          </button>
+          <div className="poll-related-picker-footer-actions">
+            <button className="btn" onClick={onClose} type="button">
+              Cancel
+            </button>
+            <button
+              className="btn btn-save"
+              onClick={() => {
+                onApply(draftIds);
+                onClose();
+              }}
+              type="button"
+            >
+              Apply Selection
+            </button>
+          </div>
         </div>
       </div>
     </div>

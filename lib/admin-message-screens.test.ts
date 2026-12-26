@@ -134,7 +134,6 @@ describe("removing topics: only the refused ones are named, and a retry clears t
   }
 
   it("B is refused with A, then removed alone: the page says so and keeps no error", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     let bRefusals = 1;
     await act(async () => {
       root.render(
@@ -145,10 +144,12 @@ describe("removing topics: only the refused ones are named, and a retry clears t
     await click(boxes()[0]);
     await click(boxes()[1]);
     await click(buttonNamed("Delete selected (2)"));
+    await click(buttonNamed("Delete topics"));
     expect(errorsOnPage()).toEqual(['Could not delete topic "Beta": In use.']);
     expect(boxes().map((box) => box.checked)).toEqual([false, true]);
 
     await click(buttonNamed("Delete selected (1)"));
+    await click(buttonNamed("Delete topic"));
     expect(errorsOnPage()).toEqual([]);
     expect(container.textContent).toContain('Topic "Beta" deleted.');
   });

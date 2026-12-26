@@ -1,0 +1,3 @@
+## 2026-12-26 — Keep the admin dialogs inside the screen on a phone
+
+The new question box and the three windows opened from the admin (the Gallery's file details, the poll picker and the product picture) could run off the side of a small screen, hiding the Delete button and the corner ×. The dark layer behind each window let long text stretch it wider than the screen. All four layers now have one column that can never be wider than the screen, and a test keeps that rule in place. Measured in a real browser with made-up data at 1400, 900 and 375 pixels wide, the question box, the product picture and the poll picker (with a very long question) all sit inside the screen with their × and main button reachable.

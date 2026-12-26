@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { useState } from "react";
 import { parseAdminJsonResponse, readAdminJson } from "@/lib/admin-fetch";
 import { normalizeBlogSlugInput, slugifyBlogText } from "@/lib/blog";
@@ -118,13 +119,23 @@ export function AdminBlogTaxonomyList({
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function bulkDelete() {
     if (selectedCount === 0) {
       return;
     }
 
     const noun = selectedCount === 1 ? label : `${label}s`;
-    const confirmed = window.confirm(`Delete ${selectedCount} selected ${noun}?`);
+    const names = [...selectedIds]
+      .map((id) => items.find((item) => item.id === id)?.name)
+      .filter((name): name is string => Boolean(name));
+    const confirmed = await confirm({
+      title: `Delete ${selectedCount} selected ${noun}?`,
+      message: names.length > 0 ? `${names.join(", ")}. This cannot be undone.` : "This cannot be undone.",
+      confirmLabel: `Delete ${selectedCount === 1 ? label : `${label}s`}`,
+      tone: "danger"
+    });
 
     if (!confirmed) {
       return;
@@ -290,6 +301,7 @@ export function AdminBlogTaxonomyList({
 
   return (
     <div className="admin-blog-taxonomy-manage">
+      {dialog}
       {columns > 1 ? (
         <div className="admin-blog-taxonomy-columns">
           {columnGroups.map((columnItems, columnIndex) => (

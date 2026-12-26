@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
@@ -150,8 +151,16 @@ export function ScoringSection({
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function deleteScoringRule(scoringRule: GameScoringRule) {
-    if (!window.confirm(`Delete scoring rule "${scoringRule.scoreName}"?`)) return;
+    const confirmed = await confirm({
+      title: `Delete scoring rule "${scoringRule.scoreName}"?`,
+      message: "This cannot be undone.",
+      confirmLabel: "Delete Rule",
+      tone: "danger"
+    });
+    if (!confirmed) return;
     setIsSaving(true);
     const action = `deleteScoringRule:${scoringRule.id}`;
     reporter.begin(action);
@@ -170,6 +179,7 @@ export function ScoringSection({
 
   return (
     <section className="admin-section">
+      {dialog}
       <div className="admin-toolbar">
         <div>
           <div className="panel-label">Scoring</div>

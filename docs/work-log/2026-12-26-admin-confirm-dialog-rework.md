@@ -1,0 +1,3 @@
+## 2026-12-26 — Replace the browser pop-ups on Normie's admin screens with one shared dialog (review fixes)
+
+Review sent the dialog work back with four fixes, now done. Deleting a survey's question now says that players' saved answers go with it. Deleting files from the Gallery now names the files (up to five, then "and N more"). Pressing Tab inside a window no longer escapes to the page behind, even after clicking plain text, because the keyboard rule now listens on the whole page. The related-polls picker and the Shop picture window now trap the keyboard too, and the picker has the same corner × as the other windows, with Cancel beside Apply Selection.
