@@ -6,6 +6,7 @@ import type { BuilderProductRecord } from "@/lib/builder-template";
 import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
 import { DeleteIcon, EditIcon } from "@/components/admin-icons";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 
 type ImagePreviewState = {
   url: string;
@@ -337,6 +338,7 @@ export function AdminShopWorkspace() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<ProductSortKey>("updatedAt");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
@@ -383,7 +385,7 @@ export function AdminShopWorkspace() {
       const data = await readAdminJson<{ products?: BuilderProductRecord[]; error?: string }>(response, "Failed to load products.");
       setProducts(data.products ?? []);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load products.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load products.");
       setProducts([]);
     } finally {
       setIsLoading(false);
@@ -393,6 +395,7 @@ export function AdminShopWorkspace() {
   function refreshProducts() {
     setIsLoading(true);
     setError(null);
+    setLoadTrouble(null);
     return loadProducts();
   }
 
@@ -495,8 +498,9 @@ export function AdminShopWorkspace() {
           </div>
         </div>
 
-        {message ? <div className="notice success admin-notice">{message}</div> : null}
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        <AdminResult message={message} error={error} working={isSaving ? "Saving product…" : null} />
+
+        {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 
         {editingProductId === "new" ? (
           <ProductEditor
@@ -626,8 +630,8 @@ export function AdminShopWorkspace() {
                     {isLoading
                       ? "Loading products..."
                       : products.length === 0
-                        ? "No products found."
-                        : "No products match the current filters."}
+                        ? "No products yet: products you add will be listed here."
+                        : "No products match the current filters: clear a filter to see more."}
                   </td>
                 </tr>
               ) : null}

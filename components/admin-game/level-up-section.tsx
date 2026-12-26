@@ -602,7 +602,7 @@ export function LevelUpSection({
                   <td className="empty-cell" colSpan={6}>
                     {isLoading
                       ? "Loading level up rules..."
-                      : "No level up rules found. Create one to define graduation criteria."}
+                      : "No level up rules yet: create one to define when a player graduates."}
                   </td>
                 </tr>
               ) : null}
@@ -709,7 +709,7 @@ export function LevelUpSection({
               {progressiveFeatures.length === 0 ? (
                 <tr>
                   <td className="empty-cell" colSpan={6}>
-                    {isLoading ? "Loading progressive features..." : "No progressive features found."}
+                    {isLoading ? "Loading progressive features..." : "No progressive features yet: the ones you add will be listed here."}
                   </td>
                 </tr>
               ) : null}
@@ -947,8 +947,8 @@ export function LevelUpSection({
                       : levelEvents.length === 0
                         ? eventModules.length === 0
                           ? "No game-triggered Special Effects or Speech Bubble modules found. Save a module with Trigger set to Game first."
-                          : "No events found."
-                        : "No events match the current filters."}
+                          : "No events yet: the ones you add will be listed here."
+                        : "No events match the current filters: clear a filter to see more."}
                   </td>
                 </tr>
               ) : null}

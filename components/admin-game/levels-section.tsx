@@ -417,8 +417,8 @@ export function LevelsSection({
                   {isLoading
                     ? "Loading progression tracks..."
                     : gameLevels.length === 0
-                      ? "No progression tracks found."
-                      : "No progression tracks match the current filters."}
+                      ? "No progression tracks yet: the ones you add will be listed here."
+                      : "No progression tracks match the current filters: clear a filter to see more."}
                 </td>
               </tr>
             ) : null}

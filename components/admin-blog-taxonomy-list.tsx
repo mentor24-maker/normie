@@ -102,8 +102,9 @@ export function AdminBlogTaxonomyList({
       });
       await readAdminJson<{ error?: string }>(response, `Failed to update ${label}.`);
 
+      const updatedName = editDraft.name.trim();
       cancelEdit();
-      onMessage(`${label.charAt(0).toUpperCase()}${label.slice(1)} updated.`);
+      onMessage(`${label.charAt(0).toUpperCase()}${label.slice(1)} "${updatedName}" updated.`);
       await onChanged();
     } catch (saveError) {
       onError(saveError instanceof Error ? saveError.message : `Failed to update ${label}.`);
@@ -241,7 +242,7 @@ export function AdminBlogTaxonomyList({
   }
 
   if (items.length === 0) {
-    return <p className="admin-blog-taxonomy-empty">No {label}s yet.</p>;
+    return <p className="admin-blog-taxonomy-empty">No {label}s yet: the {label}s you add will be listed here.</p>;
   }
 
   return (

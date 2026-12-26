@@ -293,8 +293,8 @@ export function ScoringSection({
                   {isLoading
                     ? "Loading scoring rules..."
                     : scoringRules.length === 0
-                      ? "No scoring rules found."
-                      : "No scoring rules match the current filters."}
+                      ? "No scoring rules yet: the ones you add will be listed here."
+                      : "No scoring rules match the current filters: clear a filter to see more."}
                 </td>
               </tr>
             ) : null}

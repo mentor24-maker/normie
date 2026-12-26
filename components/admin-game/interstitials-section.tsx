@@ -197,7 +197,7 @@ export function InterstitialsSection({
             {sortedInterstitials.length === 0 ? (
               <tr>
                 <td className="empty-cell" colSpan={6}>
-                  {isLoading ? "Loading interstitials..." : "No interstitials found."}
+                  {isLoading ? "Loading interstitials..." : "No interstitials yet: the ones you add will be listed here."}
                 </td>
               </tr>
             ) : null}

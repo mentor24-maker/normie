@@ -10,6 +10,7 @@ import {
 } from "@/components/admin-poll-pod-editor";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { AdminMediaItem } from "@/lib/admin-media";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 import {
   POLL_POD_LABELS,
   POLL_POD_TYPES,
@@ -46,6 +47,7 @@ export function AdminPollSettingsForm() {
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
 
   const activeConfig = pods[activePod];
 
@@ -67,7 +69,7 @@ export function AdminPollSettingsForm() {
 
       setPods(payload.settings?.pods ?? createDefaultPollPods());
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load poll settings.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load poll settings.");
     } finally {
       setIsLoading(false);
     }
@@ -148,8 +150,8 @@ export function AdminPollSettingsForm() {
             </button>
           </div>
         </div>
-        {message ? <div className="notice success admin-notice">{message}</div> : null}
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        <AdminResult message={message} error={error} working={isSaving ? "Saving poll settings…" : null} />
+        {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       </section>
 
       <section className="admin-section">

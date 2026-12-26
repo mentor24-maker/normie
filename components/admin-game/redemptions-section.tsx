@@ -772,8 +772,8 @@ export function RedemptionsSection({
                     {isLoading
                       ? "Loading rewards..."
                       : rewards.length === 0
-                        ? "No rewards found."
-                        : "No rewards match the current filters."}
+                        ? "No rewards yet: the ones you add will be listed here."
+                        : "No rewards match the current filters: clear a filter to see more."}
                   </td>
                 </tr>
               ) : null}

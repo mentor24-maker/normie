@@ -12,6 +12,7 @@ import { normalizeDeepDiveRelatedPollIds } from "@/lib/poll-deep-dive";
 import { sortPollCategoryNames } from "@/lib/load-poll-category-catalog";
 import { usePollCategoryCatalog } from "@/lib/use-poll-category-catalog";
 import { DeleteIcon } from "@/components/admin-icons";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 
 type PollOption = {
   id: string;
@@ -277,7 +278,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
           data.poll!
         ].sort((a, b) => a.order_index - b.order_index)
       );
-      setMessage(isCreating ? "Poll created." : "Poll saved.");
+      setMessage(`Poll "${data.poll.question}" ${isCreating ? "created" : "saved"}.`);
       router.refresh();
       if (isCreating) {
         router.push(`/admin/polls/${data.poll.id}/edit`);
@@ -310,7 +311,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
               Back to Poll Manager
             </Link>
           </div>
-          {error ? <div className="notice error admin-notice">{error}</div> : null}
+          {error ? <AdminInlineNote>{error}</AdminInlineNote> : null}
           <p className="page-copy admin-copy">Poll could not be loaded.</p>
         </section>
       </div>
@@ -340,8 +341,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
           </div>
         </div>
 
-        {message ? <div className="notice success admin-notice">{message}</div> : null}
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        <AdminResult message={message} error={error} working={isSaving ? (isCreating ? `Creating poll…` : `Saving poll…`) : null} />
 
         <div className="admin-poll-editor-fields">
           <label className="field">

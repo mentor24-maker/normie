@@ -29,6 +29,7 @@ import { nextGalleryMediaListSort, type GalleryMediaListSortKey } from "@/lib/ga
 import { useGalleryMarqueeSelection } from "@/lib/use-gallery-marquee-selection";
 import { useGalleryMediaLibrary } from "@/lib/use-gallery-media-library";
 import { useGalleryViewMode } from "@/lib/gallery-view-mode";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 
 function mapMetadataPatch(patch: {
   media_category?: string;
@@ -427,8 +428,6 @@ export function AdminGalleryWorkspace() {
     }
   }
 
-  const displayError = error ?? loadError;
-
   /** Associate / Generate popups — shared by the gallery cards and the list rows. */
   function renderMediaActions(item: AdminMediaItem) {
     if (item.kind !== "image") {
@@ -566,8 +565,8 @@ export function AdminGalleryWorkspace() {
           </div>
         ) : null}
 
-        {message ? <div className="notice success admin-notice">{message}</div> : null}
-        {displayError ? <div className="notice error admin-notice">{displayError}</div> : null}
+        <AdminResult message={message} error={error} working={isUploading ? "Uploading to the gallery…" : null} />
+        {loadError && !error ? <AdminInlineNote>{loadError}</AdminInlineNote> : null}
       </section>
 
       <section className="admin-section">
@@ -585,7 +584,7 @@ export function AdminGalleryWorkspace() {
                 : isLoading && media.length === 0
                   ? "Loading media..."
                   : total === 0
-                    ? "No files match the current filters."
+                    ? "No files match the current filters: clear a filter to see more."
                     : `Showing ${rangeStart}–${rangeEnd} of ${total} file${total === 1 ? "" : "s"}`}
             </p>
           </div>
@@ -652,7 +651,7 @@ export function AdminGalleryWorkspace() {
 
         {viewMode === "list" ? (
           <GalleryMediaListTable
-            emptyMessage="No media found yet."
+            emptyMessage="No media yet: files you upload will be listed here."
             getRowClassName={(item) =>
               selectedStorageNames.has(storageNameForItem(item)) ? "is-bulk-selected" : ""
             }

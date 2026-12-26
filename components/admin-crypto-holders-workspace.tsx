@@ -8,6 +8,7 @@ import { NORMIE_TOKEN_SYMBOL } from "@/lib/normie-token";
 import { sumWalletBalancesUsd } from "@/lib/normie-token-price";
 import { formatNormieTokenAmount } from "@/lib/normie-wallet-balances";
 import { buildNormieWalletSendUrl } from "@/lib/solana-wallet-links";
+import { AdminInlineNote } from "@/components/admin-message-strip";
 
 function formatTimestamp(value: string) {
   const date = new Date(value);
@@ -124,7 +125,7 @@ export function AdminCryptoHoldersWorkspace() {
           </p>
         ) : null}
 
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        {error ? <AdminInlineNote>{error}</AdminInlineNote> : null}
       </section>
 
       <section className="admin-section">

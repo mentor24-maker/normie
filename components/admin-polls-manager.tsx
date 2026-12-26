@@ -24,6 +24,7 @@ import { POLL_COLLECTIONS, type PollCollection } from "@/lib/poll-collections";
 import { POLL_TABLE_THUMB_WIDTH, resolvePollTableThumbnailSrc } from "@/lib/poll-table-thumbnail";
 import { pollStatusLabel } from "@/lib/poll-visibility";
 import { DeleteIcon, EditIcon, OpenIcon } from "@/components/admin-icons";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 
 const STANDARD_UPLOAD_COLUMNS = ["Category", "Question", "Option_A", "Option_B"];
 
@@ -94,6 +95,8 @@ function pollFilterCount(filters: PollFilterState): number {
     filters.requireBlogPost
   ].filter(Boolean).length;
 }
+
+const POLL_QUALITY_LABELS: Record<number, string> = { 1: "Good", 2: "Borderline", 3: "Bad" };
 
 function matchesPollAttributeFilter(require: boolean, hasValue: boolean, invert: boolean): boolean {
   if (!require) {
@@ -168,6 +171,7 @@ export function AdminPollsManager() {
   const [isHiding, setIsHiding] = useState(false);
   const [blogPosts, setBlogPosts] = useState<AdminBlogPostOption[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   // Fetch worker with no synchronous setState; event handlers use
@@ -195,7 +199,7 @@ export function AdminPollsManager() {
       });
       setSelectedPollIds((current) => current.filter((id) => (data.polls ?? []).some((poll) => poll.id === id)));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load polls.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load polls.");
       setPolls([]);
       setMetrics({ questionCount: 0, totalAnswers: 0 });
     } finally {
@@ -206,6 +210,7 @@ export function AdminPollsManager() {
   function refreshPolls() {
     setIsLoading(true);
     setError(null);
+    setLoadTrouble(null);
     setMessage(null);
     return loadPolls();
   }
@@ -417,8 +422,11 @@ export function AdminPollsManager() {
 
   async function updatePollQuality(pollId: string, quality: number) {
     const previousPolls = polls;
+    const pollQuestion = polls.find((poll) => poll.id === pollId)?.question ?? "this poll";
+    const qualityLabel = POLL_QUALITY_LABELS[quality] ?? String(quality);
     setPolls((current) => current.map((poll) => (poll.id === pollId ? { ...poll, quality } : poll)));
     setError(null);
+    setMessage(null);
 
     try {
       const response = await fetch(`/api/admin/polls/${pollId}/quality`, {
@@ -434,9 +442,15 @@ export function AdminPollsManager() {
       if (!response.ok) {
         throw new Error(data.error ?? "Failed to update quality.");
       }
+
+      setMessage(`Saved quality "${qualityLabel}" for poll "${pollQuestion}".`);
     } catch (updateError) {
       setPolls(previousPolls);
-      setError(updateError instanceof Error ? updateError.message : "Failed to update quality.");
+      setError(
+        `Could not save quality for poll "${pollQuestion}": ${
+          updateError instanceof Error ? updateError.message : "Failed to update quality."
+        }`
+      );
     }
   }
 
@@ -493,7 +507,9 @@ export function AdminPollsManager() {
           </div>
         </div>
 
-      {message ? <div className="notice success admin-notice">{message}</div> : null}
+      <AdminResult message={message} error={error} working={isDeleting ? "Deleting polls…" : isHiding ? "Hiding polls…" : null} />
+
+      {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       {deleteDialog ? (
         <section className="admin-section admin-polls-delete-dialog">
           <div className="panel-label">Confirm Delete</div>
@@ -537,7 +553,6 @@ export function AdminPollsManager() {
           </div>
         </section>
       ) : null}
-      {error ? <div className="notice error admin-notice">{error}</div> : null}
 
         {isPurgeOpen ? (
           <section className="admin-polls-purge-shell" aria-label="Stale poll response purge">
@@ -822,7 +837,9 @@ export function AdminPollsManager() {
               {filteredPolls.length === 0 ? (
                 <tr>
                   <td className="empty-cell" colSpan={10}>
-                    No polls found.
+                    {polls.length === 0
+                      ? "No polls yet: polls you create or import will be listed here."
+                      : "No polls match the current filters: clear a filter to see more."}
                   </td>
                 </tr>
               ) : null}

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { AdminMessageProvider } from "@/components/admin-message-strip";
 import { AdminNav } from "@/components/admin-nav";
 import { AdminScreen } from "@/components/admin-screen";
 import { AdminSessionGuard } from "@/components/admin-session-guard";
@@ -29,9 +30,11 @@ export default async function ProtectedAdminLayout({
         </Link>
         <AdminNav />
       </header>
-      <section className="admin-shell admin-shell-wide">
-        <AdminScreen>{children}</AdminScreen>
-      </section>
+      <AdminMessageProvider>
+        <section className="admin-shell admin-shell-wide">
+          <AdminScreen>{children}</AdminScreen>
+        </section>
+      </AdminMessageProvider>
     </main>
   );
 }

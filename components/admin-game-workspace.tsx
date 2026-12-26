@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import type { AdminMediaItem } from "@/lib/admin-media";
 
 import type { GameLevel, GameLevelUpRule, GameLevelEvent, GameEventModule, GameInterstitial, GameProgressiveFeature, GameReward, GameScoringRule } from "@/lib/game-admin";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 
 export function AdminGameWorkspace() {
   const [gameLevels, setGameLevels] = useState<GameLevel[]>([]);
@@ -28,6 +29,7 @@ export function AdminGameWorkspace() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   async function loadGalleryMedia() {
@@ -46,6 +48,7 @@ export function AdminGameWorkspace() {
   async function loadGame() {
     setIsLoading(true);
     setError(null);
+    setLoadTrouble(null);
 
     try {
       const response = await fetch("/api/admin/game", { cache: "no-store" });
@@ -59,7 +62,7 @@ export function AdminGameWorkspace() {
       setScoringRules(data.scoringRules ?? []);
       setInterstitials(data.interstitials ?? []);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load game settings.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load game settings.");
       setGameLevels([]);
       setEventModules([]);
       setLevelUpRules([]);
@@ -99,8 +102,8 @@ export function AdminGameWorkspace() {
             </Link>
           </div>
         </div>
-        {message ? <div className="notice success admin-notice">{message}</div> : null}
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        <AdminResult message={message} error={error} working={isSaving ? "Saving game settings…" : null} />
+        {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
         <div className="admin-game-tile-grid">
           {GAME_SECTION_TILES.map((tile) => (
             <button

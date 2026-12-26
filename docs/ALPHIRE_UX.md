@@ -97,7 +97,7 @@ still green and Delete still red, so their meaning holds.
 
 ## Where Normie's admin stands
 
-So far this covers rulebook sections 2, 3 and 4, the slim bar, and forms (6) on every admin screen. Messages, dialogs and tables follow in later tickets; until each lands, those
+So far this covers rulebook sections 2, 3, 4 and 7.1 to 7.4, the slim bar, and forms (6) on every admin screen. Dialogs and tables follow in later tickets; until each lands, those
 parts keep the classes they have and new work follows the rulebook.
 
 | Rule | Where it stands |
@@ -117,6 +117,13 @@ parts keep the classes they have and new work follows the rulebook.
 | 6.7 Checkbox left of its label, one per line | Met on the poll filters; the poll table's row boxes and the Gallery cards carry an `aria-label` |
 | 6.9 Every filter can be cleared | Met: every filter bar (Polls, Blog, Shop, Gallery, Users, Team and Game's four lists) has a `Clear` at the end of its row |
 | 8.10 A filter bar is one row | Met by `components/admin-filter-bar.tsx` and the filter-bar block of `14-alphire-admin.css`: Search takes the room left (never under 16 characters), pickers narrow, then smaller text and less space; when that is not enough, `Filters (n)` opens a panel and the Gallery's bulk actions become one `Actions` button. The panel folds at 780, 1320 and (Gallery) 1340 pixels of row width, so the full Gallery row shows when the page is at its widest (1360). Search's minimum is worked out from the box's own text size and padding, so 16 characters really fit. On a narrow row (440 wide or less) the bar also uses part of the page margin. Swept every 10 pixels from 360 to 1900 wide, once with the filters empty and once with a search and a filter in use: no bar wraps, runs past the edge, cuts a label or leaves Search under 16 characters. The Gallery's Filters and Actions panels never open together; its Clear stays on for a file selection or a NOT box |
+| 7.1 One message, in one strip | Met: `components/admin-message-strip.tsx` holds the strip under the bar and `lib/admin-messages.ts` the rule for showing and clearing. Every admin screen reports with `<AdminResult message error working />`; `lib/admin-messages.test.ts` fails for a screen that draws its own `notice`. An error stays until its ×; success closes after four seconds. The strip sticks to the top of the window while the page scrolls, so a result is visible from anywhere on a long page |
+| 7.1 An error is never lost | If a newer message takes the strip, the error is written again in red beside its own form, and goes on its × or when the same action is tried again |
+| 7.1 A working line | "Uploading…", "Saving…" and the like stay in the strip until their step ends, however it ends; a message from another form never removes one |
+| 7.1 Trouble loading a list | Said beside the list in a bordered note (`AdminInlineNote`), never in the strip. A page that cannot be drawn says so in place of the page |
+| 7.2 After a Save | A small card (fades after three seconds, nothing to close). It does not scroll the page: see the exception below |
+| 7.3 Each message names its thing | Met for saves and deletes of polls, posts, topics, categories, tags, products, people and the Game screen's items |
+| 7.4 An empty list says what it would hold and why it is empty | Met on the Polls, Blog, Gallery, Shop, Users, Team and Game lists |
 | 1.1 Title Case for buttons and headings | Met for the new bar, titles and tiles |
 
 ## Buttons that draw themselves (3.11)
@@ -124,8 +131,8 @@ parts keep the classes they have and new work follows the rulebook.
 `lib/alphire-ux.test.ts` fails for an admin `<button>` with no kind. These keep
 a look of their own, listed there by class with the reason: the table
 heading's sort button, the Game screen's section tiles, the blog taxonomy name
-that opens its row, the blog paint swatches, a gallery file name and a product
-picture. Tabs (the Blog's views, the poll pod tabs, the Login/Register switch)
+that opens its row, the blog paint swatches, a gallery file name, a product
+picture and the × on a message. Tabs (the Blog's views, the poll pod tabs, the Login/Register switch)
 are `btn` with `is-active` until section 5 covers them; the Gallery's
 Gallery/List switch (`gallery-view-toggle.tsx`) is not touched yet.
 
@@ -136,6 +143,9 @@ them only inside the admin and never inside the builder.
 
 ## Exceptions
 
+- **A row's save does not move the reader's place (7.2).** The rulebook scrolls the page to the top after a Save. On a long list that would throw the reader away from the row they just saved, so the strip sticks to the top of the window instead and the page stays where it is.
+- **A CSV import's report stays in the page.** Rows added, and the diagnostics that say which were skipped and why, are a result to read, so they sit under the import form (`admin-import-report`, `AdminImportDiagnostics`) and not in the strip, which only carries an import's error.
+- **Not in the strip.** The page builder's own messages, the sign-in screen's, the portal's and the public site's keep what they draw today.
 - **Nested label (6.8).** The Gallery filter bar, shared with the builder's gallery pop-up, wraps its NOT checkbox label inside the field's label. It stays until that bar is split from the builder's.
 - **Poll colour boxes (6.2).** A colour swatch and its code box sit together inside `.admin-poll-color-inputs`, so the label stays above them, as on `main`.
 - **Label wrapping setting (6.10).** Not built yet; the rulebook says it comes with sections 6 and 8 in each app.

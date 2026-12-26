@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AdminResult } from "@/components/admin-message-strip";
 
 export function AdminPollResponsePurgePanel() {
   const [isPurging, setIsPurging] = useState(false);
@@ -54,8 +55,7 @@ export function AdminPollResponsePurgePanel() {
         inflate player totals. This removes every player record that does not point at a currently published poll.
       </p>
 
-      {error ? <div className="notice error admin-notice">{error}</div> : null}
-      {message ? <div className="notice success admin-notice">{message}</div> : null}
+      <AdminResult message={message} error={error} working={isPurging ? "Removing stale poll responses…" : null} />
 
       <button
         className="btn"

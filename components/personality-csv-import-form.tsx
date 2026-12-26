@@ -5,6 +5,7 @@ import { AdminImportDiagnostics } from "@/components/admin-import-diagnostics";
 import { AdminPollUploadFileInput } from "@/components/admin-poll-upload-file-input";
 import { parseAdminJsonResponse } from "@/lib/admin-fetch";
 import type { PersonalityImportDiagnostics } from "@/lib/personality-poll-csv-import";
+import { AdminResult } from "@/components/admin-message-strip";
 
 type PersonalityCsvImportFormProps = {
   endpoint: string;
@@ -28,7 +29,7 @@ function formatDiagnostics(diagnostics: PersonalityImportDiagnostics | undefined
 export function PersonalityCsvImportForm({ endpoint, onImported }: PersonalityCsvImportFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [report, setReport] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [diagnostics, setDiagnostics] = useState<string | null>(null);
 
@@ -42,7 +43,7 @@ export function PersonalityCsvImportForm({ endpoint, onImported }: PersonalityCs
     }
 
     setIsSubmitting(true);
-    setMessage(null);
+    setReport(null);
     setError(null);
     setDiagnostics(null);
 
@@ -65,8 +66,8 @@ export function PersonalityCsvImportForm({ endpoint, onImported }: PersonalityCs
         throw new Error(data.error ?? "Import failed.");
       }
 
-      setDiagnostics(null);
-      setMessage(`Imported ${data.createdCount ?? 0} poll row${data.createdCount === 1 ? "" : "s"}.`);
+      setDiagnostics(data.diagnostics ? formatDiagnostics(data.diagnostics) : null);
+      setReport(`Imported ${data.createdCount ?? 0} poll row${data.createdCount === 1 ? "" : "s"} from ${file.name}.`);
       setFile(null);
       await onImported?.();
     } catch (submitError) {
@@ -87,8 +88,8 @@ export function PersonalityCsvImportForm({ endpoint, onImported }: PersonalityCs
         {isSubmitting ? "Importing..." : "Upload CSV"}
       </button>
 
-      {message ? <div className="notice success admin-notice admin-poll-upload-feedback">{message}</div> : null}
-      {error ? <div className="notice error admin-notice admin-poll-upload-feedback">{error}</div> : null}
+      <AdminResult error={error} working={isSubmitting ? `Importing ${file?.name ?? "the CSV file"}…` : null} />
+      {report ? <p className="admin-import-report" role="status">{report}</p> : null}
       {diagnostics ? (
         <AdminImportDiagnostics diagnostics={diagnostics} onDismiss={() => setDiagnostics(null)} />
       ) : null}

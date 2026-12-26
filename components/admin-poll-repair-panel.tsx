@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminResult } from "@/components/admin-message-strip";
 
 type RepairCandidate = {
   id: string;
@@ -104,8 +105,7 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
         option.
       </p>
 
-      {message ? <div className="notice success admin-notice">{message}</div> : null}
-      {error ? <div className="notice error admin-notice">{error}</div> : null}
+      <AdminResult message={message} error={error} working={isRepairing ? "Repairing polls…" : null} />
 
       {candidates.length > 0 ? (
         <>

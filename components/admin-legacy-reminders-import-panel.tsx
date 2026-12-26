@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BuilderPageRecord } from "@/lib/builder-template";
 import { readAdminJson } from "@/lib/admin-fetch";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 
 type LegacyReminderImportStatus = {
   slug: string;
@@ -40,6 +41,7 @@ export function AdminLegacyRemindersImportPanel({
   const [status, setStatus] = useState<LegacyReminderImportStatus | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isImporting, setIsImporting] = useState(false);
 
@@ -52,6 +54,7 @@ export function AdminLegacyRemindersImportPanel({
     setPrevSlug(normalizedSlug);
     setIsLoading(true);
     setError(null);
+    setLoadTrouble(null);
   }
 
   // Fetch worker with no synchronous setState; event handlers use
@@ -70,7 +73,7 @@ export function AdminLegacyRemindersImportPanel({
       setStatus(data);
     } catch (loadError) {
       setStatus(null);
-      setError(loadError instanceof Error ? loadError.message : "Failed to load reminder import status.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load reminder import status.");
     } finally {
       setIsLoading(false);
     }
@@ -79,6 +82,7 @@ export function AdminLegacyRemindersImportPanel({
   const refreshStatus = useCallback(() => {
     setIsLoading(true);
     setError(null);
+    setLoadTrouble(null);
     return loadStatus();
   }, [loadStatus]);
 
@@ -135,8 +139,8 @@ export function AdminLegacyRemindersImportPanel({
       </p>
 
       {isLoading ? <p className="panel-copy">Checking reminder storage…</p> : null}
-      {error ? <div className="notice error">{error}</div> : null}
-      {message ? <div className="notice success">{message}</div> : null}
+      <AdminResult message={message} error={error} working={isImporting ? "Importing legacy reminders…" : null} />
+      {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 
       {status ? (
         <dl className="admin-legacy-reminders-import-stats">

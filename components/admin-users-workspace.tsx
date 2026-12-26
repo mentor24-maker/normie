@@ -13,6 +13,7 @@ import { PUBLIC_USER_STATUSES, type PublicUserRecord, type PublicUserStatus } fr
 import { formatPlayerLastSignIn } from "@/lib/player-email-confirmation";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { DeleteIcon, EditIcon, ResendIcon } from "@/components/admin-icons";
+import { AdminInlineNote, AdminResult } from "@/components/admin-message-strip";
 
 type PollPickerRow = {
   id: string;
@@ -267,7 +268,7 @@ export function AdminUsersWorkspace({
   newButtonLabel = "New User",
   createButtonLabel = "Create User",
   directoryTitle = "All Users",
-  emptyMessage = "No users found.",
+  emptyMessage = "No users yet: people who sign up or are added will be listed here.",
   initialSelectedUserId = ""
 }: AdminUsersWorkspaceProps) {
   const [users, setUsers] = useState<DirectoryRecord[]>([]);
@@ -278,6 +279,7 @@ export function AdminUsersWorkspace({
   const [isInviting, setIsInviting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [testerPollOptions, setTesterPollOptions] = useState<PollPickerRow[]>([]);
   const [isLoadingTesterPolls, setIsLoadingTesterPolls] = useState(false);
@@ -334,6 +336,7 @@ export function AdminUsersWorkspace({
   const loadUsers = useCallback(async function loadUsers() {
     setIsLoading(true);
     setError(null);
+    setLoadTrouble(null);
 
     try {
       const response = await fetch(apiPath, { cache: "no-store" });
@@ -345,7 +348,7 @@ export function AdminUsersWorkspace({
 
       setUsers(data.users ?? []);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load users.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load users.");
       setUsers([]);
     } finally {
       setIsLoading(false);
@@ -397,7 +400,7 @@ export function AdminUsersWorkspace({
 
       setTesterPollOptions(data.polls ?? []);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load polls.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load polls.");
       setTesterPollOptions([]);
     } finally {
       setIsLoadingTesterPolls(false);
@@ -446,7 +449,7 @@ export function AdminUsersWorkspace({
         throw new Error(data.error ?? "Failed to save user.");
       }
 
-      setMessage(selectedUserId ? "User updated." : `${createButtonLabel.replace(/^Create /, "")} created.`);
+      setMessage(`${selectedUserId ? "Updated" : "Created"} ${form.email}.`);
       await loadUsers();
 
       if (data.user?.id) {
@@ -525,7 +528,7 @@ export function AdminUsersWorkspace({
         resetForm();
       }
 
-      setMessage("User deleted.");
+      setMessage(`Deleted ${user.email}.`);
       await loadUsers();
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Failed to delete user.");
@@ -692,7 +695,7 @@ export function AdminUsersWorkspace({
             <div className="field admin-form-notes">
               <span>Crypto Wallets</span>
               {selectedUser.cryptoWallets.length === 0 ? (
-                <p className="page-copy admin-copy">No wallets registered.</p>
+                <p className="page-copy admin-copy">No wallets yet: this person has not registered one.</p>
               ) : (
                 <ul className="admin-crypto-wallet-list">
                   {selectedUser.cryptoWallets.map((wallet) => (
@@ -706,8 +709,9 @@ export function AdminUsersWorkspace({
           ) : null}
         </div>
 
-        {message ? <div className="notice success admin-notice">{message}</div> : null}
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        <AdminResult message={message} error={error} working={isSaving ? "Saving user…" : isInviting ? "Sending invitation…" : isDeleting ? "Deleting user…" : null} />
+
+        {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       </section>
 
       <section className="admin-section">
@@ -933,7 +937,7 @@ export function AdminUsersWorkspace({
               {sortedUsers.length === 0 ? (
                 <tr>
                   <td className="empty-cell" colSpan={directoryKind === "users" ? 8 : 6}>
-                    {hasActiveFilters ? "No users match the current filters." : emptyMessage}
+                    {hasActiveFilters ? "No users match the current filters: clear a filter to see more." : emptyMessage}
                   </td>
                 </tr>
               ) : null}
