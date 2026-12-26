@@ -18,9 +18,12 @@ type AdminBlogTaxonomyListProps = {
   label: string;
   columns?: number;
   disabled?: boolean;
+  /** The lists could not be loaded: say so, never "none yet". */
+  loadFailed?: boolean;
   onChanged: () => void | Promise<void>;
-  onError: (message: string) => void;
-  onMessage: (message: string) => void;
+  /** `action` says which item and which action the words are about, such as "edit:<id>". */
+  onError: (message: string, action: string) => void;
+  onMessage: (message: string, action: string) => void;
 };
 
 function partitionRoundRobin<T>(list: T[], columnCount: number): T[][] {
@@ -43,6 +46,7 @@ export function AdminBlogTaxonomyList({
   label,
   columns = 1,
   disabled = false,
+  loadFailed = false,
   onChanged,
   onError,
   onMessage
@@ -89,7 +93,8 @@ export function AdminBlogTaxonomyList({
     }
 
     setIsBusy(true);
-    onError("");
+    const editAction = `edit:${editingId}`;
+    onError("", editAction);
 
     try {
       const response = await fetch(apiPath(resource, editingId), {
@@ -102,11 +107,12 @@ export function AdminBlogTaxonomyList({
       });
       await readAdminJson<{ error?: string }>(response, `Failed to update ${label}.`);
 
+      const updatedName = editDraft.name.trim();
       cancelEdit();
-      onMessage(`${label.charAt(0).toUpperCase()}${label.slice(1)} updated.`);
+      onMessage(`${label.charAt(0).toUpperCase()}${label.slice(1)} "${updatedName}" updated.`, editAction);
       await onChanged();
     } catch (saveError) {
-      onError(saveError instanceof Error ? saveError.message : `Failed to update ${label}.`);
+      onError(`Could not update ${label} "${editDraft.name.trim()}": ${saveError instanceof Error ? saveError.message : `Failed to update ${label}.`}`, editAction);
     } finally {
       setIsBusy(false);
     }
@@ -125,10 +131,19 @@ export function AdminBlogTaxonomyList({
     }
 
     setIsBusy(true);
-    onError("");
+    const ids = [...selectedIds];
+    const doneAction = `deleted:${[...ids].sort().join(",")}`;
+    const deletedNames = ids
+      .map((id) => items.find((item) => item.id === id)?.name)
+      .filter((name): name is string => Boolean(name));
+    // Each refused item keeps its own error, so trying one of them again clears only its own.
+    for (const id of ids) {
+      onError("", `delete:${id}`);
+    }
+    onError("", doneAction);
+    let refused = false;
 
     try {
-      const ids = [...selectedIds];
       const results = await Promise.all(
         ids.map(async (id) => {
           const response = await fetch(apiPath(resource, id), { method: "DELETE" });
@@ -152,7 +167,18 @@ export function AdminBlogTaxonomyList({
       const failures = results.filter((result) => !result.ok);
 
       if (failures.length > 0) {
-        throw new Error(failures[0]?.error ?? `Failed to delete some ${label}s.`);
+        refused = true;
+        setSelectedIds(new Set(failures.map((failure) => failure.id)));
+        for (const failure of failures) {
+          const name = items.find((item) => item.id === failure.id)?.name;
+          onError(
+            `Could not delete ${name ? `${label} "${name}"` : `a ${label}`}: ${failure.error ?? `Failed to delete ${label}.`}`,
+            `delete:${failure.id}`
+          );
+        }
+        // What did get deleted is gone from the list now, so the list is read again.
+        await onChanged();
+        return;
       }
 
       setSelectedIds(new Set());
@@ -161,14 +187,28 @@ export function AdminBlogTaxonomyList({
         cancelEdit();
       }
 
+      const capitalLabel = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
       onMessage(
         results.length === 1
-          ? `${label.charAt(0).toUpperCase()}${label.slice(1)} deleted.`
-          : `${results.length} ${label}s deleted.`
+          ? deletedNames[0]
+            ? `${capitalLabel} "${deletedNames[0]}" deleted.`
+            : `${capitalLabel} deleted.`
+          : deletedNames.length === results.length
+            ? `${results.length} ${label}s deleted: ${deletedNames.map((name) => `"${name}"`).join(", ")}.`
+            : `${results.length} ${label}s deleted.`,
+        doneAction
       );
       await onChanged();
     } catch (deleteError) {
-      onError(deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`);
+      if (!refused) {
+        for (const id of ids) {
+          const name = items.find((item) => item.id === id)?.name;
+          onError(
+            `Could not delete ${name ? `${label} "${name}"` : `a ${label}`}: ${deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`}`,
+            `delete:${id}`
+          );
+        }
+      }
     } finally {
       setIsBusy(false);
     }
@@ -240,8 +280,12 @@ export function AdminBlogTaxonomyList({
     );
   }
 
+  if (items.length === 0 && loadFailed) {
+    return <p className="admin-blog-taxonomy-empty">The {label}s could not be loaded, so they are not shown: see the note above.</p>;
+  }
+
   if (items.length === 0) {
-    return <p className="admin-blog-taxonomy-empty">No {label}s yet.</p>;
+    return <p className="admin-blog-taxonomy-empty">No {label}s yet: the {label}s you add will be listed here.</p>;
   }
 
   return (

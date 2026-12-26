@@ -196,6 +196,102 @@
   outline-offset: 2px;
 }
 
+/* The message strip: one result at a time, under the bar (Alphire UX 7.1). */
+.alphire-admin .admin-message-strip,
+.alphire-admin .admin-result-displaced {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  width: min(1440px, 100%);
+  margin: 0 auto var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  color: var(--btn-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  border-radius: var(--radius-input);
+}
+
+.alphire-admin .admin-message-strip {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.alphire-admin .admin-message-strip-success,
+.alphire-admin .admin-message-strip-saved {
+  background: var(--message-success);
+}
+
+.alphire-admin .admin-message-strip-error,
+.alphire-admin .admin-result-displaced {
+  background: var(--message-error);
+}
+
+.alphire-admin .admin-message-strip-info,
+.alphire-admin .admin-message-strip-working {
+  background: var(--message-info);
+}
+
+/* After a Save the strip is a small card that fades by itself (Alphire UX 7.2). */
+.alphire-admin .admin-message-strip-saved {
+  width: fit-content;
+  max-width: min(1440px, 100%);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.alphire-admin .admin-message-strip-text,
+.alphire-admin .admin-result-displaced-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.alphire-admin .admin-result-displaced {
+  margin: 0;
+}
+
+.alphire-admin .admin-inline-note {
+  padding: var(--space-3) var(--space-5);
+  color: var(--message-error);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  border: 1px solid var(--message-error);
+  border-radius: var(--radius-input);
+  overflow-wrap: anywhere;
+}
+
+/* A CSV import's report stays in the page: it is a result to read. */
+.alphire-admin .admin-import-report {
+  margin: 0;
+  color: var(--ink-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.alphire-admin .admin-message-strip-close {
+  flex: 0 0 auto;
+  min-width: var(--icon-btn-size);
+  min-height: var(--icon-btn-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.alphire-admin .admin-message-strip-close:focus-visible {
+  outline: 2px solid var(--btn-text);
+  outline-offset: 2px;
+}
+
 /* The screens (everything but the page builder). */
 .alphire-admin .alphire-admin-screen:not(.alphire-admin-builder) {
   font-family: var(--font-sans);
@@ -765,6 +861,7 @@
    filters open in a panel. */
 .alphire-admin .alphire-filter-frame {
   position: relative;
+  z-index: 10;
   container-type: inline-size;
   margin-bottom: var(--space-5);
 }
@@ -913,7 +1010,7 @@
   }
 }
 
-@container (max-width: 1340px) {
+@container (max-width: 1350px) {
   .alphire-admin .alphire-filter-frame.is-most .alphire-filter-bar > .btn.alphire-filter-toggle {
     display: inline-flex;
   }
@@ -965,6 +1062,13 @@
 @container (max-width: 440px) {
   .alphire-admin .alphire-filter-frame .alphire-filter-bar {
     margin-inline: calc(-1 * var(--space-4));
+  }
+}
+
+/* Inside the Gallery's bordered panel the bar may only use the panel's own padding, so it never reaches its rounded border. */
+@container (max-width: 440px) {
+  .alphire-admin .admin-gallery-filters-module .alphire-filter-frame .alphire-filter-bar {
+    margin-inline: calc(-1 * var(--space-3));
   }
 }
 
@@ -1020,7 +1124,7 @@
   }
 }
 
-@container (max-width: 1340px) {
+@container (max-width: 1350px) {
   .alphire-admin .alphire-filter-frame.is-most .alphire-filter-bar > .btn.alphire-actions-toggle {
     display: inline-flex;
   }
@@ -1051,6 +1155,22 @@
   min-width: 4.5rem;
 }
 
+/* The full Gallery row is the tightest of all: a little less space between its boxes lets every label show in full. */
+.alphire-admin .admin-gallery-filters-module .alphire-filter-frame .alphire-filter-bar {
+  gap: var(--space-2);
+}
+
+@container (max-width: 360px) {
+  .alphire-admin .admin-gallery-filters-module .alphire-filter-frame .alphire-filter-bar {
+    gap: var(--space-1);
+  }
+}
+
+/* Category's label and its NOT box need 109px together; give that one field the room so no label is cut. */
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-field:has(select[aria-label="Category"]) {
+  min-width: 6.9rem;
+}
+
 .alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-selection-column {
   flex: 0 0 auto;
 }
@@ -1062,7 +1182,7 @@
 }
 
 .alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-field:has(select[aria-label="Sort"]) {
-  flex: 0 1 10rem;
+  flex: 0 1 7.5rem;
   min-width: 7.5rem;
 }
 

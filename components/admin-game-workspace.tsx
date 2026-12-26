@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import type { AdminMediaItem } from "@/lib/admin-media";
 
 import type { GameLevel, GameLevelUpRule, GameLevelEvent, GameEventModule, GameInterstitial, GameProgressiveFeature, GameReward, GameScoringRule } from "@/lib/game-admin";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 export function AdminGameWorkspace() {
   const [gameLevels, setGameLevels] = useState<GameLevel[]>([]);
@@ -27,8 +28,8 @@ export function AdminGameWorkspace() {
   const [activeSection, setActiveSection] = useState<GameSection>("levels");
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
+  const reporter = useAdminReporter("game");
 
   async function loadGalleryMedia() {
     try {
@@ -45,7 +46,7 @@ export function AdminGameWorkspace() {
 
   async function loadGame() {
     setIsLoading(true);
-    setError(null);
+    setLoadTrouble(null);
 
     try {
       const response = await fetch("/api/admin/game", { cache: "no-store" });
@@ -59,7 +60,7 @@ export function AdminGameWorkspace() {
       setScoringRules(data.scoringRules ?? []);
       setInterstitials(data.interstitials ?? []);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load game settings.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load game settings.");
       setGameLevels([]);
       setEventModules([]);
       setLevelUpRules([]);
@@ -78,11 +79,6 @@ export function AdminGameWorkspace() {
     void loadGalleryMedia();
   }, []);
 
-  function resetMessages() {
-    setMessage(null);
-    setError(null);
-  }
-
   return (
     <section className="admin-stack">
       <section className="admin-section">
@@ -99,8 +95,8 @@ export function AdminGameWorkspace() {
             </Link>
           </div>
         </div>
-        {message ? <div className="notice success admin-notice">{message}</div> : null}
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        <AdminResult reporter={reporter} working={isSaving ? "Saving game settings…" : null} />
+        {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
         <div className="admin-game-tile-grid">
           {GAME_SECTION_TILES.map((tile) => (
             <button
@@ -116,19 +112,18 @@ export function AdminGameWorkspace() {
         </div>
       </section>
 
-      {activeSection === "levels" ? (
+      {!loadTrouble && activeSection === "levels" ? (
         <LevelsSection
           gameLevels={gameLevels}
           setGameLevels={setGameLevels}
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
+          reporter={reporter}
         />
       ) : null}
 
-      {activeSection === "level-up" ? (
+      {!loadTrouble && activeSection === "level-up" ? (
         <LevelUpSection
           levelUpRules={levelUpRules}
           setLevelUpRules={setLevelUpRules}
@@ -142,12 +137,11 @@ export function AdminGameWorkspace() {
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
+          reporter={reporter}
         />
       ) : null}
 
-      {activeSection === "redemptions" ? (
+      {!loadTrouble && activeSection === "redemptions" ? (
         <RedemptionsSection
           rewards={rewards}
           setRewards={setRewards}
@@ -158,32 +152,29 @@ export function AdminGameWorkspace() {
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
+          reporter={reporter}
         />
       ) : null}
 
-      {activeSection === "scoring" ? (
+      {!loadTrouble && activeSection === "scoring" ? (
         <ScoringSection
           scoringRules={scoringRules}
           setScoringRules={setScoringRules}
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
+          reporter={reporter}
         />
       ) : null}
 
-      {activeSection === "interstitials" ? (
+      {!loadTrouble && activeSection === "interstitials" ? (
         <InterstitialsSection
           interstitials={interstitials}
           setInterstitials={setInterstitials}
           isLoading={isLoading}
           isSaving={isSaving}
           setIsSaving={setIsSaving}
-          setError={setError}
-          setMessage={setMessage}
+          reporter={reporter}
         />
       ) : null}
     </section>

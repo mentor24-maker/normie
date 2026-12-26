@@ -6,6 +6,8 @@ import type { BuilderProductRecord } from "@/lib/builder-template";
 import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
 import { DeleteIcon, EditIcon } from "@/components/admin-icons";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 
 type ImagePreviewState = {
   url: string;
@@ -333,11 +335,12 @@ function ProductEditor({
 export function AdminShopWorkspace() {
   const [products, setProducts] = useState<BuilderProductRecord[]>([]);
   const [editingProductId, setEditingProductId] = useState("");
+  const newProductId = useNewDraftId(editingProductId);
   const [draft, setDraft] = useState<ProductDraft>(createEmptyProductDraft());
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
+  const reporter = useAdminReporter("shop");
   const [sortKey, setSortKey] = useState<ProductSortKey>("updatedAt");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [imagePreview, setImagePreview] = useState<ImagePreviewState | null>(null);
@@ -383,7 +386,7 @@ export function AdminShopWorkspace() {
       const data = await readAdminJson<{ products?: BuilderProductRecord[]; error?: string }>(response, "Failed to load products.");
       setProducts(data.products ?? []);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load products.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load products.");
       setProducts([]);
     } finally {
       setIsLoading(false);
@@ -392,7 +395,7 @@ export function AdminShopWorkspace() {
 
   function refreshProducts() {
     setIsLoading(true);
-    setError(null);
+    setLoadTrouble(null);
     return loadProducts();
   }
 
@@ -401,17 +404,14 @@ export function AdminShopWorkspace() {
   }, []);
 
   function startNewProduct() {
+    newProductId.renew();
     setEditingProductId("new");
     setDraft(createEmptyProductDraft());
-    setMessage(null);
-    setError(null);
   }
 
   function startEditing(product: BuilderProductRecord) {
     setEditingProductId(product.id);
     setDraft({ ...product });
-    setMessage(null);
-    setError(null);
   }
 
   function cancelEditing() {
@@ -420,9 +420,10 @@ export function AdminShopWorkspace() {
   }
 
   async function saveProduct() {
+    const action = `save:${editingProductId && editingProductId !== "new" ? editingProductId : newProductId.current()}`;
+    const productName = draft.name || "new product";
     setIsSaving(true);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch(draft.id ? `/api/admin/products/${draft.id}` : "/api/admin/products", {
@@ -446,10 +447,10 @@ export function AdminShopWorkspace() {
           ? current.map((product) => (product.id === data.product!.id ? data.product! : product))
           : [data.product!, ...current]
       );
-      setMessage(`Saved product "${data.product.name}".`);
+      reporter.success(action, `Saved product "${data.product.name}".`);
       cancelEditing();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save product.");
+      reporter.fail(action, `Could not save product "${productName}": ${saveError instanceof Error ? saveError.message : "Failed to save product."}`);
     } finally {
       setIsSaving(false);
     }
@@ -458,18 +459,18 @@ export function AdminShopWorkspace() {
   async function deleteProduct(product: BuilderProductRecord) {
     if (!window.confirm(`Delete product "${product.name}"? This cannot be undone.`)) return;
 
+    const action = `delete:${product.id}`;
     setIsSaving(true);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
       await readAdminJson<{ error?: string }>(response, "Failed to delete product.");
 
       setProducts((current) => current.filter((candidate) => candidate.id !== product.id));
-      setMessage(`Deleted product "${product.name}".`);
+      reporter.success(action, `Deleted product "${product.name}".`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete product.");
+      reporter.fail(action, `Could not delete product "${product.name}": ${deleteError instanceof Error ? deleteError.message : "Failed to delete product."}`);
     } finally {
       setIsSaving(false);
     }
@@ -495,8 +496,9 @@ export function AdminShopWorkspace() {
           </div>
         </div>
 
-        {message ? <div className="notice success admin-notice">{message}</div> : null}
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        <AdminResult reporter={reporter} working={isSaving ? "Saving product…" : null} />
+
+        {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 
         {editingProductId === "new" ? (
           <ProductEditor
@@ -625,9 +627,11 @@ export function AdminShopWorkspace() {
                   <td className="empty-cell" colSpan={6}>
                     {isLoading
                       ? "Loading products..."
+                      : loadTrouble
+                        ? "The list could not be loaded, so it is not shown: see the note above."
                       : products.length === 0
-                        ? "No products found."
-                        : "No products match the current filters."}
+                        ? "No products yet: products you add will be listed here."
+                        : "No products match the current filters: clear a filter to see more."}
                   </td>
                 </tr>
               ) : null}

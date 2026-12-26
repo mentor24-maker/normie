@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { AdminPollUploadFileInput } from "@/components/admin-poll-upload-file-input";
+import { AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 type CsvImportFormProps = {
   onImported?: () => Promise<void> | void;
@@ -16,20 +17,20 @@ export function CsvImportForm({
 }: CsvImportFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [report, setReport] = useState<string | null>(null);
+  const reporter = useAdminReporter("csv-import");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!file) {
-      setError("Choose a CSV file first.");
+      reporter.fail(null, "Choose a CSV file first.");
       return;
     }
 
     setIsSubmitting(true);
-    setMessage(null);
-    setError(null);
+    setReport(null);
+    reporter.begin();
 
     try {
       const formData = new FormData();
@@ -47,11 +48,11 @@ export function CsvImportForm({
         throw new Error(data.error ?? "Import failed.");
       }
 
-      setMessage(`Imported ${data.createdCount ?? 0} poll row${data.createdCount === 1 ? "" : "s"}.`);
+      setReport(`Imported ${data.createdCount ?? 0} poll row${data.createdCount === 1 ? "" : "s"} from ${file.name}.`);
       setFile(null);
       await onImported?.();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Import failed.");
+      reporter.fail(null, `${file.name}: ${submitError instanceof Error ? submitError.message : "Import failed."}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -68,8 +69,8 @@ export function CsvImportForm({
         {isSubmitting ? "Importing..." : submitLabel}
       </button>
 
-      {message ? <div className="notice success admin-notice admin-poll-upload-feedback">{message}</div> : null}
-      {error ? <div className="notice error admin-notice admin-poll-upload-feedback">{error}</div> : null}
+      <AdminResult reporter={reporter} working={isSubmitting ? `Importing ${file?.name ?? "the CSV file"}…` : null} />
+      {report ? <p className="admin-import-report" role="status">{report}</p> : null}
     </form>
   );
 }

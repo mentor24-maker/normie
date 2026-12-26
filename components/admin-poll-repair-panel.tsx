@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 type RepairCandidate = {
   id: string;
@@ -16,8 +17,10 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
   const [candidates, setCandidates] = useState<RepairCandidate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRepairing, setIsRepairing] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const reporter = useAdminReporter("poll-repair");
+  // Once a repair has been tried the panel stays on the page, so its result is read next to it.
+  const [hasTried, setHasTried] = useState(false);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
 
   // Fetch worker with no synchronous setState: the mount effect can call it
   // directly (isLoading starts true), event handlers go through
@@ -32,8 +35,9 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
       }
 
       setCandidates(data.candidates ?? []);
+      setLoadTrouble(null);
     } catch (loadError) {
-      setError(
+      setLoadTrouble(
         loadError instanceof Error ? loadError.message : "Failed to inspect legacy poll structure."
       );
       setCandidates([]);
@@ -44,7 +48,7 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
 
   function refreshCandidates() {
     setIsLoading(true);
-    setError(null);
+    setLoadTrouble(null);
     return loadCandidates();
   }
 
@@ -62,8 +66,8 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
     }
 
     setIsRepairing(true);
-    setError(null);
-    setMessage(null);
+    setHasTried(true);
+    reporter.begin();
 
     try {
       const response = await fetch("/api/admin/polls/repair", { method: "POST" });
@@ -73,23 +77,21 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
         throw new Error(data.error ?? "Failed to repair legacy poll structure.");
       }
 
-      setMessage(`Repaired ${data.repairedCount ?? 0} poll row(s).`);
+      reporter.success(null, `Repaired ${data.repairedCount ?? 0} poll row(s).`);
       await refreshCandidates();
       await onRepaired?.();
     } catch (repairError) {
-      setError(
-        repairError instanceof Error ? repairError.message : "Failed to repair legacy poll structure."
-      );
+      reporter.fail(null, repairError instanceof Error ? repairError.message : "Failed to repair legacy poll structure.");
     } finally {
       setIsRepairing(false);
     }
   }
 
-  if (isLoading && candidates.length === 0 && !error) {
+  if (isLoading && candidates.length === 0 && !hasTried && !loadTrouble) {
     return null;
   }
 
-  if (candidates.length === 0 && !error && !message) {
+  if (candidates.length === 0 && !hasTried && !loadTrouble) {
     return null;
   }
 
@@ -104,8 +106,8 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
         option.
       </p>
 
-      {message ? <div className="notice success admin-notice">{message}</div> : null}
-      {error ? <div className="notice error admin-notice">{error}</div> : null}
+      <AdminResult reporter={reporter} working={isRepairing ? "Repairing polls…" : null} />
+      {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
 
       {candidates.length > 0 ? (
         <>

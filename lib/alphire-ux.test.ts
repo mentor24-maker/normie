@@ -309,7 +309,8 @@ const OWN_RULES: Record<string, string> = {
   "admin-blog-rainbow-button": "a colour swatch on the paint picker",
   "admin-gallery-file-name-button": "a file name that opens its detail, drawn as a link",
   "admin-gallery-associate-option": "a poll in the Gallery's pick list, drawn as a list row",
-  "admin-product-thumb-button": "a product picture that opens the full image"
+  "admin-product-thumb-button": "a product picture that opens the full image",
+  "admin-message-strip-close": "the × on a message, drawn as text on the message's own colour (7.1)"
 };
 
 type FoundButton = { file: string; line: number; tag: string; classes: string };

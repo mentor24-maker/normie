@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import type { AdminReporter } from "@/components/admin-message-strip";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { GameInterstitial } from "@/lib/game-admin";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
@@ -20,8 +22,7 @@ type InterstitialsSectionProps = {
   isLoading: boolean;
   isSaving: boolean;
   setIsSaving: (value: boolean) => void;
-  setError: (value: string | null) => void;
-  setMessage: (value: string | null) => void;
+  reporter: AdminReporter;
 };
 
 export function InterstitialsSection({
@@ -30,11 +31,11 @@ export function InterstitialsSection({
   isLoading,
   isSaving,
   setIsSaving,
-  setError,
-  setMessage
+  reporter
 }: InterstitialsSectionProps) {
   const [editingInterstitialId, setEditingInterstitialId] = useState("");
   const [interstitialDraft, setInterstitialDraft] = useState<InterstitialDraft>(createInterstitialDraft());
+  const newInterstitialId = useNewDraftId(interstitialDraft.id ?? "");
 
   const sortedInterstitials = useMemo(
     () =>
@@ -44,20 +45,18 @@ export function InterstitialsSection({
     [interstitials]
   );
 
-  function resetMessages() {
-    setError(null);
-    setMessage(null);
-  }
-
   function startNewInterstitial() {
-    resetMessages();
+    const action = "startNewInterstitial";
+    reporter.begin(action);
     setEditingInterstitialId("new");
     setInterstitialDraft(createInterstitialDraft());
+    newInterstitialId.renew();
   }
 
   async function saveInterstitial() {
     setIsSaving(true);
-    resetMessages();
+    const action = `saveInterstitial:${interstitialDraft.id ?? newInterstitialId.current()}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(
@@ -91,11 +90,12 @@ export function InterstitialsSection({
               (left, right) => left.displayOrder - right.displayOrder || left.name.localeCompare(right.name)
             )
       );
-      setMessage(`Saved interstitial "${data.interstitial.name}".`);
+      reporter.success(action, `Saved interstitial "${data.interstitial.name}".`);
       setEditingInterstitialId("");
       setInterstitialDraft(createInterstitialDraft());
+      newInterstitialId.renew();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save interstitial.");
+      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save interstitial.");
     } finally {
       setIsSaving(false);
     }
@@ -104,7 +104,8 @@ export function InterstitialsSection({
   async function deleteInterstitial(interstitial: GameInterstitial) {
     if (!window.confirm(`Delete interstitial "${interstitial.name}"?`)) return;
     setIsSaving(true);
-    resetMessages();
+    const action = `deleteInterstitial:${interstitial.id}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/game/interstitials/${interstitial.id}`, { method: "DELETE" });
@@ -113,10 +114,11 @@ export function InterstitialsSection({
       if (editingInterstitialId === interstitial.id) {
         setEditingInterstitialId("");
         setInterstitialDraft(createInterstitialDraft());
+        newInterstitialId.renew();
       }
-      setMessage(`Deleted interstitial "${interstitial.name}".`);
+      reporter.success(action, `Deleted interstitial "${interstitial.name}".`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete interstitial.");
+      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete interstitial.");
     } finally {
       setIsSaving(false);
     }
@@ -197,7 +199,7 @@ export function InterstitialsSection({
             {sortedInterstitials.length === 0 ? (
               <tr>
                 <td className="empty-cell" colSpan={6}>
-                  {isLoading ? "Loading interstitials..." : "No interstitials found."}
+                  {isLoading ? "Loading interstitials..." : "No interstitials yet: the ones you add will be listed here."}
                 </td>
               </tr>
             ) : null}

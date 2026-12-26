@@ -24,6 +24,7 @@ import { POLL_COLLECTIONS, type PollCollection } from "@/lib/poll-collections";
 import { POLL_TABLE_THUMB_WIDTH, resolvePollTableThumbnailSrc } from "@/lib/poll-table-thumbnail";
 import { pollStatusLabel } from "@/lib/poll-visibility";
 import { DeleteIcon, EditIcon, OpenIcon } from "@/components/admin-icons";
+import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 const STANDARD_UPLOAD_COLUMNS = ["Category", "Question", "Option_A", "Option_B"];
 
@@ -94,6 +95,8 @@ function pollFilterCount(filters: PollFilterState): number {
     filters.requireBlogPost
   ].filter(Boolean).length;
 }
+
+const POLL_QUALITY_LABELS: Record<number, string> = { 1: "Good", 2: "Borderline", 3: "Bad" };
 
 function matchesPollAttributeFilter(require: boolean, hasValue: boolean, invert: boolean): boolean {
   if (!require) {
@@ -167,8 +170,8 @@ export function AdminPollsManager() {
   const [deletePlayerRecords, setDeletePlayerRecords] = useState(true);
   const [isHiding, setIsHiding] = useState(false);
   const [blogPosts, setBlogPosts] = useState<AdminBlogPostOption[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
+  const reporter = useAdminReporter("polls");
 
   // Fetch worker with no synchronous setState; event handlers use
   // refreshPolls so they still flip the loading state.
@@ -195,7 +198,7 @@ export function AdminPollsManager() {
       });
       setSelectedPollIds((current) => current.filter((id) => (data.polls ?? []).some((poll) => poll.id === id)));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load polls.");
+      setLoadTrouble(loadError instanceof Error ? loadError.message : "Failed to load polls.");
       setPolls([]);
       setMetrics({ questionCount: 0, totalAnswers: 0 });
     } finally {
@@ -205,8 +208,7 @@ export function AdminPollsManager() {
 
   function refreshPolls() {
     setIsLoading(true);
-    setError(null);
-    setMessage(null);
+    setLoadTrouble(null);
     return loadPolls();
   }
 
@@ -249,6 +251,7 @@ export function AdminPollsManager() {
   const activeFilters = useMemo(() => normalizePollFilters(filters), [filters]);
 
   const filteredPolls = useMemo(() => {
+    const categoryFilter = activeFilters.category.trim();
     return polls.filter((poll) => {
       const statusText = pollStatusLabel(poll).toLowerCase();
       const hasYoutube = (poll.deep_dive_youtube_url ?? "").trim().length > 0;
@@ -257,7 +260,7 @@ export function AdminPollsManager() {
 
       return (
         (!activeFilters.collection || formatPollCollection(poll.collection) === activeFilters.collection) &&
-        (!activeFilters.category || pollCategoriesEqual(poll.category, activeFilters.category)) &&
+        (!categoryFilter || pollCategoriesEqual(poll.category, categoryFilter)) &&
         matchesFilter(poll.question, activeFilters.question) &&
         (activeFilters.status === "all" || statusText === activeFilters.status) &&
         (!activeFilters.quality || String(poll.quality ?? 1) === activeFilters.quality) &&
@@ -312,15 +315,35 @@ export function AdminPollsManager() {
     setDeleteDialog({ pollIds });
   }
 
+  /** The same set of polls always gives the same action name, so a retry replaces its own old error. */
+  function actionIds(pollIds: string[]): string {
+    return [...pollIds].sort().join(",");
+  }
+
+  /** "poll "Question"", or "3 polls ("A", "B", "C")", so a result names its polls. */
+  function namePolls(pollIds: string[], count: number): string {
+    const questions = pollIds
+      .map((id) => polls.find((poll) => poll.id === id)?.question)
+      .filter((question): question is string => Boolean(question));
+    if (count === 1 && questions.length === 1) {
+      return `poll "${questions[0]}"`;
+    }
+    const plural = `${count} poll${count === 1 ? "" : "s"}`;
+    if (questions.length === 0 || questions.length > 3) {
+      return plural;
+    }
+    return `${plural} (${questions.map((question) => `"${question}"`).join(", ")})`;
+  }
+
   async function confirmDeletePolls() {
     if (!deleteDialog) {
       return;
     }
 
     const pollIds = deleteDialog.pollIds;
+    const action = `delete:${actionIds(pollIds)}`;
     setIsDeleting(true);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/polls", {
@@ -353,7 +376,7 @@ export function AdminPollsManager() {
           ? ` Removed ${deletedResponseCount} answer${deletedResponseCount === 1 ? "" : "s"} and ${deletedReactionCount} reaction${deletedReactionCount === 1 ? "" : "s"}.`
           : "";
 
-      setMessage(`Deleted ${deletedCount} poll${deletedCount === 1 ? "" : "s"}.${cleanupSummary}`);
+      reporter.success(action, `Deleted ${namePolls(pollIds, deletedCount)}.${cleanupSummary}`);
       setSelectedPollIds((current) => current.filter((id) => !pollIds.includes(id)));
       setPolls((current) => current.filter((poll) => !pollIds.includes(poll.id)));
       setMetrics((current) => ({
@@ -362,7 +385,7 @@ export function AdminPollsManager() {
       }));
       setDeleteDialog(null);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete polls.");
+      reporter.fail(action, `Could not delete ${namePolls(pollIds, pollIds.length)}: ${deleteError instanceof Error ? deleteError.message : "Failed to delete polls."}`);
     } finally {
       setIsDeleting(false);
     }
@@ -379,13 +402,15 @@ export function AdminPollsManager() {
     });
 
     if (hideIds.length === 0) {
-      setMessage("Selected polls are already hidden.");
+      const action = `hide:${actionIds(selectedPollIds)}`;
+      reporter.begin(action);
+      reporter.success(action, `${namePolls(selectedPollIds, selectedPollIds.length)} already hidden.`);
       return;
     }
 
+    const action = `hide:${actionIds(hideIds)}`;
     setIsHiding(true);
-    setError(null);
-    setMessage(null);
+    reporter.begin(action);
 
     try {
       const response = await fetch("/api/admin/polls/hide", {
@@ -404,12 +429,12 @@ export function AdminPollsManager() {
         throw new Error(data.error ?? "Failed to hide polls.");
       }
 
-      setMessage(`Hidden ${data.hiddenCount ?? hideIds.length} poll(s) from the public site and player portal.`);
+      reporter.success(action, `Hidden ${namePolls(hideIds, data.hiddenCount ?? hideIds.length)} from the public site and player portal.`);
       setPolls((current) =>
         current.map((poll) => (hideIds.includes(poll.id) ? { ...poll, is_hidden: true } : poll))
       );
     } catch (hideError) {
-      setError(hideError instanceof Error ? hideError.message : "Failed to hide polls.");
+      reporter.fail(action, `Could not hide ${namePolls(hideIds, hideIds.length)}: ${hideError instanceof Error ? hideError.message : "Failed to hide polls."}`);
     } finally {
       setIsHiding(false);
     }
@@ -417,8 +442,11 @@ export function AdminPollsManager() {
 
   async function updatePollQuality(pollId: string, quality: number) {
     const previousPolls = polls;
+    const pollQuestion = polls.find((poll) => poll.id === pollId)?.question ?? "this poll";
+    const qualityLabel = POLL_QUALITY_LABELS[quality] ?? String(quality);
     setPolls((current) => current.map((poll) => (poll.id === pollId ? { ...poll, quality } : poll)));
-    setError(null);
+    const action = `quality:${pollId}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/polls/${pollId}/quality`, {
@@ -434,9 +462,16 @@ export function AdminPollsManager() {
       if (!response.ok) {
         throw new Error(data.error ?? "Failed to update quality.");
       }
+
+      reporter.success(action, `Saved quality "${qualityLabel}" for poll "${pollQuestion}".`);
     } catch (updateError) {
       setPolls(previousPolls);
-      setError(updateError instanceof Error ? updateError.message : "Failed to update quality.");
+      reporter.fail(
+        action,
+        `Could not save quality for poll "${pollQuestion}": ${
+          updateError instanceof Error ? updateError.message : "Failed to update quality."
+        }`
+      );
     }
   }
 
@@ -493,7 +528,9 @@ export function AdminPollsManager() {
           </div>
         </div>
 
-      {message ? <div className="notice success admin-notice">{message}</div> : null}
+      <AdminResult reporter={reporter} working={isDeleting ? "Deleting polls…" : isHiding ? "Hiding polls…" : null} />
+
+      {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       {deleteDialog ? (
         <section className="admin-section admin-polls-delete-dialog">
           <div className="panel-label">Confirm Delete</div>
@@ -537,7 +574,6 @@ export function AdminPollsManager() {
           </div>
         </section>
       ) : null}
-      {error ? <div className="notice error admin-notice">{error}</div> : null}
 
         {isPurgeOpen ? (
           <section className="admin-polls-purge-shell" aria-label="Stale poll response purge">
@@ -822,7 +858,11 @@ export function AdminPollsManager() {
               {filteredPolls.length === 0 ? (
                 <tr>
                   <td className="empty-cell" colSpan={10}>
-                    No polls found.
+                    {loadTrouble
+                      ? "The list could not be loaded, so it is not shown: see the note above."
+                      : polls.length === 0
+                      ? "No polls yet: polls you create or import will be listed here."
+                      : "No polls match the current filters: clear a filter to see more."}
                   </td>
                 </tr>
               ) : null}

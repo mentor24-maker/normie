@@ -8,6 +8,7 @@ import { NORMIE_TOKEN_SYMBOL } from "@/lib/normie-token";
 import { sumWalletBalancesUsd } from "@/lib/normie-token-price";
 import { formatNormieTokenAmount } from "@/lib/normie-wallet-balances";
 import { buildNormieWalletSendUrl } from "@/lib/solana-wallet-links";
+import { AdminInlineNote } from "@/components/admin-message-strip";
 
 function formatTimestamp(value: string) {
   const date = new Date(value);
@@ -124,7 +125,7 @@ export function AdminCryptoHoldersWorkspace() {
           </p>
         ) : null}
 
-        {error ? <div className="notice error admin-notice">{error}</div> : null}
+        {error ? <AdminInlineNote>{error}</AdminInlineNote> : null}
       </section>
 
       <section className="admin-section">
@@ -147,7 +148,9 @@ export function AdminCryptoHoldersWorkspace() {
               {!isLoading && (snapshot?.rows.length ?? 0) === 0 ? (
                 <tr>
                   <td className="empty-cell" colSpan={6}>
-                    No players with registered wallets found.
+                    {error
+                      ? "The list could not be loaded, so it is not shown: see the note above."
+                      : "No wallets yet: players who register a wallet will be listed here."}
                   </td>
                 </tr>
               ) : null}

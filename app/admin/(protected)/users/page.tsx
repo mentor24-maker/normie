@@ -16,7 +16,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
       newButtonLabel="New Player"
       createButtonLabel="Create Player"
       directoryTitle="All Registered Players"
-      emptyMessage="No registered players found."
+      emptyMessage="No players yet: people who register on the site will be listed here."
       initialSelectedUserId={user?.trim() ?? ""}
     />
   );

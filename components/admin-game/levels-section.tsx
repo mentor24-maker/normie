@@ -1,6 +1,8 @@
 "use client";
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
+import type { AdminReporter } from "@/components/admin-message-strip";
+import { useNewDraftId } from "@/components/use-new-draft-id";
 import { useMemo, useState, type DragEvent, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { GAME_LEVEL_NAMES } from "@/lib/game-admin";
@@ -27,8 +29,7 @@ type LevelsSectionProps = {
   isLoading: boolean;
   isSaving: boolean;
   setIsSaving: (value: boolean) => void;
-  setError: (value: string | null) => void;
-  setMessage: (value: string | null) => void;
+  reporter: AdminReporter;
 };
 
 export function LevelsSection({
@@ -37,11 +38,11 @@ export function LevelsSection({
   isLoading,
   isSaving,
   setIsSaving,
-  setError,
-  setMessage
+  reporter
 }: LevelsSectionProps) {
   const [editingGameLevelId, setEditingGameLevelId] = useState("");
   const [gameLevelDraft, setGameLevelDraft] = useState<GameLevelDraft>(createGameLevelDraft());
+  const newGameLevelId = useNewDraftId(gameLevelDraft.id ?? "");
   const [gameLevelSortKey, setGameLevelSortKey] = useState<GameLevelSortKey>("levelOrder");
   const [gameLevelSortDirection, setGameLevelSortDirection] = useState<SortDirection>("asc");
   const [gameLevelNameFilter, setGameLevelNameFilter] = useState<"" | GameLevelName>("");
@@ -84,11 +85,6 @@ export function LevelsSection({
 
   const hasGameLevelFilters = Boolean(gameLevelNameFilter || gameLevelOrderFilter.trim() || gameLevelQuery.trim());
 
-  function resetMessages() {
-    setError(null);
-    setMessage(null);
-  }
-
   function handleGameLevelSort(nextKey: GameLevelSortKey) {
     if (gameLevelSortKey === nextKey) {
       setGameLevelSortDirection((current) => (current === "asc" ? "desc" : "asc"));
@@ -100,14 +96,17 @@ export function LevelsSection({
   }
 
   function startNewGameLevel() {
-    resetMessages();
+    const action = "startNewGameLevel";
+    reporter.begin(action);
     setEditingGameLevelId("new");
     setGameLevelDraft(createGameLevelDraft());
+    newGameLevelId.renew();
   }
 
   async function saveGameLevel() {
     setIsSaving(true);
-    resetMessages();
+    const action = `saveGameLevel:${gameLevelDraft.id ?? newGameLevelId.current()}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(
@@ -136,11 +135,12 @@ export function LevelsSection({
           ? current.map((item) => (item.id === data.gameLevel!.id ? data.gameLevel! : item))
           : [...current, data.gameLevel!]
       );
-      setMessage(`Saved ${formatGameLevelName(data.gameLevel.levelName)}.`);
+      reporter.success(action, `Saved ${formatGameLevelName(data.gameLevel.levelName)}.`);
       setEditingGameLevelId("");
       setGameLevelDraft(createGameLevelDraft());
+      newGameLevelId.renew();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save progression track.");
+      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save progression track.");
     } finally {
       setIsSaving(false);
     }
@@ -149,15 +149,16 @@ export function LevelsSection({
   async function deleteGameLevel(gameLevel: GameLevel) {
     if (!window.confirm(`Delete ${formatGameLevelName(gameLevel.levelName)} order ${gameLevel.levelOrder}?`)) return;
     setIsSaving(true);
-    resetMessages();
+    const action = `deleteGameLevel:${gameLevel.id}`;
+    reporter.begin(action);
 
     try {
       const response = await fetch(`/api/admin/game/levels/${gameLevel.id}`, { method: "DELETE" });
       await readAdminJson<{ error?: string }>(response, "Failed to delete progression track.");
       setGameLevels((current) => current.filter((item) => item.id !== gameLevel.id));
-      setMessage(`Deleted ${formatGameLevelName(gameLevel.levelName)}.`);
+      reporter.success(action, `Deleted ${formatGameLevelName(gameLevel.levelName)}.`);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Failed to delete progression track.");
+      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete progression track.");
     } finally {
       setIsSaving(false);
     }
@@ -165,7 +166,8 @@ export function LevelsSection({
 
   async function persistGameLevelOrder(nextLevels: GameLevel[]) {
     setIsSaving(true);
-    resetMessages();
+    const action = "persistGameLevelOrder";
+    reporter.begin(action);
 
     try {
       const orderedLevels = nextLevels
@@ -190,9 +192,9 @@ export function LevelsSection({
       setGameLevels(data.gameLevels ?? orderedLevels);
       setGameLevelSortKey("levelOrder");
       setGameLevelSortDirection("asc");
-      setMessage("Updated progression track order.");
+      reporter.success(action, "Updated progression track order.");
     } catch (reorderError) {
-      setError(reorderError instanceof Error ? reorderError.message : "Failed to reorder progression tracks.");
+      reporter.fail(action, reorderError instanceof Error ? reorderError.message : "Failed to reorder progression tracks.");
     } finally {
       setIsSaving(false);
     }
@@ -417,8 +419,8 @@ export function LevelsSection({
                   {isLoading
                     ? "Loading progression tracks..."
                     : gameLevels.length === 0
-                      ? "No progression tracks found."
-                      : "No progression tracks match the current filters."}
+                      ? "No progression tracks yet: the ones you add will be listed here."
+                      : "No progression tracks match the current filters: clear a filter to see more."}
                 </td>
               </tr>
             ) : null}
