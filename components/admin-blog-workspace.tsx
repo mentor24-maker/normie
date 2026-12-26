@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdminMediaItem } from "@/lib/admin-media";
@@ -538,12 +539,21 @@ export function AdminBlogWorkspace() {
     return getBlogPostPath({ slug: post.slug, primaryTopic: post.primaryTopic });
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function publishPost(post: BlogPostRecord) {
     if (!canPublish) {
       return;
     }
 
-    if (!window.confirm(`Publish "${post.title}"?`)) {
+    const confirmed = await confirm({
+      title: `Publish "${post.title}"?`,
+      message: "It goes live on the public blog.",
+      confirmLabel: "Publish Post",
+      tone: "save"
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -575,7 +585,14 @@ export function AdminBlogWorkspace() {
 
   async function deletePost(postId: string) {
     const postTitle = posts.find((entry) => entry.id === postId)?.title;
-    if (!window.confirm("Delete this post?")) {
+    const confirmed = await confirm({
+      title: postTitle ? `Delete post "${postTitle}"?` : "Delete this post?",
+      message: "This cannot be undone.",
+      confirmLabel: "Delete Post",
+      tone: "danger"
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -723,6 +740,7 @@ export function AdminBlogWorkspace() {
   return (
     <>
     {result}
+      {dialog}
     <section className="admin-stack">
       <section className="admin-section">
         <div className="admin-toolbar alphire-admin-title-row">

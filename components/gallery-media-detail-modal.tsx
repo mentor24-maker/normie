@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogBehaviour } from "@/components/admin-confirm-dialog";
+import { CloseIcon } from "@/components/admin-icons";
 import { GalleryMediaMetadataControls } from "@/components/gallery-media-metadata-controls";
 import type { AdminMediaItem } from "@/lib/admin-media-shared";
 import {
@@ -52,6 +54,8 @@ export function GalleryMediaDetailModal({
   const [aspect, setAspect] = useState<GalleryMediaAspect>(normalizeGalleryMediaAspect(item.aspect));
   const [prevItem, setPrevItem] = useState(item);
   const [isSaving, setIsSaving] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { onKeyDown: onDialogKeyDown } = useDialogBehaviour(panelRef, onClose);
 
   // Re-seed the edit fields when a different media item is shown
   // (adjust-during-render instead of a setState-in-effect cascade).
@@ -104,14 +108,16 @@ export function GalleryMediaDetailModal({
       <div
         className="admin-gallery-detail-modal"
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={onDialogKeyDown}
+        ref={panelRef}
         role="dialog"
         aria-labelledby="gallery-media-detail-title"
         aria-modal="true"
       >
         <div className="admin-gallery-detail-header">
           <h3 id="gallery-media-detail-title">{displayName}</h3>
-          <button className="btn" onClick={onClose} type="button">
-            Close
+          <button aria-label="Close" className="btn btn-sm admin-dialog-close" onClick={onClose} type="button">
+            <CloseIcon />
           </button>
         </div>
         <div className="admin-gallery-detail-body">

@@ -1249,3 +1249,97 @@
     font-size: var(--text-xs);
   }
 }
+
+/* Dialogs (Alphire UX 9.1 to 9.3). One box: as wide as what is in it, on the
+   surface colour, closed by the corner x and Escape. The question box
+   (components/admin-confirm-dialog.tsx) and the three windows opened from the
+   admin (the Gallery's file details, the poll picker and the product picture)
+   share it. A window that holds a form or a list may be taller than the screen
+   and then scrolls up and down inside its own box, never sideways. */
+.alphire-admin .admin-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: color-mix(in srgb, var(--ink-primary) 45%, transparent);
+}
+
+.alphire-admin .admin-dialog,
+.alphire-admin .admin-gallery-detail-modal,
+.alphire-admin .poll-related-picker-modal,
+.alphire-admin .admin-image-preview-modal {
+  position: relative;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(22rem, 100%);
+  max-width: min(75vw, 100%);
+  max-height: min(90vh, calc(100dvh - 48px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-container);
+  background: var(--bg-surface);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--ink-primary) 18%, transparent);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+.alphire-admin .admin-gallery-detail-modal {
+  min-width: min(40rem, 100%);
+}
+
+.alphire-admin .poll-related-picker-modal {
+  min-width: min(40rem, 100%);
+}
+
+.alphire-admin .admin-image-preview-modal {
+  min-width: min(32rem, 100%);
+}
+
+.alphire-admin .admin-dialog {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.alphire-admin .admin-dialog .admin-dialog-title {
+  margin: 0;
+  padding-inline-end: var(--space-8);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.alphire-admin .admin-dialog .admin-dialog-text {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.alphire-admin .admin-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.alphire-admin .btn.admin-dialog-close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 1;
+  min-width: var(--icon-btn-size-sm);
+  padding: 0;
+}
+
+.alphire-admin .admin-gallery-detail-header,
+.alphire-admin .poll-related-picker-header,
+.alphire-admin .admin-image-preview-header {
+  padding-inline-end: var(--space-8);
+}

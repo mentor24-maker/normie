@@ -1,11 +1,12 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { useEffect, useMemo, useState } from "react";
 import type { BuilderProductRecord } from "@/lib/builder-template";
 import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
-import { DeleteIcon, EditIcon } from "@/components/admin-icons";
+import { CloseIcon, DeleteIcon, EditIcon } from "@/components/admin-icons";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
 
@@ -187,8 +188,8 @@ function AdminImagePreviewModal({
       >
         <div className="admin-image-preview-header">
           <strong>{preview.alt}</strong>
-          <button className="btn" onClick={onClose} type="button">
-            Close
+          <button aria-label="Close" className="btn btn-sm admin-dialog-close" onClick={onClose} type="button">
+            <CloseIcon />
           </button>
         </div>
         <img alt={preview.alt} className="admin-image-preview-full" src={preview.url} />
@@ -456,8 +457,16 @@ export function AdminShopWorkspace() {
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function deleteProduct(product: BuilderProductRecord) {
-    if (!window.confirm(`Delete product "${product.name}"? This cannot be undone.`)) return;
+    const confirmed = await confirm({
+      title: `Delete product "${product.name}"?`,
+      message: "This cannot be undone.",
+      confirmLabel: "Delete Product",
+      tone: "danger"
+    });
+    if (!confirmed) return;
 
     const action = `delete:${product.id}`;
     setIsSaving(true);
@@ -480,6 +489,7 @@ export function AdminShopWorkspace() {
     <section className="admin-stack">
       <section className="admin-section">
         <div className="admin-toolbar alphire-admin-title-row">
+      {dialog}
           <div>
             <h1 className="alphire-admin-title">Shop</h1>
             <p className="alphire-admin-title-line">

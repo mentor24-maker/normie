@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GalleryMediaCardMetadata } from "@/components/gallery-media-card-metadata";
@@ -242,14 +243,19 @@ export function AdminGalleryWorkspace() {
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function handleBulkDelete() {
     if (selectedCount === 0) {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Delete ${selectedCount} file${selectedCount === 1 ? "" : "s"} from the gallery? This cannot be undone.`
-    );
+    const confirmed = await confirm({
+      title: `Delete ${selectedCount} file${selectedCount === 1 ? "" : "s"} from the gallery?`,
+      message: "This cannot be undone.",
+      confirmLabel: selectedCount === 1 ? "Delete File" : "Delete Files",
+      tone: "danger"
+    });
 
     if (!confirmed) {
       return;
@@ -517,6 +523,7 @@ export function AdminGalleryWorkspace() {
 
   return (
     <section className="admin-stack">
+      {dialog}
       <section className="admin-section">
         <div className="admin-gallery-page-header alphire-admin-title-row">
           <div className="admin-gallery-page-heading">

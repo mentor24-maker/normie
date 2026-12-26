@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
@@ -146,8 +147,16 @@ export function LevelsSection({
     }
   }
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function deleteGameLevel(gameLevel: GameLevel) {
-    if (!window.confirm(`Delete ${formatGameLevelName(gameLevel.levelName)} order ${gameLevel.levelOrder}?`)) return;
+    const confirmed = await confirm({
+      title: `Delete ${formatGameLevelName(gameLevel.levelName)} order ${gameLevel.levelOrder}?`,
+      message: "This cannot be undone.",
+      confirmLabel: "Delete Level",
+      tone: "danger"
+    });
+    if (!confirmed) return;
     setIsSaving(true);
     const action = `deleteGameLevel:${gameLevel.id}`;
     reporter.begin(action);
@@ -245,6 +254,7 @@ export function LevelsSection({
 
   return (
     <section className="admin-section">
+      {dialog}
       <div className="admin-toolbar">
         <div>
           <div className="panel-label">Progression</div>

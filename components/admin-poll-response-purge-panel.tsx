@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { useState } from "react";
 import { AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
@@ -7,10 +8,16 @@ export function AdminPollResponsePurgePanel() {
   const [isPurging, setIsPurging] = useState(false);
   const reporter = useAdminReporter("poll-purge");
 
+  const { confirm, dialog } = useAdminConfirm();
+
   async function handlePurge() {
-    const confirmed = window.confirm(
-      "Remove all saved answers and reactions that no longer belong to a live published poll? Player dashboard and leaderboard totals will reset to match. This cannot be undone."
-    );
+    const confirmed = await confirm({
+      title: "Remove stale poll responses?",
+      message:
+        "Every saved answer and reaction that no longer belongs to a live published poll is removed. Player dashboard and leaderboard totals reset to match. This cannot be undone.",
+      confirmLabel: "Remove Responses",
+      tone: "danger"
+    });
 
     if (!confirmed) {
       return;
@@ -45,6 +52,7 @@ export function AdminPollResponsePurgePanel() {
 
   return (
     <section className="admin-section admin-polls-purge-panel">
+      {dialog}
       <div className="panel-label">Player Data Cleanup</div>
       <h2>Stale Poll Responses</h2>
       <p className="page-copy admin-copy">
