@@ -304,6 +304,7 @@ const OWN_RULES: Record<string, string> = {
   "admin-blog-taxonomy-display": "a name that opens its row for editing, drawn as text",
   "admin-blog-rainbow-button": "a colour swatch on the paint picker",
   "admin-gallery-file-name-button": "a file name that opens its detail, drawn as a link",
+  "admin-gallery-associate-option": "a poll in the Gallery's pick list, drawn as a list row",
   "admin-product-thumb-button": "a product picture that opens the full image"
 };
 
@@ -312,7 +313,13 @@ type FoundButton = { file: string; line: number; tag: string; classes: string };
 function adminFiles(): string[] {
   const components = path.join(ROOT, "components");
   const own = readdirSync(components)
-    .filter((name) => /^admin-.*\.tsx$/.test(name) && name !== "admin-builder-editor.tsx")
+    // admin-legacy-reminders-import-panel.tsx is shown only inside the page builder, so it keeps the builder's buttons
+    .filter(
+      (name) =>
+        /^admin-.*\.tsx$/.test(name) &&
+        name !== "admin-builder-editor.tsx" &&
+        name !== "admin-legacy-reminders-import-panel.tsx"
+    )
     .map((name) => `components/${name}`);
   const game = readdirSync(path.join(components, "admin-game"))
     .filter((name) => name.endsWith(".tsx"))
@@ -321,7 +328,10 @@ function adminFiles(): string[] {
     "components/csv-import-form.tsx",
     "components/personality-csv-import-form.tsx",
     "components/gallery-media-filter-bar.tsx",
-    "components/gallery-media-card-metadata.tsx"
+    "components/gallery-media-card-metadata.tsx",
+    "components/gallery-media-detail-modal.tsx",
+    "components/gallery-poll-associate-menu.tsx",
+    "components/gallery-poll-create-panel.tsx"
   ];
   return [...own, ...game, ...shared];
 }
@@ -406,7 +416,7 @@ describe("the admin's buttons", () => {
 
   it("keeps the old button classes out of the pieces only the admin shows", () => {
     const old = buttons
-      .filter(({ file }) => !/csv-import-form|gallery-media-filter-bar|admin-import-diagnostics/.test(file))
+      .filter(({ file }) => !/csv-import-form|gallery-media-filter-bar|gallery-poll-associate-menu|admin-import-diagnostics/.test(file))
       .filter(({ classes }) => /secondary-button|submit-button|danger-button|polls-icon-button/.test(classes))
       .map(({ file, line }) => `${file}:${line}`);
     expect(old).toEqual([]);

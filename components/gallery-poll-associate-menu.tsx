@@ -347,7 +347,7 @@ export function GalleryPollAssociateMenu({
       <div className="admin-gallery-associate-footer">
         {isBulk ? (
           <button
-            className="submit-button admin-blog-add-button"
+            className="submit-button admin-blog-add-button btn btn-save"
             disabled={bulkAssociateDisabled}
             onClick={() => void associateAllWithCategory()}
             type="button"
@@ -356,12 +356,12 @@ export function GalleryPollAssociateMenu({
           </button>
         ) : (
           <div className="admin-gallery-associate-footer-actions">
-            <button className="secondary-button" disabled={isSaving} onClick={onClose} type="button">
+            <button className="secondary-button btn" disabled={isSaving} onClick={onClose} type="button">
               Cancel
             </button>
             <button
               aria-label="Save gallery association to selected poll"
-              className="submit-button admin-blog-add-button"
+              className="submit-button admin-blog-add-button btn btn-save"
               disabled={saveDisabled}
               onClick={() => void saveAssociation()}
               type="button"

@@ -621,7 +621,7 @@ export function LevelUpSection({
         ) : null}
         <button
           aria-label="Add level up rule"
-          className="btn btn-icon"
+          className="btn btn-icon admin-game-add-after-list"
           disabled={isSaving || gameLevels.length === 0 || scoringRules.length === 0}
           onClick={startNewLevelUpRule}
           title="Add level up rule"
@@ -727,7 +727,7 @@ export function LevelUpSection({
         ) : null}
         <button
           aria-label="Add progressive feature"
-          className="btn btn-icon"
+          className="btn btn-icon admin-game-add-after-list"
           disabled={isSaving || gameLevels.length === 0}
           onClick={startNewProgressiveFeature}
           title="Add progressive feature"
@@ -944,7 +944,7 @@ export function LevelUpSection({
         </div>
         <button
           aria-label="Add event"
-          className="btn btn-icon"
+          className="btn btn-icon admin-game-add-after-list"
           disabled={isSaving || gameLevels.length === 0 || eventModules.length === 0}
           onClick={startNewLevelEvent}
           title="Add event"

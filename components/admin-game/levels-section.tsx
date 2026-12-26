@@ -426,7 +426,7 @@ export function LevelsSection({
       ) : null}
       <button
         aria-label="Add progression track"
-        className="btn btn-icon"
+        className="btn btn-icon admin-game-add-after-list"
         disabled={isSaving}
         onClick={startNewGameLevel}
         title="Add progression track"

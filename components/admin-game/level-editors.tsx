@@ -195,7 +195,7 @@ export function GameLevelEditor({
             ) : null}
             <button
               aria-label="Add sublevel"
-              className="btn btn-icon"
+              className="btn btn-icon admin-game-add-after-list"
               disabled={isSaving}
               onClick={addSublevel}
               title="Add sublevel"
@@ -374,7 +374,7 @@ export function LevelUpRuleEditor({
             ) : null}
             <button
               aria-label="Add criteria"
-              className="btn btn-icon"
+              className="btn btn-icon admin-game-add-after-list"
               disabled={isSaving || scoringRules.length === 0}
               onClick={addCriterion}
               title="Add criteria"

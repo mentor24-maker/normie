@@ -157,14 +157,14 @@ export function AdminLegacyRemindersImportPanel({
 
       <div className="admin-legacy-reminders-import-actions">
         <button
-          className="btn"
+          className="secondary-button"
           disabled={isLoading || isImporting || !status?.legacyCount}
           onClick={() => void importLegacyReminders()}
           type="button"
         >
           {isImporting ? "Importing…" : "Import Legacy Reminders"}
         </button>
-        <button className="btn" disabled={isLoading || isImporting} onClick={() => void refreshStatus()} type="button">
+        <button className="secondary-button" disabled={isLoading || isImporting} onClick={() => void refreshStatus()} type="button">
           Refresh Counts
         </button>
       </div>
