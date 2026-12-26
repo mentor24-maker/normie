@@ -129,11 +129,10 @@ export function AdminOauthCallback() {
   }, [router]);
 
   return (
-    <section className="admin-login-shell">
-      <div className="admin-login-card">
-        <div className="panel-label">Admin Access</div>
-        <h2>{error ? "Sign-in failed" : "Finishing sign-in..."}</h2>
-        <p className="page-copy admin-copy">
+    <section className="admin-login-shell alphire-admin">
+      <div className="admin-login-card alphire-admin-screen">
+        <h1 className="alphire-admin-title">{error ? "Sign-In Failed" : "Finishing Sign-In..."}</h1>
+        <p className="alphire-admin-title-line">
           {error ??
             "We're completing your invitation and sending you into the admin area."}
         </p>

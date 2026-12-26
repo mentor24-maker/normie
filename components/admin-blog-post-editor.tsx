@@ -137,10 +137,10 @@ export function AdminBlogPostEditor({
 
   return (
     <section className="admin-blog-editor">
-      <div className="admin-toolbar">
+      <div className="admin-toolbar alphire-admin-title-row">
         <div>
-          <h2 className="admin-section-heading">{draft.id ? "Edit post" : "New post"}</h2>
-          <p className="page-copy admin-copy">Main content uses the blog editor. SEO fields fall back to title, excerpt, and featured image.</p>
+          <h1 className="alphire-admin-title">{draft.id ? "Edit Post" : "New Post"}</h1>
+          <p className="alphire-admin-title-line">Main content uses the blog editor. SEO fields fall back to title, excerpt, and featured image.</p>
         </div>
         <div className="admin-actions">
           <button className="secondary-button" disabled={isSaving} onClick={onCancel} type="button">

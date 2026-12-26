@@ -86,11 +86,10 @@ export function AdminGameWorkspace() {
   return (
     <section className="admin-stack">
       <section className="admin-section">
-        <div className="admin-toolbar">
+        <div className="admin-toolbar alphire-admin-title-row">
           <div>
-            <div className="panel-label">Game</div>
-            <h2>Engagement Engine</h2>
-            <p className="page-copy admin-copy">
+            <h1 className="alphire-admin-title">Game</h1>
+            <p className="alphire-admin-title-line">
               Manage progression tiers and point rewards for the Normie player layer.
             </p>
           </div>

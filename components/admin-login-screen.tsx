@@ -116,17 +116,16 @@ export function AdminLoginScreen() {
   }
 
   return (
-    <section className="admin-login-shell">
-      <div className="admin-login-card">
-        <div className="panel-label">Admin Login</div>
-        <h2>
+    <section className="admin-login-shell alphire-admin">
+      <div className="admin-login-card alphire-admin-screen">
+        <h1 className="alphire-admin-title">
           {mode === "login"
-            ? "Sign in to Normie Control Room"
+            ? "Sign In"
             : searchParams?.get("invite") === "1"
-              ? "Finish your team invitation"
-              : "Create the first admin account"}
-        </h2>
-        <p className="page-copy admin-copy">
+              ? "Finish Your Team Invitation"
+              : "Create the First Admin Account"}
+        </h1>
+        <p className="alphire-admin-title-line">
           {mode === "login"
             ? "Use your admin account to access builder tools, media, polls, users, and future backend modules."
             : searchParams?.get("invite") === "1"

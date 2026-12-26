@@ -428,12 +428,10 @@ export function AdminPollsManager() {
     <div className="admin-stack admin-polls-stack">
       <section className="admin-section admin-polls-workspace">
         <div className="admin-polls-header">
-          <div className="panel-label admin-polls-eyebrow">Polls</div>
-
           <div className="admin-polls-title-row">
             <div className="admin-polls-heading-copy">
-              <h2>Poll Manager</h2>
-              <p className="page-copy admin-copy">{pollCountSummary}</p>
+              <h1 className="alphire-admin-title">Polls</h1>
+              <p className="alphire-admin-title-line">{pollCountSummary}</p>
             </div>
 
             <div className="admin-polls-title-aside">

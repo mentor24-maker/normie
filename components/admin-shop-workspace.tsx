@@ -476,11 +476,10 @@ export function AdminShopWorkspace() {
   return (
     <section className="admin-stack">
       <section className="admin-section">
-        <div className="admin-toolbar">
+        <div className="admin-toolbar alphire-admin-title-row">
           <div>
-            <div className="panel-label">Shop</div>
-            <h2>Products</h2>
-            <p className="page-copy admin-copy">
+            <h1 className="alphire-admin-title">Shop</h1>
+            <p className="alphire-admin-title-line">
               Manage product data for merch modules and future shop experiences.
             </p>
           </div>

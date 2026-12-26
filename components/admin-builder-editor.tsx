@@ -624,8 +624,8 @@ export function AdminBuilderEditor() {
     >
       <div className="builder-editor-layout">
         <div className="builder-editor-layout-main">
-      <div className="admin-toolbar">
-        <h2 className="admin-section-heading">Page Builder</h2>
+      <div className="admin-toolbar alphire-admin-title-row">
+        <h1 className="alphire-admin-title">Builder</h1>
         <div className="admin-actions builder-header-actions">
           <button className={builderMode === "templates" ? "submit-button" : "secondary-button"} onClick={() => setBuilderMode("templates")} type="button">Templates</button>
           <button className={builderMode === "modules" ? "submit-button" : "secondary-button"} onClick={() => setBuilderMode("modules")} type="button">Modules</button>

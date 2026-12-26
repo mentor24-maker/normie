@@ -694,10 +694,10 @@ export function AdminBlogWorkspace() {
   return (
     <section className="admin-stack">
       <section className="admin-section">
-        <div className="admin-toolbar">
+        <div className="admin-toolbar alphire-admin-title-row">
           <div>
-            <h2 className="admin-section-heading">Blog</h2>
-            <p className="page-copy admin-copy">Manage posts, topics, categories, and tags for the public blog at /blog.</p>
+            <h1 className="alphire-admin-title">Blog</h1>
+            <p className="alphire-admin-title-line">Manage posts, topics, categories, and tags for the public blog at /blog.</p>
           </div>
           <div className="admin-actions">
             {view === "posts" ? (

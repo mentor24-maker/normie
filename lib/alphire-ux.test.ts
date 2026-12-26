@@ -1,0 +1,292 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Alphire UX base values in Normie's admin (NO-16).
+ *
+ * `app/styles/14-alphire-admin.css` sets every base-value name under the admin
+ * frame's class. Two groups:
+ * - shared (text sizes, line heights, spacing, control and field sizes): the
+ *   same as alphire-ux's `css/tokens.css`. GitHub's check cannot read the
+ *   private alphire-ux repository, so this test holds the commit they came
+ *   from, a SHA-256 fingerprint of them, and each value;
+ * - look (colours, the font, the corners): Normie's own. The test only checks
+ *   that every name has a value and that text on its background is readable.
+ * To take newer shared values, see docs/ALPHIRE_UX.md.
+ */
+const COPIED_FROM = {
+  commit: "d03515eb1773cc85c1942c10d14fb812ac00572a",
+  sha256: "b5d72f1ffe20810451225d4c0b723a5ad28a6ef31629f9b9d38c1679c1b67948"
+};
+
+const FRAME_CLASS = ".alphire-admin";
+
+const SHARED_TOKENS: Record<string, string> = {
+  "--font-mono": "ui-monospace, Menlo, monospace",
+  "--text-xs": "0.75rem",
+  "--text-sm": "0.82rem",
+  "--text-base": "0.9rem",
+  "--text-md": "1rem",
+  "--text-lg": "1.1rem",
+  "--text-xl": "1.25rem",
+  "--text-2xl": "1.5rem",
+  "--text-3xl": "2rem",
+  "--text-4xl": "2.875rem",
+  "--text-code": "0.9em",
+  "--page-title-size": "var(--text-2xl)",
+  "--page-desc-size": "var(--text-sm)",
+  "--leading-tight": "1.25",
+  "--leading-normal": "1.5",
+  "--space-1": "4px",
+  "--space-2": "6px",
+  "--space-3": "8px",
+  "--space-4": "12px",
+  "--space-5": "16px",
+  "--space-6": "24px",
+  "--space-7": "32px",
+  "--space-8": "48px",
+  "--btn-height": "32px",
+  "--btn-height-sm": "24px",
+  "--btn-pad-x": "0.875rem",
+  "--btn-pad-x-sm": "0.625rem",
+  "--icon-btn-size": "var(--btn-height)",
+  "--icon-btn-size-sm": "var(--btn-height-sm)",
+  "--field-w-number": "calc(6ch + 2rem)",
+  "--field-w-short": "calc(24ch + 2rem)",
+  "--field-w-long": "calc(48ch + 2rem)",
+  "--field-pad-y": "calc(0.55rem - 2px)",
+  "--field-pad-x": "0.75rem",
+  "--field-label-min": "140px",
+  "--field-label-max": "16rem",
+  "--table-head-pad-y": "calc(0.65rem - 2px)",
+  "--table-row-pad-y": "0.5rem",
+  "--table-cell-pad-x": "0.85rem"
+};
+
+const LOOK_TOKENS = [
+  "--font-sans",
+  "--ink-primary",
+  "--ink-secondary",
+  "--ink-muted",
+  "--ink-warning",
+  "--ink-error",
+  "--link-ink",
+  "--border-light",
+  "--border-strong",
+  "--border-black",
+  "--bg-page",
+  "--bg-surface",
+  "--bg-input",
+  "--bg-hover",
+  "--status-ok",
+  "--status-ok-bg",
+  "--status-ok-ink",
+  "--status-warn",
+  "--status-warn-bg",
+  "--status-warn-ink",
+  "--focus-ring-color",
+  "--tab-selected",
+  "--mark-bg",
+  "--btn-text",
+  "--btn-green",
+  "--btn-green-hover",
+  "--btn-green-disabled",
+  "--btn-blue",
+  "--btn-blue-hover",
+  "--btn-blue-disabled",
+  "--btn-danger-flat",
+  "--btn-danger-flat-hover",
+  "--btn-danger-flat-disabled",
+  "--btn-secondary-bg",
+  "--btn-secondary-ink",
+  "--btn-secondary-border",
+  "--btn-secondary-hover-bg",
+  "--btn-secondary-hover-border",
+  "--btn-secondary-disabled-ink",
+  "--btn-secondary-disabled-border",
+  "--message-success",
+  "--message-error",
+  "--message-info",
+  "--table-head-bg",
+  "--table-head-ink",
+  "--table-filter-bg",
+  "--table-filter-ink",
+  "--radius-sm",
+  "--radius-input",
+  "--radius-btn",
+  "--radius-container",
+  "--radius-pill"
+];
+
+const ROOT = path.resolve(__dirname, "..");
+const css = readFileSync(path.join(ROOT, "app", "styles", "14-alphire-admin.css"), "utf8");
+
+const BEGIN = "/* alphire-ux tokens: begin */\n";
+const END = "/* alphire-ux tokens: end */";
+
+function tokenBlock(): string {
+  const start = css.indexOf(BEGIN);
+  const end = css.indexOf(END);
+  expect(start, "the begin marker is missing").toBeGreaterThan(-1);
+  expect(end, "the end marker is missing").toBeGreaterThan(start);
+  return css.slice(start + BEGIN.length, end);
+}
+
+function ownRules(): string {
+  const start = css.indexOf(BEGIN);
+  const end = css.indexOf(END) + END.length;
+  return (css.slice(0, start) + css.slice(end)).replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+function declaredTokens(block: string): Record<string, string> {
+  const found: Record<string, string> = {};
+  for (const match of block.matchAll(/^\s*(--[a-z0-9-]+):\s*(.+?);\s*$/gm)) {
+    found[match[1]] = match[2];
+  }
+  return found;
+}
+
+describe("Alphire UX base values in the admin", () => {
+  it("holds every shared value, each with the recorded value", () => {
+    const found = declaredTokens(tokenBlock());
+    const wrong = Object.entries(SHARED_TOKENS)
+      .filter(([name, value]) => found[name] !== value)
+      .map(([name, value]) => `${name}: expected "${value}", found "${found[name] ?? "(missing)"}"`);
+    expect(wrong, `Alphire UX shared values changed in app/styles/14-alphire-admin.css:\n${wrong.join("\n")}`).toEqual([]);
+  });
+
+  it("matches the recorded alphire-ux fingerprint for the shared values", () => {
+    const found = declaredTokens(tokenBlock());
+    const lines = Object.keys(SHARED_TOKENS)
+      .map((name) => `${name}: ${found[name]};\n`)
+      .sort();
+    const sha256 = createHash("sha256").update(lines.join("")).digest("hex");
+    expect(sha256, `Shared values differ from alphire-ux commit ${COPIED_FROM.commit}`).toBe(COPIED_FROM.sha256);
+  });
+
+  it("gives every look name a value, and has no name outside the two groups", () => {
+    const found = declaredTokens(tokenBlock());
+    const missing = LOOK_TOKENS.filter((name) => !found[name]);
+    expect(missing, `Look values with no value: ${missing.join(", ")}`).toEqual([]);
+    const extra = Object.keys(found).filter((name) => !(name in SHARED_TOKENS) && !LOOK_TOKENS.includes(name));
+    expect(extra, `Names in neither group: ${extra.join(", ")}`).toEqual([]);
+  });
+
+  it("keeps text readable on its background (4.5 to 1)", () => {
+    const found = declaredTokens(tokenBlock());
+    const resolve = (value: string, depth = 0): string => {
+      const ref = /^var\((--[a-z0-9-]+)\)$/.exec(value.trim());
+      if (!ref || depth > 5) return value.trim().toLowerCase();
+      return resolve(found[ref[1]] ?? "", depth + 1);
+    };
+    const channel = (hex: string, at: number): number => {
+      const v = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex: string): number => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+    const ratio = (ink: string, background: string): number => {
+      const [light, dark] = [luminance(resolve(ink)), luminance(resolve(background))].sort((x, y) => y - x);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    const surfaces = ["--bg-page", "--bg-surface", "--bg-input", "--bg-hover"];
+    const pairs: Array<[string, string]> = [
+      ...["--ink-primary", "--ink-secondary", "--ink-muted", "--ink-warning", "--ink-error", "--link-ink", "--tab-selected", "--message-success", "--message-error", "--message-info", "--btn-secondary-ink"].flatMap(
+        (ink): Array<[string, string]> => surfaces.map((surface) => [ink, surface])
+      ),
+      ["--btn-text", "--btn-green"],
+      ["--btn-text", "--btn-green-hover"],
+      ["--btn-text", "--btn-blue"],
+      ["--btn-text", "--btn-blue-hover"],
+      ["--btn-text", "--btn-danger-flat"],
+      ["--btn-text", "--btn-danger-flat-hover"],
+      ["--btn-secondary-ink", "--btn-secondary-hover-bg"],
+      ["--status-ok-ink", "--status-ok-bg"],
+      ["--status-warn-ink", "--status-warn-bg"],
+      ["--table-head-ink", "--table-head-bg"],
+      ["--table-filter-ink", "--table-filter-bg"],
+      ["--ink-primary", "--mark-bg"]
+    ];
+    const weak = pairs
+      .map(([ink, background]) => ({ ink, background, value: ratio(found[ink], found[background]) }))
+      .filter((pair) => !(pair.value >= 4.5))
+      .map((pair) => `${pair.ink} on ${pair.background}: ${pair.value.toFixed(2)} to 1`);
+    expect(weak, `Text below 4.5 to 1:\n${weak.join("\n")}`).toEqual([]);
+  });
+
+  it("sets the values under the frame class, never in :root", () => {
+    expect(tokenBlock()).toMatch(/^\.alphire-admin \{/m);
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/:root/);
+  });
+
+  it("starts every rule with the frame class", () => {
+    const text = ownRules().replace(/\{[^{}]*\}/g, "{}");
+    const selectors = text
+      .split("{}")
+      .map((chunk) => chunk.trim())
+      .filter(Boolean)
+      .flatMap((chunk) => chunk.split(","))
+      .map((selector) => selector.trim());
+    expect(selectors.length).toBeGreaterThan(10);
+    const outside = selectors.filter((selector) => !selector.startsWith(FRAME_CLASS));
+    expect(outside, `Rules that do not start with ${FRAME_CLASS}: ${outside.join(" | ")}`).toEqual([]);
+    expect(tokenBlock()).not.toMatch(/@media|@import/);
+    expect(ownRules()).not.toMatch(/@/);
+  });
+
+  it("writes no colour, font size, corner or gap of its own outside the values", () => {
+    const rules = ownRules();
+    const literals = [
+      ...rules.matchAll(/#[0-9a-fA-F]{3,8}\b/g),
+      ...rules.matchAll(/\brgba?\(/g),
+      ...rules.matchAll(/(?:font-size|border-radius|gap|padding[a-z-]*|margin[a-z-]*)\s*:\s*[^;]*\b\d+(?:\.\d+)?(?:px|rem|em)\b/g)
+    ].map((match) => match[0]);
+    expect(literals, `Written out instead of a value: ${literals.join(" | ")}`).toEqual([]);
+  });
+
+  it("is imported last by globals.css", () => {
+    const imports = [...readFileSync(path.join(ROOT, "app", "globals.css"), "utf8").matchAll(/@import "\.\/styles\/([^"]+)";/g)].map(
+      (match) => match[1]
+    );
+    expect(imports[imports.length - 1]).toBe("14-alphire-admin.css");
+  });
+});
+
+describe("the admin frame", () => {
+  const read = (file: string): string => readFileSync(path.join(ROOT, file), "utf8");
+
+  it("carries the frame class and no eyebrow or control-room title", () => {
+    const layout = read("app/admin/(protected)/layout.tsx");
+    expect(layout).toContain("alphire-admin");
+    expect(layout).not.toContain("page-eyebrow");
+    expect(layout).not.toContain("Normie Control Room");
+    expect(layout).toContain('href="https://normie.one"');
+  });
+
+  it("links the ten screens and Log Out", () => {
+    const nav = read("components/admin-nav.tsx");
+    for (const label of ["Home", "Polls", "Builder", "Gallery", "Shop", "Game", "Blog", "Crypto", "Users", "Team"]) {
+      expect(nav).toContain(`label: "${label}"`);
+    }
+    expect(read("components/admin-logout-button.tsx")).toContain("Log Out");
+  });
+
+  it("gives every admin screen a title row with its own h1", () => {
+    const screens = [
+      "app/admin/(protected)/dashboard/page.tsx",
+      "components/admin-polls-manager.tsx",
+      "components/admin-builder-editor.tsx",
+      "components/admin-gallery-workspace.tsx",
+      "components/admin-shop-workspace.tsx",
+      "components/admin-game-workspace.tsx",
+      "components/admin-blog-workspace.tsx",
+      "components/admin-crypto-holders-workspace.tsx",
+      "components/admin-users-workspace.tsx",
+      "components/admin-login-screen.tsx"
+    ];
+    for (const file of screens) {
+      expect(read(file), `${file} has no h1`).toMatch(/<h1 className="alphire-admin-title"/);
+    }
+  });
+});

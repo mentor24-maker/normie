@@ -506,10 +506,6 @@
   min-width: 0;
 }
 
-.admin-gallery-page-heading h2 {
-  margin: 0;
-}
-
 .admin-gallery-upload-toggle {
   white-space: nowrap;
 }
@@ -588,7 +584,6 @@ code {
   .intro-grid,
   .poll-grid,
   .player-portal-poll-grid,
-  .admin-hub-grid,
   .player-stat-grid,
   .player-dashboard-grid,
   .player-token-hangout-grid,
@@ -749,10 +744,6 @@ code {
 
   .admin-header {
     gap: 14px;
-  }
-
-  .admin-brand {
-    align-items: flex-start;
   }
 
   .admin-title {
@@ -1038,10 +1029,6 @@ code {
   .builder-preview-section-poll-row {
     row-gap: 48px !important;
     column-gap: 0 !important;
-  }
-
-  .admin-nav-bar .admin-nav-link {
-    flex-basis: calc(50% - 6px);
   }
 
   .site-nav-link {
