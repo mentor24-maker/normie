@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { AdminMediaItem } from "@/lib/admin-media";
@@ -462,8 +463,19 @@ export function RedemptionsSection({
             onGalleryRefresh={loadGalleryMedia}
           />
         ) : null}
-        <div className="admin-products-filter-bar admin-game-filter-bar">
-          <label className="field">
+        <AdminFilterBar
+          many
+          activeCount={[rewardQuery.trim(), rewardTypeFilter, rewardStatusFilter, rewardLevelFilter, rewardGradeFilter, rewardClassFilter].filter(Boolean).length}
+          onClear={() => {
+            setRewardQuery("");
+            setRewardTypeFilter("");
+            setRewardStatusFilter("");
+            setRewardLevelFilter("");
+            setRewardGradeFilter("");
+            setRewardClassFilter("");
+          }}
+          search={
+<label className="field alphire-filter-search">
             <span>Reward</span>
             <input
               type="search"
@@ -472,7 +484,9 @@ export function RedemptionsSection({
               placeholder="Filter rewards"
             />
           </label>
-          <label className="field">
+          }
+        >
+<label className="field">
             <span>Type</span>
             <select
               value={rewardTypeFilter}
@@ -484,7 +498,7 @@ export function RedemptionsSection({
               ))}
             </select>
           </label>
-          <label className="field">
+<label className="field">
             <span>Status</span>
             <select
               value={rewardStatusFilter}
@@ -496,7 +510,7 @@ export function RedemptionsSection({
               ))}
             </select>
           </label>
-          <label className="field">
+<label className="field">
             <span>Level</span>
             <select
               value={rewardLevelFilter}
@@ -508,7 +522,7 @@ export function RedemptionsSection({
               ))}
             </select>
           </label>
-          <label className="field">
+<label className="field">
             <span>Grade</span>
             <select
               value={rewardGradeFilter}
@@ -520,7 +534,7 @@ export function RedemptionsSection({
               ))}
             </select>
           </label>
-          <label className="field">
+<label className="field">
             <span>Class</span>
             <select
               value={rewardClassFilter}
@@ -532,7 +546,7 @@ export function RedemptionsSection({
               ))}
             </select>
           </label>
-        </div>
+        </AdminFilterBar>
         {hasRewardFilters ? (
           <p className="admin-products-filter-summary">
             Showing {sortedRewards.length} of {rewards.length} rewards

@@ -10,3 +10,18 @@ The Game editors draw their labels as plain text next to the box, so each of
 those boxes now also carries the same words as an `aria-label`. What each form
 sends and who may open it are unchanged; the page builder, the player portal and
 the public site are untouched. The label test now covers every admin screen.
+
+### Send-back: filter bars on one row
+
+Review found that every list's search-and-filter strip wrapped onto two or
+three rows. Now each one stays on a single row at any window width: Search
+takes the room that is left (never less than 16 characters), the pickers
+narrow, and when that still is not enough a "Filters (2)" button opens the
+rest in a small panel, with Clear always at the end of the row. The Gallery's
+bulk buttons fold into one "Actions" button the same way. Users, Team and
+Game's four lists gained the Clear button they were missing. The Reward editor
+now gives its boxes room (nothing cut off), short values such as Size and
+Border Color get short boxes, and the Create Poll Order box sits beside its
+label on wide windows. I opened every changed screen in a real browser on the
+local database with made-up data and measured the bars at 1440, 1024 and 390
+pixels wide: one row each.

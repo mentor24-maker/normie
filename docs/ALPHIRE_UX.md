@@ -115,7 +115,8 @@ parts keep the classes they have and new work follows the rulebook.
 | 6.1 Every box has a permanent label | Met on every admin screen except the builder; `lib/alphire-ux.test.ts` fails for a box with no `<label>`, `aria-label` or `id` |
 | 6.2 to 6.5 Label place, left alignment, box width and style | Met by the forms block of `14-alphire-admin.css`: numbers, lists and dates keep the label beside; text boxes keep it above; widths are `--field-w-number`, `--field-w-short`, `--field-w-long`, never wider than the container |
 | 6.7 Checkbox left of its label, one per line | Met on the poll filters; the poll table's row boxes and the Gallery cards carry an `aria-label` |
-| 6.9 Every filter can be cleared | Met: Polls, Blog, Shop (new `Clear` buttons) and Gallery (had one) |
+| 6.9 Every filter can be cleared | Met: every filter bar (Polls, Blog, Shop, Gallery, Users, Team and Game's four lists) has a `Clear` at the end of its row |
+| 8.10 A filter bar is one row | Met by `components/admin-filter-bar.tsx` and the filter-bar block of `14-alphire-admin.css`: Search takes the room left (never under 16 characters), pickers narrow, then smaller text and less space; when that is not enough, `Filters (n)` opens a panel and the Gallery's bulk actions become one `Actions` button. Checked at 1440, 1024 and 390 pixels wide |
 | 1.1 Title Case for buttons and headings | Met for the new bar, titles and tiles |
 
 ## Buttons that draw themselves (3.11)

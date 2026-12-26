@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type {
@@ -759,8 +760,17 @@ export function LevelUpSection({
             onSave={() => void saveLevelEvent()}
           />
         ) : null}
-        <div className="admin-products-filter-bar admin-game-filter-bar">
-          <label className="field">
+        <AdminFilterBar
+          activeCount={[levelEventQuery.trim(), levelEventGradeFilter, levelEventLevelFilter, levelEventStatusFilter, levelEventModuleCategoryFilter].filter(Boolean).length}
+          onClear={() => {
+            setLevelEventQuery("");
+            setLevelEventGradeFilter("");
+            setLevelEventLevelFilter("");
+            setLevelEventStatusFilter("");
+            setLevelEventModuleCategoryFilter("");
+          }}
+          search={
+<label className="field alphire-filter-search">
             <span>Event</span>
             <input
               type="search"
@@ -769,7 +779,9 @@ export function LevelUpSection({
               placeholder="Filter events"
             />
           </label>
-          <label className="field">
+          }
+        >
+<label className="field">
             <span>Grade</span>
             <select
               value={levelEventGradeFilter}
@@ -783,7 +795,7 @@ export function LevelUpSection({
               ))}
             </select>
           </label>
-          <label className="field">
+<label className="field">
             <span>Level</span>
             <select
               value={levelEventLevelFilter}
@@ -797,7 +809,7 @@ export function LevelUpSection({
               ))}
             </select>
           </label>
-          <label className="field">
+<label className="field">
             <span>Status</span>
             <select
               value={levelEventStatusFilter}
@@ -808,7 +820,7 @@ export function LevelUpSection({
               <option value="draft">Draft</option>
             </select>
           </label>
-          <label className="field">
+<label className="field">
             <span>Module category</span>
             <select
               value={levelEventModuleCategoryFilter}
@@ -822,7 +834,7 @@ export function LevelUpSection({
               ))}
             </select>
           </label>
-        </div>
+        </AdminFilterBar>
         {hasLevelEventFilters ? (
           <p className="admin-products-filter-summary">
             Showing {sortedLevelEvents.length} of {levelEvents.length} events

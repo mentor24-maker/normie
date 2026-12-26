@@ -603,6 +603,7 @@ export function AdminGalleryWorkspace() {
         </div>
 
         <GalleryMediaFilterBar
+          onePanelRow
           bulkDeleteDisabled={
             isResolvingBulkSelection || isBulkEditing || isBulkDeleting || selectedCount === 0
           }

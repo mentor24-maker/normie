@@ -393,7 +393,7 @@ export function RewardEditor({
           <BuilderSettingRow fullWidth label="Inventory">
             <input
               aria-label="Inventory"
-              className="admin-game-reward-field-number"
+              className="admin-game-reward-field-short"
               min="0"
               type="number"
               value={draft.inventoryCountText ?? ""}
