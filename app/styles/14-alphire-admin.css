@@ -488,16 +488,19 @@
   color: var(--ink-secondary);
 }
 
-.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> select):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not([class*="filter-bar"] .field),
-.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="number"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not([class*="filter-bar"] .field),
-.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="color"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not([class*="filter-bar"] .field),
-.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="date"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not([class*="filter-bar"] .field),
-.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="datetime-local"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not([class*="filter-bar"] .field),
-.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="time"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not([class*="filter-bar"] .field) {
-  grid-template-columns: minmax(var(--field-label-min), max-content) minmax(0, max-content);
+/* Beside while there is room; the label drops above the box when there is not. */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> select):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="number"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="color"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="date"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="datetime-local"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field:has(> input[type="time"]):not(.polls-filter-field):not(.admin-blog-compact-field):not(:has(> p)):not(:has(> small)):not(.admin-poll-size-settings-row .field):not(.admin-blog-editor-sidebar .field):not([class*="filter-bar"] .field) {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-5);
 }
+
 
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *),
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *),
@@ -510,7 +513,7 @@
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *),
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *),
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *),
-.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *),
 .alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *) {
   box-sizing: border-box;
   max-width: 100%;
@@ -537,7 +540,7 @@
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *):focus,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *):focus,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *):focus,
-.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.builder-rich-text-shell *):focus,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *):focus,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *):focus,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *):focus-visible,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *):focus-visible,
@@ -550,7 +553,7 @@
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *):focus-visible,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *):focus-visible,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *):focus-visible,
-.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.builder-rich-text-shell *):focus-visible,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *):focus-visible,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *):focus-visible {
   border-color: var(--ink-primary);
   outline: 1px solid var(--ink-primary);
@@ -569,7 +572,7 @@
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *):disabled,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *):disabled,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *):disabled,
-.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.builder-rich-text-shell *):disabled,
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *):disabled,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *):disabled,
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="text"]:not(.builder-rich-text-shell *)[readonly],
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="search"]:not(.builder-rich-text-shell *)[readonly],
@@ -582,7 +585,7 @@
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="datetime-local"]:not(.builder-rich-text-shell *)[readonly],
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input[type="time"]:not(.builder-rich-text-shell *)[readonly],
 .alphire-admin .alphire-admin-screen.alphire-admin-forms input:not([type]):not(.builder-rich-text-shell *)[readonly],
-.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.builder-rich-text-shell *)[readonly],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms select:not(.polls-quality-select):not(.builder-rich-text-shell *)[readonly],
 .alphire-admin .alphire-admin-screen.alphire-admin-forms textarea:not(.builder-rich-text-shell *)[readonly] {
   background: var(--bg-hover);
   color: var(--ink-muted);
@@ -604,7 +607,7 @@
   min-width: min(var(--field-w-number), 100%);
 }
 
-.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > select:not(.builder-rich-text-shell *),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .field > select:not(.polls-quality-select):not(.builder-rich-text-shell *),
 .alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="date"]:not(.builder-rich-text-shell *),
 .alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="datetime-local"]:not(.builder-rich-text-shell *),
 .alphire-admin .alphire-admin-screen.alphire-admin-forms .field > input[type="time"]:not(.builder-rich-text-shell *) {
@@ -652,7 +655,7 @@
 }
 
 .alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-size-settings-row {
-  grid-template-columns: repeat(auto-fill, minmax(var(--field-w-short), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--field-w-short)), 1fr));
   gap: var(--space-4) var(--space-5);
 }
 
@@ -671,7 +674,7 @@
 }
 
 /* A list that bulk edit will change keeps its blue border. */
-.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-gallery-filter-field-stacked.is-bulk-target select:not(.builder-rich-text-shell *):not(:focus-visible) {
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-gallery-filter-field-stacked.is-bulk-target select:not(.polls-quality-select):not(.builder-rich-text-shell *):not(:focus-visible) {
   border-color: var(--link-ink);
 }
 

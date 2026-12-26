@@ -535,4 +535,13 @@ describe("the admin's forms", () => {
     const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
     expect(css).toMatch(/is-bulk-target select[^{]*\{\s*border-color:/);
   });
+
+  it("keeps the Quality list colours, and puts a label above a box when the window is narrow", () => {
+    const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+    expect(css).toContain("select:not(.polls-quality-select)");
+    expect(css).toMatch(/\.field:has\(> select\)[^{]*\{\s*display: flex;\s*flex-wrap: wrap;/);
+    expect(css).toContain("minmax(min(100%, var(--field-w-short)), 1fr)");
+    const beside = css.split("\n").filter((line) => line.includes(".field:has(> select)"));
+    for (const line of beside) expect(line).toContain(":not(.admin-blog-editor-sidebar .field)");
+  });
 });

@@ -29,3 +29,9 @@ shrinking. The Gallery lists that bulk edit will change keep their blue border,
 and the help line under the blog post Status list sits on its own line under it.
 Comparing each changed component with `main`, the only differences in what a
 form does are the new Clear buttons, which just empty the screen's own filters.
+
+Second review, three more fixes, each opened in a browser at 1440, 1000 and 375
+pixels wide with made-up data. The poll Quality lists are green, amber and red
+again. In the blog post editor's side column the boxes keep a readable width
+(the Publish date shows in full at 1000 pixels). On narrow windows a label goes
+above its box, and Poll Settings no longer scrolls sideways on a phone.
