@@ -15,7 +15,8 @@ its content here or elsewhere.
 ## Alphire UX
 
 Normie's admin screens follow the Alphire UX rulebook (`docs/ALPHIRE_UX.md`:
-where the values live, how to take newer ones, the exceptions). The page
+where the values live, how to take newer ones, the exceptions): the shared
+rules, but in Normie's own colours, font and corners. The page
 builder, the player portal and the public pages keep the rules in
 `.cursorrules`. This repository is public: never copy the rulebook's text or
 files here.

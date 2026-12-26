@@ -6,22 +6,24 @@ import { describe, expect, it } from "vitest";
 /**
  * Alphire UX base values in Normie's admin (NO-16).
  *
- * `app/styles/14-alphire-admin.css` holds a copy of alphire-ux's
- * `css/tokens.css` under the admin frame's class instead of `:root`, followed
- * by the frame's own rules. GitHub's check cannot read the private alphire-ux
- * repository, so this test holds the commit the copy came from, the file's
- * SHA-256 fingerprint, and every value, and compares with those. To take newer
- * values, see docs/ALPHIRE_UX.md.
+ * `app/styles/14-alphire-admin.css` sets every base-value name under the admin
+ * frame's class. Two groups:
+ * - shared (text sizes, line heights, spacing, control and field sizes): the
+ *   same as alphire-ux's `css/tokens.css`. GitHub's check cannot read the
+ *   private alphire-ux repository, so this test holds the commit they came
+ *   from, a SHA-256 fingerprint of them, and each value;
+ * - look (colours, the font, the corners): Normie's own. The test only checks
+ *   that every name has a value and that text on its background is readable.
+ * To take newer shared values, see docs/ALPHIRE_UX.md.
  */
 const COPIED_FROM = {
   commit: "d03515eb1773cc85c1942c10d14fb812ac00572a",
-  sha256: "ba03af6dc9ce4d5cd0ac2169c71eabcc2b1a55e44ed0b6a65418ca13b056be3b"
+  sha256: "b5d72f1ffe20810451225d4c0b723a5ad28a6ef31629f9b9d38c1679c1b67948"
 };
 
 const FRAME_CLASS = ".alphire-admin";
 
-const EXPECTED_TOKENS: Record<string, string> = {
-  "--font-sans": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+const SHARED_TOKENS: Record<string, string> = {
   "--font-mono": "ui-monospace, Menlo, monospace",
   "--text-xs": "0.75rem",
   "--text-sm": "0.82rem",
@@ -37,52 +39,6 @@ const EXPECTED_TOKENS: Record<string, string> = {
   "--page-desc-size": "var(--text-sm)",
   "--leading-tight": "1.25",
   "--leading-normal": "1.5",
-  "--ink-primary": "#000000",
-  "--ink-secondary": "#475569",
-  "--ink-muted": "#5f6e85",
-  "--ink-warning": "#b45309",
-  "--ink-error": "var(--btn-danger-flat)",
-  "--link-ink": "#0066cc",
-  "--border-light": "#e2e8f0",
-  "--border-strong": "#cbd5e1",
-  "--border-black": "#000000",
-  "--bg-page": "#ffffff",
-  "--bg-surface": "#ffffff",
-  "--bg-input": "#f7f9fc",
-  "--bg-hover": "#f1f5f9",
-  "--status-ok": "#16a34a",
-  "--status-ok-bg": "#dcfce7",
-  "--status-ok-ink": "#15803d",
-  "--status-warn": "#d97706",
-  "--status-warn-bg": "#fef3c7",
-  "--status-warn-ink": "var(--ink-warning)",
-  "--focus-ring-color": "#2563eb",
-  "--tab-selected": "#0a74bd",
-  "--mark-bg": "#fff3b0",
-  "--btn-text": "#ffffff",
-  "--btn-green": "#00cc00",
-  "--btn-green-hover": "#00a300",
-  "--btn-green-disabled": "#aaccaa",
-  "--btn-blue": "#0000cc",
-  "--btn-blue-hover": "#0000a3",
-  "--btn-blue-disabled": "#aaaacc",
-  "--btn-danger-flat": "#cc0000",
-  "--btn-danger-flat-hover": "#a30000",
-  "--btn-danger-flat-disabled": "#ccaaaa",
-  "--btn-secondary-bg": "var(--bg-surface)",
-  "--btn-secondary-ink": "var(--ink-primary)",
-  "--btn-secondary-border": "var(--border-strong)",
-  "--btn-secondary-hover-bg": "var(--bg-hover)",
-  "--btn-secondary-hover-border": "var(--ink-secondary)",
-  "--btn-secondary-disabled-ink": "#94a3b8",
-  "--btn-secondary-disabled-border": "var(--border-light)",
-  "--message-success": "#2f855a",
-  "--message-error": "#c53030",
-  "--message-info": "#1a73e8",
-  "--table-head-bg": "#000000",
-  "--table-head-ink": "#ffffff",
-  "--table-filter-bg": "#b8e0ff",
-  "--table-filter-ink": "#0b3d7a",
   "--space-1": "4px",
   "--space-2": "6px",
   "--space-3": "8px",
@@ -91,11 +47,6 @@ const EXPECTED_TOKENS: Record<string, string> = {
   "--space-6": "24px",
   "--space-7": "32px",
   "--space-8": "48px",
-  "--radius-sm": "4px",
-  "--radius-input": "8px",
-  "--radius-btn": "10px",
-  "--radius-container": "20px",
-  "--radius-pill": "999px",
   "--btn-height": "32px",
   "--btn-height-sm": "24px",
   "--btn-pad-x": "0.875rem",
@@ -113,6 +64,61 @@ const EXPECTED_TOKENS: Record<string, string> = {
   "--table-row-pad-y": "0.5rem",
   "--table-cell-pad-x": "0.85rem"
 };
+
+const LOOK_TOKENS = [
+  "--font-sans",
+  "--ink-primary",
+  "--ink-secondary",
+  "--ink-muted",
+  "--ink-warning",
+  "--ink-error",
+  "--link-ink",
+  "--border-light",
+  "--border-strong",
+  "--border-black",
+  "--bg-page",
+  "--bg-surface",
+  "--bg-input",
+  "--bg-hover",
+  "--status-ok",
+  "--status-ok-bg",
+  "--status-ok-ink",
+  "--status-warn",
+  "--status-warn-bg",
+  "--status-warn-ink",
+  "--focus-ring-color",
+  "--tab-selected",
+  "--mark-bg",
+  "--btn-text",
+  "--btn-green",
+  "--btn-green-hover",
+  "--btn-green-disabled",
+  "--btn-blue",
+  "--btn-blue-hover",
+  "--btn-blue-disabled",
+  "--btn-danger-flat",
+  "--btn-danger-flat-hover",
+  "--btn-danger-flat-disabled",
+  "--btn-secondary-bg",
+  "--btn-secondary-ink",
+  "--btn-secondary-border",
+  "--btn-secondary-hover-bg",
+  "--btn-secondary-hover-border",
+  "--btn-secondary-disabled-ink",
+  "--btn-secondary-disabled-border",
+  "--message-success",
+  "--message-error",
+  "--message-info",
+  "--table-head-bg",
+  "--table-head-ink",
+  "--table-filter-bg",
+  "--table-filter-ink",
+  "--radius-sm",
+  "--radius-input",
+  "--radius-btn",
+  "--radius-container",
+  "--radius-pill"
+];
 
 const ROOT = path.resolve(__dirname, "..");
 const css = readFileSync(path.join(ROOT, "app", "styles", "14-alphire-admin.css"), "utf8");
@@ -143,20 +149,70 @@ function declaredTokens(block: string): Record<string, string> {
 }
 
 describe("Alphire UX base values in the admin", () => {
-  it("holds every value, each with the recorded value", () => {
+  it("holds every shared value, each with the recorded value", () => {
     const found = declaredTokens(tokenBlock());
-    const wrong = Object.entries(EXPECTED_TOKENS)
+    const wrong = Object.entries(SHARED_TOKENS)
       .filter(([name, value]) => found[name] !== value)
       .map(([name, value]) => `${name}: expected "${value}", found "${found[name] ?? "(missing)"}"`);
-    expect(wrong, `Alphire UX values changed in app/styles/14-alphire-admin.css:\n${wrong.join("\n")}`).toEqual([]);
-    const extra = Object.keys(found).filter((name) => !(name in EXPECTED_TOKENS));
-    expect(extra, `Values the recorded copy does not have: ${extra.join(", ")}`).toEqual([]);
+    expect(wrong, `Alphire UX shared values changed in app/styles/14-alphire-admin.css:\n${wrong.join("\n")}`).toEqual([]);
   });
 
-  it("matches the recorded alphire-ux file byte for byte, apart from the frame class", () => {
-    const original = tokenBlock().replace(/^\.alphire-admin \{/m, ":root {");
-    const sha256 = createHash("sha256").update(original).digest("hex");
-    expect(sha256, `Copy differs from alphire-ux commit ${COPIED_FROM.commit}`).toBe(COPIED_FROM.sha256);
+  it("matches the recorded alphire-ux fingerprint for the shared values", () => {
+    const found = declaredTokens(tokenBlock());
+    const lines = Object.keys(SHARED_TOKENS)
+      .map((name) => `${name}: ${found[name]};\n`)
+      .sort();
+    const sha256 = createHash("sha256").update(lines.join("")).digest("hex");
+    expect(sha256, `Shared values differ from alphire-ux commit ${COPIED_FROM.commit}`).toBe(COPIED_FROM.sha256);
+  });
+
+  it("gives every look name a value, and has no name outside the two groups", () => {
+    const found = declaredTokens(tokenBlock());
+    const missing = LOOK_TOKENS.filter((name) => !found[name]);
+    expect(missing, `Look values with no value: ${missing.join(", ")}`).toEqual([]);
+    const extra = Object.keys(found).filter((name) => !(name in SHARED_TOKENS) && !LOOK_TOKENS.includes(name));
+    expect(extra, `Names in neither group: ${extra.join(", ")}`).toEqual([]);
+  });
+
+  it("keeps text readable on its background (4.5 to 1)", () => {
+    const found = declaredTokens(tokenBlock());
+    const resolve = (value: string, depth = 0): string => {
+      const ref = /^var\((--[a-z0-9-]+)\)$/.exec(value.trim());
+      if (!ref || depth > 5) return value.trim().toLowerCase();
+      return resolve(found[ref[1]] ?? "", depth + 1);
+    };
+    const channel = (hex: string, at: number): number => {
+      const v = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex: string): number => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+    const ratio = (ink: string, background: string): number => {
+      const [light, dark] = [luminance(resolve(ink)), luminance(resolve(background))].sort((x, y) => y - x);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    const surfaces = ["--bg-page", "--bg-surface", "--bg-input", "--bg-hover"];
+    const pairs: Array<[string, string]> = [
+      ...["--ink-primary", "--ink-secondary", "--ink-muted", "--ink-warning", "--ink-error", "--link-ink", "--tab-selected", "--message-success", "--message-error", "--message-info", "--btn-secondary-ink"].flatMap(
+        (ink): Array<[string, string]> => surfaces.map((surface) => [ink, surface])
+      ),
+      ["--btn-text", "--btn-green"],
+      ["--btn-text", "--btn-green-hover"],
+      ["--btn-text", "--btn-blue"],
+      ["--btn-text", "--btn-blue-hover"],
+      ["--btn-text", "--btn-danger-flat"],
+      ["--btn-text", "--btn-danger-flat-hover"],
+      ["--btn-secondary-ink", "--btn-secondary-hover-bg"],
+      ["--status-ok-ink", "--status-ok-bg"],
+      ["--status-warn-ink", "--status-warn-bg"],
+      ["--table-head-ink", "--table-head-bg"],
+      ["--table-filter-ink", "--table-filter-bg"],
+      ["--ink-primary", "--mark-bg"]
+    ];
+    const weak = pairs
+      .map(([ink, background]) => ({ ink, background, value: ratio(found[ink], found[background]) }))
+      .filter((pair) => !(pair.value >= 4.5))
+      .map((pair) => `${pair.ink} on ${pair.background}: ${pair.value.toFixed(2)} to 1`);
+    expect(weak, `Text below 4.5 to 1:\n${weak.join("\n")}`).toEqual([]);
   });
 
   it("sets the values under the frame class, never in :root", () => {

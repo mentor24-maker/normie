@@ -292,7 +292,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
     return (
       <div className="admin-stack">
         <section className="admin-section">
-          <h1 className="alphire-admin-title">Edit Poll</h1>
+          <h1 className="alphire-admin-title">{isCreating ? "Create Poll" : "Edit Poll"}</h1>
           <p className="page-copy admin-copy">Loading poll…</p>
         </section>
       </div>
@@ -304,7 +304,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
       <div className="admin-stack">
         <section className="admin-section">
           <div className="admin-toolbar alphire-admin-title-row">
-            <h1 className="alphire-admin-title">Edit Poll</h1>
+            <h1 className="alphire-admin-title">{isCreating ? "Create Poll" : "Edit Poll"}</h1>
             <Link className="secondary-button" href="/admin/polls">
               Back to Poll Manager
             </Link>

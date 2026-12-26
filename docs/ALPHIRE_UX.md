@@ -7,7 +7,11 @@ Cite a rule as "Alphire UX 8.7". Reel Spinner's `docs/ALPHIRE_UX.md` and
 `test/alphire*.test.js` are the worked examples.
 
 This repository is public, so the rulebook's text and files stay out of it.
-Only the base values (the stylesheet below) are copied.
+Only the shared base values (the stylesheet below) are copied.
+
+**Shared rules, Normie's own colours (Dane, 2026-12-25).** How a screen works,
+its sizes and its spacing follow the rulebook. Its colours, font and corners
+are Normie's, set under the shared names. No Alphire colour is brought in.
 
 ## What it covers, and what it does not
 
@@ -22,28 +26,38 @@ frame's type rules (`.alphire-admin-builder`); only the bar above it is new.
 ## Where the values live
 
 `app/styles/14-alphire-admin.css`, imported last by `app/globals.css`. Its
-first part is alphire-ux's `css/tokens.css` between two marker comments, with
-one change: the selector is `.alphire-admin` (the class on the admin frame in
-`app/admin/(protected)/layout.tsx`) instead of `:root`. The rest of the file is
-the frame's own rules. Every rule starts with `.alphire-admin`, so nothing
-reaches a page outside the admin. Never put a value in `:root`, on a bare tag,
-or on a shared class by itself.
+first part sets every base-value name under `.alphire-admin` (the class on the
+admin frame in `app/admin/(protected)/layout.tsx`), never in `:root`, in two
+groups:
 
-Rules in that file use `var(--name)` and write no colour, font size, corner or
-gap of their own (Alphire UX 2.1).
+- **Shared:** text sizes, line heights, spacing, control and field sizes, and
+  the code font. The same as alphire-ux's `css/tokens.css`.
+- **Look:** every colour, `--font-sans` and the `--radius-*` corners. Normie's
+  own, from `app/styles/01-base.css` and what the admin showed before:
+  Arial, ink `#091018`, blues from `#0e6880` to `#0a8fc4`, greens, and rounded
+  pill buttons.
+
+The rest of the file is the frame's own rules. Every rule starts with
+`.alphire-admin`, so nothing reaches a page outside the admin. Rules use
+`var(--name)` and write no colour, font size, corner or gap of their own
+(Alphire UX 2.1).
 
 `lib/alphire-ux.test.ts`, part of `npm run verify`, fails when:
 
-- any value differs from the recorded one (the failure names it);
-- the copy differs from the recorded alphire-ux commit and SHA-256 fingerprint;
+- a shared value differs from the recorded one (the failure names it), or the
+  shared values differ from the recorded alphire-ux commit's SHA-256
+  fingerprint;
+- a look name has no value, or a name is in neither group;
+- text on its background falls below 4.5 to 1 (inks on every surface, white on
+  each button colour and hover, status, table heading and filter pairs).
+  Changing a look value to another readable colour does not fail it;
 - a rule in the file does not start with `.alphire-admin`, or sits in `:root`;
-- the file writes a colour or size of its own;
 - an admin screen loses its `<h1>` title row, or the frame loses its class.
 
 GitHub's check cannot read the private alphire-ux repository, so the test holds
 the commit and fingerprint instead of reading it.
 
-## Taking newer values
+## Taking newer shared values
 
 1. On the Mini, from the repository folder:
 
@@ -51,19 +65,35 @@ the commit and fingerprint instead of reading it.
    UX=/Users/daneofearth/WebApps/alphire-ux
    git -C $UX fetch origin
    git -C $UX log -1 --format=%H origin/main -- css/tokens.css
-   git -C $UX show origin/main:css/tokens.css | shasum -a 256
-   git -C $UX show origin/main:css/tokens.css | sed 's/^:root {/.alphire-admin {/'
+   git -C $UX show origin/main:css/tokens.css
    ```
 
-2. Replace everything between the two marker comments in
-   `app/styles/14-alphire-admin.css` with that last output.
-3. Put the commit (second command) and fingerprint (third) in `COPIED_FROM`,
-   and the new values in `EXPECTED_TOKENS`, at the top of
-   `lib/alphire-ux.test.ts`.
+2. Copy each new value for a shared name into the shared group of
+   `app/styles/14-alphire-admin.css` and into `SHARED_TOKENS` in
+   `lib/alphire-ux.test.ts`. Leave the look group alone.
+3. Put the commit (second command) in `COPIED_FROM`, with the new fingerprint:
+   the SHA-256 of the shared lines, each written `--name: value;` plus a
+   newline, sorted by name. The test prints the fingerprint it computed when
+   they differ.
 4. Run `npm run verify`, then look at the admin screens.
 
 A value that is wrong for every app is changed in alphire-ux first, then copied
 here.
+
+## Colours darker than the brand's
+
+White on Normie's light blue `#17b7ee` is 2.32 to 1, on `#0a8fc4` 3.66, and on
+the green `#22a06b` 3.33; all fail 4.5. So buttons, the table heading and the
+selected tab use darker shades of the same hues:
+
+| Use | Normie brand colour | Admin shade (white text) |
+|---|---|---|
+| Main action, table heading, selected tab, links | `#17b7ee` / `#0a8fc4` | `#0e6880` (6.34), hover `#0a4d66` |
+| Save | `#22a06b` | `#1a7a4c` (5.34), hover `#13613c` |
+| Delete | `#9f2d2d` (`--error`) | `#9f2d2d` (7.27), hover `#7d2222` |
+
+The brand colours stay on the public site, the portal and the builder. Save is
+still green and Delete still red, so their meaning holds.
 
 ## Where Normie's admin stands
 
@@ -74,7 +104,7 @@ those parts keep the classes they have and new work follows the rulebook.
 | Rule | Where it stands |
 |---|---|
 | 2.1 to 2.3 Base values by name | Met in `14-alphire-admin.css`; the older style files keep their literals until their section is adopted |
-| 2.5 The system font, black on white | Met on every admin screen except the builder |
+| 2.5 One font, dark text on white | Met on every admin screen except the builder, in Normie's own font (Arial) and ink |
 | 4.1 One title row, an `<h1>` per screen | Met: Home, Polls (and its create, edit and settings screens), Builder, Gallery, Shop, Game, Blog (and its post editor), Crypto, Users, Team, Sign In |
 | 4.2 to 4.3 Plain title, at most one line under it | Met |
 | 4.4 to 4.5 Heading levels, no spaced capitals | Met for the page title; the older `panel-label` lines above some inner sections stay until forms and tables are adopted |
@@ -86,6 +116,7 @@ those parts keep the classes they have and new work follows the rulebook.
 - **Root font size.** Normie's `html` is 20px, not 16px, so every size written
   in `rem` draws 25% larger than the rulebook's pixel figures. Changing it would
   change the public site; it stays until the site and admin are separated.
+- **Colours, font and corners.** Normie's own, under the shared names (see above).
 - **The builder.** Its look is Normie's own and stays inside the frame.
 - **Older style files.** `01-base.css` to `13-admin.css` keep their literals;
   they shrink as later tickets adopt each section.
