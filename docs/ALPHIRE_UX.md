@@ -97,7 +97,7 @@ still green and Delete still red, so their meaning holds.
 
 ## Where Normie's admin stands
 
-So far this covers rulebook sections 2, 3, 4, 9 and 7.1 to 7.4, the slim bar, and forms (6) on every admin screen. Tables follow in a later ticket; until each lands, those
+So far this covers rulebook sections 2, 3, 4, 8, 9 and 7.1 to 7.4, the slim bar, and forms (6) on every admin screen. Until a later section lands, those
 parts keep the classes they have and new work follows the rulebook.
 
 | Rule | Where it stands |
@@ -112,6 +112,9 @@ parts keep the classes they have and new work follows the rulebook.
 | 3.7 One main action, in the title row | Met: Create Poll, New Post, New Product, New Player, New Team Member, Upload Media, Sign In. The Game screen shows one section at a time and each has its own New button; Level Up has three lists, so none of them is blue |
 | 3.8, 3.10 Icon buttons, row actions as icons | Met: Lucide icons at stroke width 1 (`components/admin-icons.tsx`), each button with an `aria-label` |
 | 8.5 Delete always visible | Met on every admin row |
+| 8.1 to 8.4 One table look | Met by the tables block of `14-alphire-admin.css`, on the screens that carry `alphire-admin-forms` (so never the builder): bold heading row in `--table-head-bg`, every heading left-aligned, the shared cell padding, and a `.table-shell` wrap with a 1px border that scrolls inside itself (at most `max(20rem, 100vh - 10rem)` tall) with its heading row fixed. No table has a pixel `min-width`; the boxes around a table set `min-width: 0`, so no admin page scrolls sideways at 1024 wide |
+| 8.5 Actions last, always visible | Met: the Actions column is last, left-aligned, in one row of icons, sticky at the right when the wrap scrolls. A cell wraps between words and is at most 36 characters wide, so a 40-character word breaks inside its cell and never pushes the page sideways (10.3) |
+| 8.7 Sort is a button in the heading, with `aria-sort` | Met on every list that can grow: Polls, Blog, Shop, Users, Team, Crypto holders and the Game screen's Levels, Scoring, Level Up (three lists), Redemptions and Interstitials. `AdminSortableHeading` (`components/admin-game/table-sort-button.tsx`) puts the button in the cell and `aria-sort` on the cell; the cell has no hover colour and the button shows the focus ring. Sorting keeps the button in place, so the keyboard's place does not move. A list opens in the order it was read; the first press sorts ascending, the next flips it (`lib/admin-table-sort.ts`) |
 | 6.1 Every box has a permanent label | Met on every admin screen except the builder; `lib/alphire-ux.test.ts` fails for a box with no `<label>`, `aria-label` or `id` |
 | 6.2 to 6.5 Label place, left alignment, box width and style | Met by the forms block of `14-alphire-admin.css`: numbers, lists and dates keep the label beside; text boxes keep it above; widths are `--field-w-number`, `--field-w-short`, `--field-w-long`, never wider than the container |
 | 6.7 Checkbox left of its label, one per line | Met on the poll filters; the poll table's row boxes and the Gallery cards carry an `aria-label` |
@@ -149,6 +152,9 @@ them only inside the admin and never inside the builder.
 - **Not in the strip.** The page builder's own messages, the sign-in screen's, the portal's and the public site's keep what they draw today.
 - **Nested label (6.8).** The Gallery filter bar, shared with the builder's gallery pop-up, wraps its NOT checkbox label inside the field's label. It stays until that bar is split from the builder's.
 - **Poll colour boxes (6.2).** A colour swatch and its code box sit together inside `.admin-poll-color-inputs`, so the label stays above them, as on `main`.
+- **A filter row sits directly above the wrap (8.2).** The rulebook puts it inside the wrap, scrolling away while the heading row stays. Each filter bar is built to the width of the box above the table (8.10), so it stays above the wrap, in one row with its Clear, instead of scrolling sideways with the table.
+- **A repair preview does not sort.** The poll repair panel shows the first 12 polls it would fix, a sample that cannot grow, so it takes the table look and no sort button.
+- **The Gallery's List view** is shared with the builder's gallery pop-up and keeps its own table until that list is split from the builder's.
 - **Label wrapping setting (6.10).** Not built yet; the rulebook says it comes with sections 6 and 8 in each app.
 
 - **Root font size.** Normie's `html` is 20px, not 16px, so every size written

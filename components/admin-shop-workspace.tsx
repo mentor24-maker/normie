@@ -2,6 +2,7 @@
 
 import { useAdminConfirm, useDialogBehaviour } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
+import { AdminSortableHeading } from "@/components/admin-game/table-sort-button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BuilderProductRecord } from "@/lib/builder-template";
 import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
@@ -217,37 +218,6 @@ function compareProducts(
   }
 
   return sortDirection === "asc" ? result : -result;
-}
-
-function ProductTableSortButton({
-  label,
-  sortKey,
-  activeSortKey,
-  sortDirection,
-  onSort
-}: {
-  label: string;
-  sortKey: ProductSortKey;
-  activeSortKey: ProductSortKey;
-  sortDirection: SortDirection;
-  onSort: (key: ProductSortKey) => void;
-}) {
-  const isActive = activeSortKey === sortKey;
-  const indicator = isActive ? (sortDirection === "asc" ? "▲" : "▼") : "↕";
-
-  return (
-    <button
-      aria-sort={isActive ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-      className={`admin-table-sort-button${isActive ? " is-active" : ""}`}
-      onClick={() => onSort(sortKey)}
-      type="button"
-    >
-      <span>{label}</span>
-      <span aria-hidden="true" className="admin-table-sort-indicator">
-        {indicator}
-      </span>
-    </button>
-  );
 }
 
 function ProductEditor({
@@ -571,15 +541,13 @@ export function AdminShopWorkspace() {
             <thead>
               <tr>
                 {PRODUCT_TABLE_COLUMNS.map((column) => (
-                  <th key={column.key}>
-                    <ProductTableSortButton
+                  <AdminSortableHeading key={column.key}
                       activeSortKey={sortKey}
                       label={column.label}
                       onSort={handleSort}
                       sortDirection={sortDirection}
                       sortKey={column.key}
-                    />
-                  </th>
+/>
                 ))}
                 <th className="crud-actions-cell">Actions</th>
               </tr>

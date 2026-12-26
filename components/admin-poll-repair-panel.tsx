@@ -132,10 +132,10 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
               <thead>
                 <tr>
                   <th>Order</th>
-                  <th>Current `question`</th>
-                  <th>Derived category</th>
-                  <th>Derived real question</th>
-                  <th>Answers after repair</th>
+                  <th>Current Question</th>
+                  <th>Derived Category</th>
+                  <th>Derived Real Question</th>
+                  <th>Answers After Repair</th>
                 </tr>
               </thead>
               <tbody>

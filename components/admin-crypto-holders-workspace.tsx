@@ -9,6 +9,38 @@ import { sumWalletBalancesUsd } from "@/lib/normie-token-price";
 import { formatNormieTokenAmount } from "@/lib/normie-wallet-balances";
 import { buildNormieWalletSendUrl } from "@/lib/solana-wallet-links";
 import { AdminInlineNote } from "@/components/admin-message-strip";
+import { AdminSortableHeading } from "@/components/admin-game/table-sort-button";
+import { nextTableSort, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
+
+type HolderSortKey = "player" | "email" | "handle" | "wallet" | "held" | "usd";
+
+const HOLDER_TABLE_COLUMNS: { key: HolderSortKey; label: string }[] = [
+  { key: "player", label: "Player" },
+  { key: "email", label: "Email" },
+  { key: "handle", label: "Handle" },
+  { key: "wallet", label: "Wallets Address" },
+  { key: "held", label: `${NORMIE_TOKEN_SYMBOL} Held` },
+  { key: "usd", label: "USD Value" }
+];
+
+function holderSortValue(row: AdminCryptoHolderRow, key: HolderSortKey): string | number | null {
+  switch (key) {
+    case "player":
+      return row.fullName;
+    case "email":
+      return row.email;
+    case "handle":
+      return row.handle && row.handle !== "—" ? row.handle : null;
+    case "wallet":
+      return row.walletAddress;
+    case "held":
+      return row.error ? null : Number(row.amountRaw);
+    case "usd": {
+      const dollars = Number((row.amountUsdFormatted ?? "").replace(/[^0-9.]/g, ""));
+      return row.error || row.amountUsdFormatted === null || Number.isNaN(dollars) ? null : dollars;
+    }
+  }
+}
 
 function formatTimestamp(value: string) {
   const date = new Date(value);
@@ -24,6 +56,7 @@ export function AdminCryptoHoldersWorkspace() {
   const [snapshot, setSnapshot] = useState<AdminCryptoHoldersSnapshot | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [holderSort, setHolderSort] = useState<TableSort<HolderSortKey>>(null);
 
   // Fetch worker with no synchronous setState (see refreshHolders for the
   // event-handler entry point).
@@ -133,16 +166,20 @@ export function AdminCryptoHoldersWorkspace() {
           <table className="polls-table admin-crypto-holders-table">
             <thead>
               <tr>
-                <th>Player</th>
-                <th>Email</th>
-                <th>Handle</th>
-                <th>Wallets Address</th>
-                <th>{NORMIE_TOKEN_SYMBOL} Held</th>
-                <th>USD Value</th>
+                {HOLDER_TABLE_COLUMNS.map((column) => (
+                  <AdminSortableHeading
+                    activeSortKey={holderSort?.key ?? null}
+                    key={column.key}
+                    label={column.label}
+                    onSort={(key) => setHolderSort((current) => nextTableSort(current, key))}
+                    sortDirection={holderSort?.direction ?? "asc"}
+                    sortKey={column.key}
+                  />
+                ))}
               </tr>
             </thead>
             <tbody>
-              {(snapshot?.rows ?? []).map((row) => (
+              {sortTableRows(snapshot?.rows ?? [], holderSort, holderSortValue).map((row) => (
                 <AdminCryptoHolderTableRow key={`${row.userId}-${row.walletAddress || "none"}`} row={row} />
               ))}
               {!isLoading && (snapshot?.rows.length ?? 0) === 0 ? (

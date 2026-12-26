@@ -20,7 +20,7 @@ import {
   type GameLevelSortKey,
   type SortDirection
 } from "./helpers";
-import { AdminTableSortButton } from "./table-sort-button";
+import { AdminSortableHeading } from "./table-sort-button";
 import { GameLevelEditor } from "./level-editors";
 import { AddIcon, DeleteIcon, EditIcon, MoveDownIcon, MoveUpIcon } from "@/components/admin-icons";
 
@@ -327,15 +327,13 @@ export function LevelsSection({
           <thead>
             <tr>
               {GAME_LEVEL_TABLE_COLUMNS.map((column) => (
-                <th key={column.key}>
-                  <AdminTableSortButton
+                <AdminSortableHeading key={column.key}
                     activeSortKey={gameLevelSortKey}
                     label={column.label}
                     onSort={handleGameLevelSort}
                     sortDirection={gameLevelSortDirection}
                     sortKey={column.key}
-                  />
-                </th>
+/>
               ))}
               <th className="crud-actions-cell">Actions</th>
             </tr>

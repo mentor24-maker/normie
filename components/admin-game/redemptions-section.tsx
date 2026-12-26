@@ -13,7 +13,7 @@ import type { GameLevel, GameProgressiveFeature, GameReward, GameRewardStatus, G
 import { normalizeBuilderHexColor } from "@/lib/builder-hex-color";
 
 import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection } from "./helpers";
-import { AdminTableSortButton } from "./table-sort-button";
+import { AdminSortableHeading } from "./table-sort-button";
 import { RewardEditor, RewardVisualSummary } from "./reward-editor";
 import { CloneIcon, DeleteIcon, EditIcon } from "@/components/admin-icons";
 
@@ -657,15 +657,13 @@ export function RedemptionsSection({
                   </label>
                 </th>
                 {REWARD_TABLE_COLUMNS.map((column) => (
-                  <th className={column.key === "rewardVisual" ? "admin-game-reward-visual-cell" : undefined} key={column.key}>
-                    <AdminTableSortButton
+                  <AdminSortableHeading className={column.key === "rewardVisual" ? "admin-game-reward-visual-cell" : undefined} key={column.key}
                       activeSortKey={rewardSortKey}
                       label={column.label}
                       onSort={handleRewardSort}
                       sortDirection={rewardSortDirection}
                       sortKey={column.key}
-                    />
-                  </th>
+/>
                 ))}
                 <th className="crud-actions-cell">Actions</th>
               </tr>

@@ -1,0 +1,102 @@
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = path.resolve(__dirname, "..");
+const read = (file: string): string => readFileSync(path.join(ROOT, file), "utf8");
+
+/** Every admin table that sorts, and the file that draws it (Alphire UX 8.7). */
+const SORTING_TABLES: Record<string, number> = {
+  "components/admin-polls-manager.tsx": 1,
+  "components/admin-blog-workspace.tsx": 1,
+  "components/admin-shop-workspace.tsx": 1,
+  "components/admin-users-workspace.tsx": 1,
+  "components/admin-crypto-holders-workspace.tsx": 1,
+  "components/admin-game/interstitials-section.tsx": 1,
+  "components/admin-game/level-up-section.tsx": 3,
+  "components/admin-game/levels-section.tsx": 1,
+  "components/admin-game/redemptions-section.tsx": 1,
+  "components/admin-game/scoring-section.tsx": 1
+};
+
+function tablesCss(): string {
+  const css = read("app/styles/14-alphire-admin.css");
+  return css.slice(css.indexOf("/* Tables (Alphire UX 8)"));
+}
+
+describe("admin tables", () => {
+  it("sorts from a heading button, with aria-sort on the cell, on every list that can grow", () => {
+    for (const [file, tables] of Object.entries(SORTING_TABLES)) {
+      const source = read(file);
+      expect(source, `${file} has no shared sort heading`).toContain("<AdminSortableHeading");
+      expect(source.match(/<table\b/g)?.length, `${file} table count`).toBe(tables);
+      expect(source, `${file} draws its own sort button`).not.toMatch(/function \w*TableSortButton/);
+    }
+
+    const heading = read("components/admin-game/table-sort-button.tsx");
+    expect(heading).toContain("aria-sort={ariaSort}");
+    expect(heading).toContain('<button');
+    expect(heading).toContain('type="button"');
+  });
+
+  it("never leaves a plain text heading on a table that sorts", () => {
+    for (const file of Object.keys(SORTING_TABLES)) {
+      const heads = [...read(file).matchAll(/<th(?:\s[^>]*)?>\s*([A-Z][A-Za-z ]+)\s*<\/th>/g)].map((match) => match[1]);
+      const allowed = ["Actions", "Image", "Check All"];
+      const plain = heads.filter((text) => !allowed.includes(text));
+      expect(plain, `${file} has headings that cannot sort: ${plain.join(", ")}`).toEqual([]);
+    }
+  });
+
+  it("writes every admin table heading in Title Case", () => {
+    const files = ["components/admin-poll-repair-panel.tsx", ...Object.keys(SORTING_TABLES)];
+    for (const file of files) {
+      const heads = [...read(file).matchAll(/<th(?:\s[^>]*)?>\s*([A-Za-z][A-Za-z ]+)\s*<\/th>/g)].map((match) => match[1]);
+      for (const text of heads) {
+        const words = text.trim().split(" ");
+        const bad = words.filter((word, index) => index === 0 && /^[a-z]/.test(word));
+        expect(bad, `${file}: "${text}"`).toEqual([]);
+      }
+    }
+  });
+
+  it("draws one table look: fixed heading, left-aligned, in a scrolling wrap", () => {
+    const css = tablesCss();
+    expect(css).toContain("var(--table-head-bg)");
+    expect(css).toContain("var(--table-head-ink)");
+    expect(css).toContain("position: sticky");
+    expect(css).toContain("max-height: max(20rem, calc(100vh - 10rem))");
+    expect(css).toMatch(/\.table-shell \{[^}]*overflow: auto/);
+    expect(css).toMatch(/\.polls-table th,\n[^{]*\.polls-table td \{[^}]*text-align: left/s);
+    expect(css).toMatch(/\.polls-table \{[^}]*min-width: 0/s);
+    expect(css).not.toMatch(/min-width:\s*\d+px/);
+  });
+
+  it("keeps the builder out of the table look", () => {
+    expect(tablesCss()).not.toContain("alphire-admin-builder");
+    expect(tablesCss()).toContain(".alphire-admin .alphire-admin-forms");
+    expect(read("components/admin-screen.tsx")).toMatch(/isBuilder \? "alphire-admin-builder" : ""/);
+  });
+
+  it("gives the sort button no hover colour and a visible focus ring", () => {
+    const css = tablesCss();
+    expect(css).not.toMatch(/admin-table-sort-button:hover/);
+    expect(css).toMatch(/admin-table-sort-button:focus-visible \{[^}]*outline/s);
+  });
+
+  it("writes no style attribute on a table (8.9)", () => {
+    const files = [...Object.keys(SORTING_TABLES), "components/admin-poll-repair-panel.tsx"];
+    for (const file of files) {
+      for (const block of read(file).matchAll(/<(?:table|thead|tbody|tr|th)\b[^>]*>/g)) {
+        expect(block[0], `${file} has a style attribute on a table tag`).not.toContain("style=");
+      }
+    }
+  });
+
+  it("has an admin component for no stray table outside the known list", () => {
+    const own = readdirSync(path.join(ROOT, "components")).filter((name) => /^admin-.*\.tsx$/.test(name));
+    const withTables = own.map((name) => `components/${name}`).filter((file) => read(file).includes("<table"));
+    const known = new Set([...Object.keys(SORTING_TABLES), "components/admin-poll-repair-panel.tsx", "components/admin-builder-editor.tsx"]);
+    expect(withTables.filter((file) => !known.has(file))).toEqual([]);
+  });
+});
