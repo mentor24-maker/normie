@@ -702,3 +702,41 @@
   grid-column: 1 / -1;
   max-width: none;
 }
+
+/* The Game editors draw each setting as a label cell and a value cell. A short
+   setting keeps its label beside it; a text box takes its label above (6.2), and
+   every box in them takes the shared widths (6.4). */
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-row-full {
+  grid-template-columns: var(--field-label-min) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-row-full:has(textarea),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-row-full:has(input[type="text"]),
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-row-full:has(input[type="url"]) {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-label {
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  white-space: normal;
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input[type="text"],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input[type="url"],
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value textarea {
+  width: var(--field-w-long);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value input[type="number"] {
+  width: var(--field-w-number);
+}
+
+.alphire-admin .alphire-admin-screen.alphire-admin-forms .builder-setting-value select {
+  width: var(--field-w-short);
+}

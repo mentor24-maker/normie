@@ -117,7 +117,7 @@ export function AdminLoginScreen() {
 
   return (
     <section className="admin-login-shell alphire-admin">
-      <div className="admin-login-card alphire-admin-screen">
+      <div className="admin-login-card alphire-admin-screen alphire-admin-forms">
         <h1 className="alphire-admin-title">
           {mode === "login"
             ? "Sign In"

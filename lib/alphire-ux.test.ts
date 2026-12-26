@@ -427,8 +427,7 @@ describe("the admin's buttons", () => {
 /**
  * Every box on the content screens has a permanent label (Alphire UX 6.1,
  * NO-18): it sits inside a `<label>`, or carries an `aria-label` or an `id`
- * that a `<label for>` names. Game, Users, Team, Crypto and Sign In follow in
- * the next ticket.
+ * that a `<label for>` names. Every admin screen is covered (NO-19).
  */
 const FORM_FILES = [
   "components/admin-polls-manager.tsx",
@@ -447,7 +446,22 @@ const FORM_FILES = [
   "components/admin-shop-workspace.tsx",
   "components/csv-import-form.tsx",
   "components/personality-csv-import-form.tsx",
-  "components/gallery-media-filter-bar.tsx"
+  "components/gallery-media-filter-bar.tsx",
+  "components/admin-game-workspace.tsx",
+  "components/admin-game/interstitial-editor.tsx",
+  "components/admin-game/interstitials-section.tsx",
+  "components/admin-game/level-editors.tsx",
+  "components/admin-game/level-event-editor.tsx",
+  "components/admin-game/level-up-section.tsx",
+  "components/admin-game/levels-section.tsx",
+  "components/admin-game/redemptions-section.tsx",
+  "components/admin-game/reward-editor.tsx",
+  "components/admin-game/scoring-rule-editor.tsx",
+  "components/admin-game/scoring-section.tsx",
+  "components/admin-users-workspace.tsx",
+  "components/admin-crypto-holders-workspace.tsx",
+  "components/admin-login-screen.tsx",
+  "components/reminder-criteria-editor.tsx"
 ];
 
 type FoundBox = { file: string; line: number; tag: string; labelled: boolean };
@@ -508,17 +522,17 @@ describe("the admin's forms", () => {
       expect(source, `${file} has a filter and no Clear button`).toMatch(/>\s*Clear\s*</);
     }
   });
-  it("limits the form rules to the Polls, Blog, Gallery and Shop screens", () => {
+  it("turns the form rules on for every admin screen except the builder", () => {
     const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
     const forms = css.slice(css.indexOf("/* Forms (Alphire UX 6)"));
     expect(forms).not.toMatch(/\.alphire-admin-screen:not\(\.alphire-admin-builder\)/);
     const screen = readFileSync(path.join(ROOT, "components/admin-screen.tsx"), "utf8");
-    for (const route of ["/admin/polls", "/admin/blog", "/admin/gallery", "/admin/shop"]) {
+    for (const route of ["/admin/polls", "/admin/blog", "/admin/gallery", "/admin/shop", "/admin/game", "/admin/users", "/admin/team", "/admin/crypto"]) {
       expect(screen).toContain(`"${route}"`);
     }
-    for (const route of ["/admin/users", "/admin/game", "/admin/team", "/admin/crypto"]) {
-      expect(screen).not.toContain(`"${route}"`);
-    }
+    expect(screen).not.toContain('"/admin/builder", "');
+    const login = readFileSync(path.join(ROOT, "components/admin-login-screen.tsx"), "utf8");
+    expect(login).toContain("alphire-admin-screen alphire-admin-forms");
   });
 
   it("keeps the compact Blog Settings boxes and help lines out of the label-beside rule", () => {

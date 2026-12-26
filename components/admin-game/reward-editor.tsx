@@ -96,6 +96,7 @@ export function RewardStyleColumn({
       {rewardType === "badge" ? (
         <BuilderSettingRow fullWidth label="Badge">
           <select
+            aria-label="Badge"
             className="admin-game-reward-field-select"
             value={values.visualType ?? "coin"}
             onChange={(event) => onChange({ ...values, visualType: event.target.value })}
@@ -109,6 +110,7 @@ export function RewardStyleColumn({
       {rewardType === "digital" ? (
         <BuilderSettingRow fullWidth label="Product">
           <select
+            aria-label="Product"
             className="admin-game-reward-field-select"
             value={values.digitalProduct ?? ""}
             onChange={(event) => onChange({ ...values, digitalProduct: event.target.value })}
@@ -121,6 +123,7 @@ export function RewardStyleColumn({
         <>
           <BuilderSettingRow fullWidth label="Symbol">
             <select
+              aria-label="Symbol"
               className="admin-game-reward-field-wide"
               value={selectedSymbolUrl}
               onChange={(event) => onChange({ ...values, visualSymbolUrl: event.target.value })}
@@ -138,6 +141,7 @@ export function RewardStyleColumn({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Upload">
             <input
+              aria-label="Upload"
               accept="image/*"
               className="admin-game-reward-field-file"
               disabled={isUploadingSymbol}
@@ -169,6 +173,7 @@ export function RewardStyleColumn({
       </BuilderSettingRow>
       <BuilderSettingRow fullWidth label="Size">
         <input
+          aria-label="Size"
           className="admin-game-reward-field-short"
           type="text"
           value={values.visualSize ?? "10px"}
@@ -178,6 +183,7 @@ export function RewardStyleColumn({
       </BuilderSettingRow>
       <BuilderSettingRow fullWidth label="Border Color">
         <input
+          aria-label="Border Color"
           className="admin-game-reward-field-short"
           type="text"
           value={values.visualBorderColor ?? ""}
@@ -187,6 +193,7 @@ export function RewardStyleColumn({
       </BuilderSettingRow>
       <BuilderSettingRow fullWidth label="Border Width">
         <select
+          aria-label="Border Width"
           className="builder-number-select-control"
           style={buildNumericSelectWidthStyle(REWARD_BORDER_WIDTH_DIGIT_COUNT)}
           value={values.visualBorderWidth ?? ""}
@@ -302,6 +309,7 @@ export function RewardEditor({
         <div className="admin-game-reward-definition-column">
           <BuilderSettingRow fullWidth label="Name">
             <input
+              aria-label="Name"
               className="admin-game-reward-field-medium"
               type="text"
               value={draft.name ?? ""}
@@ -311,6 +319,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Track">
             <select
+              aria-label="Track"
               className="admin-game-reward-field-select"
               value={draft.achievementLevelName ?? "Grade"}
               onChange={(event) =>
@@ -328,6 +337,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Sublevel">
             <select
+              aria-label="Sublevel"
               className="admin-game-reward-field-wide"
               value={draft.achievementSublevelName ?? ""}
               onChange={(event) => onChange({ ...draft, achievementSublevelName: event.target.value })}
@@ -342,6 +352,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Level">
             <input
+              aria-label="Level"
               className="admin-game-reward-field-number"
               min="1"
               type="number"
@@ -351,6 +362,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Grade">
             <input
+              aria-label="Grade"
               className="admin-game-reward-field-number"
               min="1"
               type="number"
@@ -360,6 +372,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Class">
             <input
+              aria-label="Class"
               className="admin-game-reward-field-number"
               min="1"
               type="number"
@@ -369,6 +382,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Points">
             <input
+              aria-label="Points"
               className="admin-game-reward-field-number"
               min="0"
               type="number"
@@ -378,6 +392,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Inventory">
             <input
+              aria-label="Inventory"
               className="admin-game-reward-field-number"
               min="0"
               type="number"
@@ -388,6 +403,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Status">
             <select
+              aria-label="Status"
               className="admin-game-reward-field-select"
               value={draft.status ?? "draft"}
               onChange={(event) => onChange({ ...draft, status: event.target.value as GameRewardStatus })}
@@ -399,6 +415,7 @@ export function RewardEditor({
           </BuilderSettingRow>
           <BuilderSettingRow fullWidth label="Type">
             <select
+              aria-label="Type"
               className="admin-game-reward-field-select"
               value={selectedRewardType}
               onChange={(event) =>
@@ -422,6 +439,7 @@ export function RewardEditor({
                 <h3>Feature Unlock</h3>
                 <BuilderSettingRow fullWidth label="Feature">
                   <select
+                    aria-label="Feature"
                     className="admin-game-reward-field-wide"
                     value={draft.featureKey ?? ""}
                     onChange={(event) => onChange({ ...draft, featureKey: event.target.value })}
