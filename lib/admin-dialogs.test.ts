@@ -139,4 +139,20 @@ describe("the shared confirm dialog", () => {
     await press(named("Cancel"));
     expect(document.activeElement).toBe(container.querySelector("#opener"));
   });
+
+  it("keeps Tab and Shift+Tab inside when focus has dropped to the page body", async () => {
+    await open();
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    });
+    expect(dialog()!.contains(document.activeElement)).toBe(true);
+
+    (document.activeElement as HTMLElement).blur();
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(document.activeElement).toBe(named("Delete Product"));
+  });
 });

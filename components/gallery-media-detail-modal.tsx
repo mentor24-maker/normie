@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDialogBehaviour } from "@/components/admin-confirm-dialog";
 import { CloseIcon } from "@/components/admin-icons";
 import { GalleryMediaMetadataControls } from "@/components/gallery-media-metadata-controls";
@@ -55,7 +55,7 @@ export function GalleryMediaDetailModal({
   const [prevItem, setPrevItem] = useState(item);
   const [isSaving, setIsSaving] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
-  const { onKeyDown: onDialogKeyDown } = useDialogBehaviour(panelRef, onClose);
+  useDialogBehaviour(panelRef, onClose);
 
   // Re-seed the edit fields when a different media item is shown
   // (adjust-during-render instead of a setState-in-effect cascade).
@@ -65,20 +65,6 @@ export function GalleryMediaDetailModal({
     setMediaType(item.mediaType ?? "");
     setAspect(normalizeGalleryMediaAspect(item.aspect));
   }
-
-  useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [onClose]);
 
   async function applyPatch(
     patch: {
@@ -108,8 +94,8 @@ export function GalleryMediaDetailModal({
       <div
         className="admin-gallery-detail-modal"
         onClick={(event) => event.stopPropagation()}
-        onKeyDown={onDialogKeyDown}
         ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-labelledby="gallery-media-detail-title"
         aria-modal="true"

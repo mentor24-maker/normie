@@ -1,8 +1,8 @@
 "use client";
 
-import { useAdminConfirm } from "@/components/admin-confirm-dialog";
+import { useAdminConfirm, useDialogBehaviour } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { BuilderProductRecord } from "@/lib/builder-template";
 import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
@@ -166,22 +166,16 @@ function AdminImagePreviewModal({
   preview: ImagePreviewState;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehaviour(panelRef, onClose);
 
   return (
     <div className="builder-gallery-overlay admin-image-preview-overlay" onClick={onClose} role="presentation">
       <div
         className="admin-image-preview-modal"
         onClick={(event) => event.stopPropagation()}
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`${preview.alt} preview`}

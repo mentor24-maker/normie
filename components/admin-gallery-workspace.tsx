@@ -250,9 +250,16 @@ export function AdminGalleryWorkspace() {
       return;
     }
 
+    const shownNames = media
+      .filter((item) => selectedStorageNames.has(storageNameForItem(item)))
+      .map((item) => formatGalleryDisplayFileName(item.name));
+    const listedNames = shownNames.slice(0, 5).map((name) => `"${name}"`);
+    const hiddenCount = selectedCount - listedNames.length;
+    const nameList = listedNames.join(", ") + (hiddenCount > 0 ? `${listedNames.length > 0 ? " and " : ""}${hiddenCount} more` : "");
+
     const confirmed = await confirm({
       title: `Delete ${selectedCount} file${selectedCount === 1 ? "" : "s"} from the gallery?`,
-      message: "This cannot be undone.",
+      message: `${nameList ? `${nameList}. ` : ""}This cannot be undone.`,
       confirmLabel: selectedCount === 1 ? "Delete File" : "Delete Files",
       tone: "danger"
     });

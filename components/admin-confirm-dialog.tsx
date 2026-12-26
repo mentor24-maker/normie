@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CloseIcon } from "@/components/admin-icons";
 
 /**
@@ -24,12 +24,16 @@ export type AdminConfirmOptions = {
 
 const FOCUSABLE = "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
-/** Escape closes a window, Tab stays inside it, and focus goes back to what opened it. */
+/**
+ * Escape closes a window, Tab stays inside it, and focus goes back to what opened it. Both keys
+ * are heard on the document, so Tab still stays inside when focus has dropped to the page body
+ * (after a click on plain text). Give the panel `tabIndex={-1}` so a click inside it keeps focus.
+ */
 export function useDialogBehaviour(
   panelRef: RefObject<HTMLElement | null>,
   onClose: () => void,
   initialFocus?: RefObject<HTMLElement | null>
-): { onKeyDown: (event: KeyboardEvent<HTMLElement>) => void } {
+): void {
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -45,6 +49,32 @@ export function useDialogBehaviour(
       if (event.key === "Escape") {
         event.stopPropagation();
         onCloseRef.current();
+        return;
+      }
+
+      const panel = panelRef.current;
+      if (event.key !== "Tab" || !panel) {
+        return;
+      }
+
+      const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+
+      const firstItem = items[0];
+      const lastItem = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && panel.contains(active);
+
+      if (event.shiftKey && (active === firstItem || active === panel || !inside)) {
+        event.preventDefault();
+        lastItem.focus();
+      } else if (!event.shiftKey && (active === lastItem || !inside)) {
+        event.preventDefault();
+        firstItem.focus();
       }
     }
 
@@ -56,35 +86,6 @@ export function useDialogBehaviour(
       }
     };
   }, [initialFocus, panelRef]);
-
-  const onKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLElement>) => {
-      if (event.key !== "Tab" || !panelRef.current) {
-        return;
-      }
-
-      const items = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      if (items.length === 0) {
-        event.preventDefault();
-        return;
-      }
-
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-
-      if (event.shiftKey && (active === first || !panelRef.current.contains(active))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || !panelRef.current.contains(active))) {
-        event.preventDefault();
-        first.focus();
-      }
-    },
-    [panelRef]
-  );
-
-  return { onKeyDown };
 }
 
 type AdminConfirmDialogProps = AdminConfirmOptions & {
@@ -103,7 +104,7 @@ export function AdminConfirmDialog({
   const panelRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const cancel = useCallback(() => onAnswer(false), [onAnswer]);
-  const { onKeyDown } = useDialogBehaviour(panelRef, cancel, cancelRef);
+  useDialogBehaviour(panelRef, cancel, cancelRef);
 
   return (
     <div className="admin-dialog-overlay" onMouseDown={(event) => {
@@ -116,9 +117,9 @@ export function AdminConfirmDialog({
         aria-labelledby={titleId}
         aria-modal="true"
         className="admin-dialog admin-confirm-dialog"
-        onKeyDown={onKeyDown}
         ref={panelRef}
         role="alertdialog"
+        tabIndex={-1}
       >
         <button aria-label="Close" className="btn btn-sm admin-dialog-close" onClick={cancel} type="button">
           <CloseIcon />

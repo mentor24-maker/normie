@@ -200,6 +200,11 @@
   gap: 12px;
 }
 
+.poll-related-picker-footer-actions {
+  display: flex;
+  gap: 12px;
+}
+
 .poll-related-picker-count {
   color: var(--muted);
   font-size: 0.92rem;

@@ -107,7 +107,7 @@ export function InterstitialsSection({
   async function deleteInterstitial(interstitial: GameInterstitial) {
     const confirmed = await confirm({
       title: `Delete interstitial "${interstitial.name}"?`,
-      message: "This cannot be undone.",
+      message: "Any answers players have saved to it are deleted too. This cannot be undone.",
       confirmLabel: "Delete Interstitial",
       tone: "danger"
     });
