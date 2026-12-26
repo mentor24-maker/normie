@@ -1256,12 +1256,19 @@
    admin (the Gallery's file details, the poll picker and the product picture)
    share it. A window that holds a form or a list may be taller than the screen
    and then scrolls up and down inside its own box, never sideways. */
-.alphire-admin .admin-dialog-overlay {
+.alphire-admin .admin-dialog-overlay,
+.alphire-admin .admin-gallery-detail-overlay,
+.alphire-admin .poll-related-picker-overlay,
+.alphire-admin .admin-image-preview-overlay {
   position: fixed;
   inset: 0;
   z-index: 1100;
   display: grid;
-  place-items: center;
+  /* One column no wider than the screen: without it the column grows to the
+     unwrapped text and max-width: 100% stops meaning the screen. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
   padding: var(--space-6);
   background: color-mix(in srgb, var(--ink-primary) 45%, transparent);
 }

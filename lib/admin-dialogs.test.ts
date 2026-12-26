@@ -97,6 +97,26 @@ async function press(element: Element | null): Promise<void> {
   });
 }
 
+describe("the dialog layers stay inside the screen", () => {
+  const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+  const layers = [
+    ".alphire-admin .admin-dialog-overlay",
+    ".alphire-admin .admin-gallery-detail-overlay",
+    ".alphire-admin .poll-related-picker-overlay",
+    ".alphire-admin .admin-image-preview-overlay",
+  ];
+
+  it("gives all four layers one column that cannot grow past the screen", () => {
+    for (const layer of layers) {
+      const block = css.split("}").find((chunk) => chunk.includes(layer) && chunk.includes("{"));
+      expect(block, `${layer} has a rule`).toBeDefined();
+      const selectors = block!.split("{")[0];
+      expect(selectors).toContain(layer);
+      expect(block).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    }
+  });
+});
+
 describe("the shared confirm dialog", () => {
   it("names the thing, and only its named button goes ahead", async () => {
     await open();
