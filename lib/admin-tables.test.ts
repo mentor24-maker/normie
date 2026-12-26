@@ -86,6 +86,7 @@ describe("admin tables", () => {
     expect(planRowScroll("reward-30", "")).toEqual({ rowId: "reward-30", block: "nearest", nextPreviousId: "" });
     expect(planRowScroll("reward-30", "reward-31")?.rowId).toBe("reward-31");
     expect(planRowScroll("", "new")).toBeNull();
+    expect(planRowScroll("reward-30", "new")).toBeNull();
     expect(planRowScroll("", "")).toBeNull();
     for (const file of ["components/admin-game/redemptions-section.tsx", "components/admin-game/level-up-section.tsx"]) {
       expect(read(file)).toContain("useKeepEditedRowInView(");

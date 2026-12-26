@@ -15,10 +15,13 @@ export interface RowScrollPlan {
 
 /** Which row to bring on screen when the open editor changes: the opened row, or the one just closed. */
 export function planRowScroll(previousId: string, editingId: string): RowScrollPlan | null {
-  const opened = editingId !== "" && editingId !== "new";
+  if (editingId === "new") {
+    return null;
+  }
+  const opened = editingId !== "";
   const rowId = opened ? editingId : previousId;
   const nextPreviousId = opened ? editingId : "";
-  if (rowId === "" || rowId === "new") {
+  if (rowId === "") {
     return null;
   }
   return { rowId, block: opened ? "start" : "nearest", nextPreviousId };
