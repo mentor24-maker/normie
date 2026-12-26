@@ -17,7 +17,7 @@ import {
   type ScoringRuleSortKey,
   type SortDirection
 } from "./helpers";
-import { AdminTableSortButton } from "./table-sort-button";
+import { AdminSortableHeading } from "./table-sort-button";
 import { ScoringRuleEditor } from "./scoring-rule-editor";
 import { DeleteIcon, EditIcon } from "@/components/admin-icons";
 
@@ -248,15 +248,13 @@ export function ScoringSection({
           <thead>
             <tr>
               {SCORING_TABLE_COLUMNS.map((column) => (
-                <th key={column.key}>
-                  <AdminTableSortButton
+                <AdminSortableHeading key={column.key}
                     activeSortKey={scoringRuleSortKey}
                     label={column.label}
                     onSort={handleScoringRuleSort}
                     sortDirection={scoringRuleSortDirection}
                     sortKey={column.key}
-                  />
-                </th>
+/>
               ))}
               <th className="crud-actions-cell">Actions</th>
             </tr>

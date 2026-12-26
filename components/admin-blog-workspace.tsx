@@ -2,6 +2,7 @@
 
 import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
+import { AdminSortableHeading } from "@/components/admin-game/table-sort-button";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdminMediaItem } from "@/lib/admin-media";
 import type {
@@ -246,37 +247,6 @@ function compareBlogPosts(
   }
 
   return sortDirection === "asc" ? result : -result;
-}
-
-function BlogPostTableSortButton({
-  label,
-  sortKey,
-  activeSortKey,
-  sortDirection,
-  onSort
-}: {
-  label: string;
-  sortKey: BlogPostSortKey;
-  activeSortKey: BlogPostSortKey;
-  sortDirection: SortDirection;
-  onSort: (key: BlogPostSortKey) => void;
-}) {
-  const isActive = activeSortKey === sortKey;
-  const indicator = isActive ? (sortDirection === "asc" ? "▲" : "▼") : "↕";
-
-  return (
-    <button
-      aria-sort={isActive ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-      className={`admin-table-sort-button${isActive ? " is-active" : ""}`}
-      onClick={() => onSort(sortKey)}
-      type="button"
-    >
-      <span>{label}</span>
-      <span aria-hidden="true" className="admin-table-sort-indicator">
-        {indicator}
-      </span>
-    </button>
-  );
 }
 
 function postToDraft(post: BlogPostRecord): BlogPostEditorInput & { id: string } {
@@ -849,15 +819,13 @@ export function AdminBlogWorkspace() {
                     Image
                   </th>
                   {BLOG_POST_TABLE_COLUMNS.map((column) => (
-                    <th key={column.key} scope="col">
-                      <BlogPostTableSortButton
+                    <AdminSortableHeading key={column.key}
                         activeSortKey={sortKey}
                         label={column.label}
                         onSort={handlePostSort}
                         sortDirection={sortDirection}
                         sortKey={column.key}
-                      />
-                    </th>
+/>
                   ))}
                   <th className="crud-actions-cell" scope="col">
                     Actions

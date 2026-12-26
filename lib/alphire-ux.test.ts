@@ -111,6 +111,8 @@ const LOOK_TOKENS = [
   "--message-info",
   "--table-head-bg",
   "--table-head-ink",
+  "--table-selected-bg",
+  "--table-selected-hover-bg",
   "--table-filter-bg",
   "--table-filter-ink",
   "--radius-sm",

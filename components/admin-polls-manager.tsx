@@ -1,6 +1,8 @@
 "use client";
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
+import { AdminSortableHeading } from "@/components/admin-game/table-sort-button";
+import { nextTableSort, sortableText, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
@@ -52,6 +54,18 @@ type AdminPoll = {
   quality: number;
   poll_options: PollOption[];
 };
+
+type PollSortKey = "collection" | "category" | "question" | "youtube" | "blogPost" | "status" | "quality";
+
+const POLL_TABLE_SORT_COLUMNS: { key: PollSortKey; label: string }[] = [
+  { key: "collection", label: "Collection" },
+  { key: "category", label: "Category" },
+  { key: "question", label: "Question" },
+  { key: "youtube", label: "YouTube" },
+  { key: "blogPost", label: "Blog Post" },
+  { key: "status", label: "Status" },
+  { key: "quality", label: "Quality" }
+];
 
 type PollMetrics = {
   questionCount: number;
@@ -164,6 +178,7 @@ export function AdminPollsManager() {
   const [isPurgeOpen, setIsPurgeOpen] = useState(false);
   const [selectedPollIds, setSelectedPollIds] = useState<string[]>([]);
   const [filters, setFilters] = useState<PollFilterState>(emptyFilters);
+  const [pollSort, setPollSort] = useState<TableSort<PollSortKey>>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState<{ pollIds: string[] } | null>(null);
@@ -270,6 +285,29 @@ export function AdminPollsManager() {
       );
     });
   }, [activeFilters, polls]);
+
+  const sortedPolls = useMemo(
+    () =>
+      sortTableRows(filteredPolls, pollSort, (poll, key) => {
+        switch (key) {
+          case "collection":
+            return formatPollCollection(poll.collection);
+          case "category":
+            return poll.category ?? "Uncategorized";
+          case "question":
+            return poll.question;
+          case "youtube":
+            return sortableText(summarizeYoutube(poll.deep_dive_youtube_url ?? ""));
+          case "blogPost":
+            return sortableText(summarizeDeepDiveBlogPost(poll.deep_dive_blog_post_id ?? "", blogPosts));
+          case "status":
+            return pollStatusLabel(poll);
+          case "quality":
+            return poll.quality ?? 1;
+        }
+      }),
+    [blogPosts, filteredPolls, pollSort]
+  );
 
   const allSelected =
     filteredPolls.length > 0 && filteredPolls.every((poll) => selectedPollIds.includes(poll.id));
@@ -775,18 +813,21 @@ export function AdminPollsManager() {
               <tr>
                 <th className="checkbox-cell" aria-label="Select rows" />
                 <th className="polls-table-image-cell">Image</th>
-                <th>Collection</th>
-                <th>Category</th>
-                <th>Question</th>
-                <th>YouTube</th>
-                <th>Blog Post</th>
-                <th>Status</th>
-                <th>Quality</th>
+                {POLL_TABLE_SORT_COLUMNS.map((column) => (
+                  <AdminSortableHeading
+                    activeSortKey={pollSort?.key ?? null}
+                    key={column.key}
+                    label={column.label}
+                    onSort={(key) => setPollSort((current) => nextTableSort(current, key))}
+                    sortDirection={pollSort?.direction ?? "asc"}
+                    sortKey={column.key}
+                  />
+                ))}
                 <th className="polls-actions-cell">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredPolls.map((poll) => (
+              {sortedPolls.map((poll) => (
                 <tr className="polls-table-row" key={poll.id}>
                   <td className="checkbox-cell">
                     <input

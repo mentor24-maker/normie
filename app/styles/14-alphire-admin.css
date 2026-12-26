@@ -116,6 +116,8 @@
   --message-info: #0e6880;
   --table-head-bg: #0e6880;
   --table-head-ink: #ffffff;
+  --table-selected-bg: #dbf3fc;
+  --table-selected-hover-bg: #c6ebf9;
   --table-filter-bg: #dff4fc;
   --table-filter-ink: #0a4d66;
 
@@ -1349,4 +1351,162 @@
 .alphire-admin .poll-related-picker-header,
 .alphire-admin .admin-image-preview-header {
   padding-inline-end: var(--space-8);
+}
+
+/* Tables (Alphire UX 8): one look on every admin screen except the builder. */
+.alphire-admin .alphire-admin-forms .admin-section,
+.alphire-admin .alphire-admin-forms .admin-shell,
+.alphire-admin .alphire-admin-forms .table-shell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.alphire-admin .alphire-admin-forms .table-shell {
+  max-height: max(20rem, calc(100vh - 10rem));
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-input);
+  background: var(--bg-surface);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--ink-primary);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table th,
+.alphire-admin .alphire-admin-forms .polls-table td {
+  padding-inline: var(--table-cell-pad-x);
+  text-align: left;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: break-word;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-block: var(--table-head-pad-y);
+  border-bottom: 0;
+  background: var(--table-head-bg);
+  color: var(--table-head-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table td {
+  padding-block: var(--table-row-pad-y);
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  vertical-align: middle;
+  max-width: 36ch;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table tbody tr:hover td {
+  background: var(--bg-hover);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table tbody tr.is-selected-row td {
+  background: var(--table-selected-bg);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table tbody tr.is-selected-row:hover td {
+  background: var(--table-selected-hover-bg);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table th label,
+.alphire-admin .alphire-admin-forms .polls-table th label span {
+  color: var(--table-head-ink);
+}
+
+/* A form is not a row: while an editor row is open the wrap grows to fit it (8.3 limits rows). */
+.alphire-admin .alphire-admin-forms .table-shell:has(.admin-game-inline-editor-row) {
+  max-height: none;
+  overflow-y: visible;
+}
+
+/* The edited row is scrolled to the top of the screen, clear of the fixed bar. */
+.alphire-admin .alphire-admin-forms .polls-table tr[data-editor-row-id] {
+  scroll-margin-top: calc(var(--space-8) + var(--space-4));
+}
+
+.alphire-admin .alphire-admin-forms .polls-table td.empty-cell {
+  color: var(--ink-secondary);
+}
+
+/* The last column keeps the row's actions in view, always visible, in one row of icons (8.5). */
+.alphire-admin .alphire-admin-forms .polls-table th.crud-actions-cell,
+.alphire-admin .alphire-admin-forms .polls-table td.crud-actions-cell,
+.alphire-admin .alphire-admin-forms .polls-table th.polls-actions-cell,
+.alphire-admin .alphire-admin-forms .polls-table td.polls-actions-cell {
+  position: sticky;
+  right: 0;
+  min-width: 0;
+  box-shadow: none;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table th.crud-actions-cell,
+.alphire-admin .alphire-admin-forms .polls-table th.polls-actions-cell {
+  z-index: 4;
+  background: var(--table-head-bg);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table td.crud-actions-cell,
+.alphire-admin .alphire-admin-forms .polls-table td.polls-actions-cell {
+  z-index: 1;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table .polls-row-actions,
+.alphire-admin .alphire-admin-forms .polls-table .table-actions,
+.alphire-admin .alphire-admin-forms .polls-table .crud-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+}
+
+/* A heading's sort button (8.7): the cell has no hover colour, the button shows the focus ring. */
+.alphire-admin .alphire-admin-forms .polls-table th .admin-table-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table th .admin-table-sort-button:focus-visible {
+  outline: 2px solid var(--table-head-ink);
+  outline-offset: 2px;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table th .admin-table-sort-indicator {
+  color: inherit;
+  font-size: var(--text-xs);
+  opacity: 0.7;
+}
+
+.alphire-admin .alphire-admin-forms .polls-table th .admin-table-sort-button.is-active .admin-table-sort-indicator {
+  color: inherit;
+  opacity: 1;
 }

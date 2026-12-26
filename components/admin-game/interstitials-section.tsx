@@ -2,6 +2,18 @@
 
 import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { nextTableSort, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
+import { AdminSortableHeading } from "./table-sort-button";
+
+type InterstitialSortKey = "order" | "name" | "type" | "status" | "updated";
+
+const INTERSTITIAL_TABLE_COLUMNS: { key: InterstitialSortKey; label: string }[] = [
+  { key: "order", label: "Order" },
+  { key: "name", label: "Name" },
+  { key: "type", label: "Type" },
+  { key: "status", label: "Status" },
+  { key: "updated", label: "Updated" }
+];
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
 import { readAdminJson } from "@/lib/admin-fetch";
@@ -38,13 +50,28 @@ export function InterstitialsSection({
   const [interstitialDraft, setInterstitialDraft] = useState<InterstitialDraft>(createInterstitialDraft());
   const newInterstitialId = useNewDraftId(interstitialDraft.id ?? "");
 
-  const sortedInterstitials = useMemo(
-    () =>
-      [...interstitials].sort(
-        (left, right) => left.displayOrder - right.displayOrder || left.name.localeCompare(right.name)
-      ),
-    [interstitials]
-  );
+  const [interstitialSort, setInterstitialSort] = useState<TableSort<InterstitialSortKey>>(null);
+
+  const sortedInterstitials = useMemo(() => {
+    const inShowOrder = [...interstitials].sort(
+      (left, right) => left.displayOrder - right.displayOrder || left.name.localeCompare(right.name)
+    );
+
+    return sortTableRows(inShowOrder, interstitialSort, (interstitial, key) => {
+      switch (key) {
+        case "order":
+          return interstitial.displayOrder;
+        case "name":
+          return interstitial.name;
+        case "type":
+          return formatInterstitialType(interstitial.interstitialType);
+        case "status":
+          return formatInterstitialStatus(interstitial.status);
+        case "updated":
+          return interstitial.updatedAt;
+      }
+    });
+  }, [interstitialSort, interstitials]);
 
   function startNewInterstitial() {
     const action = "startNewInterstitial";
@@ -161,11 +188,16 @@ export function InterstitialsSection({
         <table className="polls-table builder-templates-table">
           <thead>
             <tr>
-              <th>Order</th>
-              <th>Name</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>Updated</th>
+              {INTERSTITIAL_TABLE_COLUMNS.map((column) => (
+                <AdminSortableHeading
+                  activeSortKey={interstitialSort?.key ?? null}
+                  key={column.key}
+                  label={column.label}
+                  onSort={(key) => setInterstitialSort((current) => nextTableSort(current, key))}
+                  sortDirection={interstitialSort?.direction ?? "asc"}
+                  sortKey={column.key}
+                />
+              ))}
               <th className="crud-actions-cell">Actions</th>
             </tr>
           </thead>

@@ -2,6 +2,7 @@
 
 import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
+import { AdminSortableHeading } from "@/components/admin-game/table-sort-button";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   TEAM_USER_ROLES,
@@ -213,37 +214,6 @@ function userMatchesFilters(
   }
 
   return true;
-}
-
-function DirectoryTableSortButton({
-  label,
-  sortKey,
-  activeSortKey,
-  sortDirection,
-  onSort
-}: {
-  label: string;
-  sortKey: DirectorySortKey;
-  activeSortKey: DirectorySortKey;
-  sortDirection: SortDirection;
-  onSort: (key: DirectorySortKey) => void;
-}) {
-  const isActive = activeSortKey === sortKey;
-  const indicator = isActive ? (sortDirection === "asc" ? "▲" : "▼") : "↕";
-
-  return (
-    <button
-      aria-sort={isActive ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-      className={`admin-table-sort-button${isActive ? " is-active" : ""}`}
-      onClick={() => onSort(sortKey)}
-      type="button"
-    >
-      <span>{label}</span>
-      <span aria-hidden="true" className="admin-table-sort-indicator">
-        {indicator}
-      </span>
-    </button>
-  );
 }
 
 type AdminUsersWorkspaceProps = {
@@ -804,86 +774,70 @@ export function AdminUsersWorkspace({
           <table className="polls-table users-table">
             <thead>
               <tr>
-                <th>
-                  <DirectoryTableSortButton
+                <AdminSortableHeading
                     activeSortKey={sortKey}
                     label="User"
                     onSort={handleSort}
                     sortDirection={sortDirection}
                     sortKey="user"
-                  />
-                </th>
+/>
                 {directoryKind === "team" ? (
-                  <th>
-                    <DirectoryTableSortButton
+                  <AdminSortableHeading
                       activeSortKey={sortKey}
                       label="Role"
                       onSort={handleSort}
                       sortDirection={sortDirection}
                       sortKey="role"
-                    />
-                  </th>
+/>
                 ) : null}
-                <th>
-                  <DirectoryTableSortButton
+                <AdminSortableHeading
                     activeSortKey={sortKey}
                     label="Status"
                     onSort={handleSort}
                     sortDirection={sortDirection}
                     sortKey="status"
-                  />
-                </th>
-                <th>
-                  <DirectoryTableSortButton
+/>
+                <AdminSortableHeading
                     activeSortKey={sortKey}
                     label="Last Sign-In"
                     onSort={handleSort}
                     sortDirection={sortDirection}
                     sortKey="lastSignIn"
-                  />
-                </th>
+/>
                 {directoryKind === "users" ? (
-                  <th>
-                    <DirectoryTableSortButton
+                  <AdminSortableHeading
                       activeSortKey={sortKey}
                       label="Handle"
                       onSort={handleSort}
                       sortDirection={sortDirection}
                       sortKey="handle"
-                    />
-                  </th>
+/>
                 ) : null}
                 {directoryKind === "users" ? (
-                  <th>
-                    <DirectoryTableSortButton
+                  <AdminSortableHeading
                       activeSortKey={sortKey}
                       label="Polls"
                       onSort={handleSort}
                       sortDirection={sortDirection}
                       sortKey="pollsTaken"
-                    />
-                  </th>
+/>
                 ) : null}
                 {directoryKind === "users" ? (
-                  <th>
-                    <DirectoryTableSortButton
+                  <AdminSortableHeading
                       activeSortKey={sortKey}
                       label="Points"
                       onSort={handleSort}
                       sortDirection={sortDirection}
                       sortKey="pointsEarned"
-                    />
-                  </th>
+/>
                 ) : null}
-                <th>
-                  <DirectoryTableSortButton
+                <AdminSortableHeading
                     activeSortKey={sortKey}
                     label="Created"
                     onSort={handleSort}
                     sortDirection={sortDirection}
                     sortKey="createdAt"
-                  />
-                </th>
+/>
                 <th className="crud-actions-cell">Actions</th>
               </tr>
             </thead>

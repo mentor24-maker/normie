@@ -4,6 +4,7 @@ import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
+import { editorRowAttributes, useKeepEditedRowInView } from "./use-keep-row-in-view";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { AdminMediaItem } from "@/lib/admin-media";
@@ -13,7 +14,7 @@ import type { GameLevel, GameProgressiveFeature, GameReward, GameRewardStatus, G
 import { normalizeBuilderHexColor } from "@/lib/builder-hex-color";
 
 import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection } from "./helpers";
-import { AdminTableSortButton } from "./table-sort-button";
+import { AdminSortableHeading } from "./table-sort-button";
 import { RewardEditor, RewardVisualSummary } from "./reward-editor";
 import { CloneIcon, DeleteIcon, EditIcon } from "@/components/admin-icons";
 
@@ -43,6 +44,7 @@ export function RedemptionsSection({
   reporter
 }: RedemptionsSectionProps) {
   const [editingRewardId, setEditingRewardId] = useState("");
+  useKeepEditedRowInView(editingRewardId);
   const [rewardDraft, setRewardDraft] = useState<RewardDraft>(createRewardDraft());
   const newRewardId = useNewDraftId(rewardDraft.id ?? "");
   const [rewardSortKey, setRewardSortKey] = useState<RewardSortKey>("levelTier");
@@ -657,15 +659,13 @@ export function RedemptionsSection({
                   </label>
                 </th>
                 {REWARD_TABLE_COLUMNS.map((column) => (
-                  <th className={column.key === "rewardVisual" ? "admin-game-reward-visual-cell" : undefined} key={column.key}>
-                    <AdminTableSortButton
+                  <AdminSortableHeading className={column.key === "rewardVisual" ? "admin-game-reward-visual-cell" : undefined} key={column.key}
                       activeSortKey={rewardSortKey}
                       label={column.label}
                       onSort={handleRewardSort}
                       sortDirection={rewardSortDirection}
                       sortKey={column.key}
-                    />
-                  </th>
+/>
                 ))}
                 <th className="crud-actions-cell">Actions</th>
               </tr>
@@ -673,7 +673,10 @@ export function RedemptionsSection({
             <tbody>
               {sortedRewards.map((reward) => (
                 <Fragment key={reward.id}>
-                  <tr className={editingRewardId === reward.id ? "admin-game-inline-editor-source-row" : undefined}>
+                  <tr
+                    className={editingRewardId === reward.id ? "admin-game-inline-editor-source-row" : undefined}
+                    {...editorRowAttributes(reward.id)}
+                  >
                     <td>
                       <input
                         aria-label={`Select reward ${reward.name}`}

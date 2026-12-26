@@ -4,7 +4,28 @@ import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
+import { editorRowAttributes, useKeepEditedRowInView } from "./use-keep-row-in-view";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { nextTableSort, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
+
+type LevelUpRuleSortKey = "level" | "sublevel" | "criteria" | "status" | "updated";
+type FeatureSortKey = "feature" | "key" | "unlocksAt" | "status" | "updated";
+
+const LEVEL_UP_RULE_TABLE_COLUMNS: { key: LevelUpRuleSortKey; label: string }[] = [
+  { key: "level", label: "Level" },
+  { key: "sublevel", label: "Sublevel" },
+  { key: "criteria", label: "Criteria" },
+  { key: "status", label: "Status" },
+  { key: "updated", label: "Updated" }
+];
+
+const FEATURE_TABLE_COLUMNS: { key: FeatureSortKey; label: string }[] = [
+  { key: "feature", label: "Feature" },
+  { key: "key", label: "Key" },
+  { key: "unlocksAt", label: "Unlocks At" },
+  { key: "status", label: "Status" },
+  { key: "updated", label: "Updated" }
+];
 import { readAdminJson } from "@/lib/admin-fetch";
 import type {
   GameEventModule,
@@ -39,7 +60,7 @@ import {
   type ProgressiveFeatureDraft,
   type SortDirection
 } from "./helpers";
-import { AdminTableSortButton } from "./table-sort-button";
+import { AdminSortableHeading } from "./table-sort-button";
 import { LevelUpRuleEditor, ProgressiveFeatureEditor } from "./level-editors";
 import { LevelEventEditor } from "./level-event-editor";
 import { AddIcon, CloneIcon, DeleteIcon, EditIcon, HideIcon, ViewIcon } from "@/components/admin-icons";
@@ -77,6 +98,7 @@ export function LevelUpSection({
 }: LevelUpSectionProps) {
   const [editingLevelUpRuleId, setEditingLevelUpRuleId] = useState("");
   const [editingLevelEventId, setEditingLevelEventId] = useState("");
+  useKeepEditedRowInView(editingLevelEventId);
   const [editingProgressiveFeatureId, setEditingProgressiveFeatureId] = useState("");
   const [levelUpRuleDraft, setLevelUpRuleDraft] = useState<LevelUpRuleDraft>(createLevelUpRuleDraft());
   const newLevelUpRuleId = useNewDraftId(levelUpRuleDraft.id ?? "");
@@ -89,6 +111,8 @@ export function LevelUpSection({
   const [levelEventLevelFilter, setLevelEventLevelFilter] = useState("");
   const [levelEventStatusFilter, setLevelEventStatusFilter] = useState<"" | "active" | "draft">("");
   const [levelEventModuleCategoryFilter, setLevelEventModuleCategoryFilter] = useState<LevelEventModuleCategory>("");
+  const [levelUpRuleSort, setLevelUpRuleSort] = useState<TableSort<LevelUpRuleSortKey>>(null);
+  const [featureSort, setFeatureSort] = useState<TableSort<FeatureSortKey>>(null);
   const [levelEventSortKey, setLevelEventSortKey] = useState<LevelEventSortKey>("updatedAt");
   const [levelEventSortDirection, setLevelEventSortDirection] = useState<SortDirection>("desc");
 
@@ -461,6 +485,44 @@ export function LevelUpSection({
     [levelEvents]
   );
 
+  const sortedLevelUpRules = useMemo(
+    () =>
+      sortTableRows(levelUpRules, levelUpRuleSort, (rule, key) => {
+        switch (key) {
+          case "level":
+            return formatGameLevelName(rule.levelName);
+          case "sublevel":
+            return rule.sublevelName;
+          case "criteria":
+            return formatLevelUpCriteria(rule, scoringRules);
+          case "status":
+            return rule.isActive ? "Active" : "Draft";
+          case "updated":
+            return rule.updatedAt;
+        }
+      }),
+    [levelUpRuleSort, levelUpRules, scoringRules]
+  );
+
+  const sortedProgressiveFeatures = useMemo(
+    () =>
+      sortTableRows(progressiveFeatures, featureSort, (feature, key) => {
+        switch (key) {
+          case "feature":
+            return feature.name;
+          case "key":
+            return feature.featureKey;
+          case "unlocksAt":
+            return `${formatGameLevelName(feature.unlockLevelName)}: ${feature.unlockSublevelName || "Any"}`;
+          case "status":
+            return feature.isActive ? "Active" : "Draft";
+          case "updated":
+            return feature.updatedAt;
+        }
+      }),
+    [featureSort, progressiveFeatures]
+  );
+
   const eventModulesById = useMemo(
     () => new Map(eventModules.map((module) => [module.id, module])),
     [eventModules]
@@ -590,16 +652,21 @@ export function LevelUpSection({
           <table className="polls-table builder-templates-table">
             <thead>
               <tr>
-                <th>Level</th>
-                <th>Sublevel</th>
-                <th>Criteria</th>
-                <th>Status</th>
-                <th>Updated</th>
+                {LEVEL_UP_RULE_TABLE_COLUMNS.map((column) => (
+                  <AdminSortableHeading
+                    activeSortKey={levelUpRuleSort?.key ?? null}
+                    key={column.key}
+                    label={column.label}
+                    onSort={(key) => setLevelUpRuleSort((current) => nextTableSort(current, key))}
+                    sortDirection={levelUpRuleSort?.direction ?? "asc"}
+                    sortKey={column.key}
+                  />
+                ))}
                 <th className="crud-actions-cell">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {levelUpRules.map((rule) => (
+              {sortedLevelUpRules.map((rule) => (
                 <tr key={rule.id}>
                   <td><strong>{formatGameLevelName(rule.levelName)}</strong></td>
                   <td>{rule.sublevelName}</td>
@@ -696,16 +763,21 @@ export function LevelUpSection({
           <table className="polls-table builder-templates-table">
             <thead>
               <tr>
-                <th>Feature</th>
-                <th>Key</th>
-                <th>Unlocks At</th>
-                <th>Status</th>
-                <th>Updated</th>
+                {FEATURE_TABLE_COLUMNS.map((column) => (
+                  <AdminSortableHeading
+                    activeSortKey={featureSort?.key ?? null}
+                    key={column.key}
+                    label={column.label}
+                    onSort={(key) => setFeatureSort((current) => nextTableSort(current, key))}
+                    sortDirection={featureSort?.direction ?? "asc"}
+                    sortKey={column.key}
+                  />
+                ))}
                 <th className="crud-actions-cell">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {progressiveFeatures.map((feature) => (
+              {sortedProgressiveFeatures.map((feature) => (
                 <tr key={feature.id}>
                   <td>
                     <strong>{feature.name}</strong>
@@ -884,15 +956,13 @@ export function LevelUpSection({
             <thead>
               <tr>
                 {LEVEL_EVENT_TABLE_COLUMNS.map((column) => (
-                  <th key={column.key}>
-                    <AdminTableSortButton
+                  <AdminSortableHeading key={column.key}
                       activeSortKey={levelEventSortKey}
                       label={column.label}
                       onSort={handleLevelEventSort}
                       sortDirection={levelEventSortDirection}
                       sortKey={column.key}
-                    />
-                  </th>
+/>
                 ))}
                 <th className="crud-actions-cell">Actions</th>
               </tr>
@@ -900,7 +970,10 @@ export function LevelUpSection({
             <tbody>
               {sortedLevelEvents.map((event) => (
                 <Fragment key={event.id}>
-                  <tr className={editingLevelEventId === event.id ? "admin-game-inline-editor-source-row" : undefined}>
+                  <tr
+                    className={editingLevelEventId === event.id ? "admin-game-inline-editor-source-row" : undefined}
+                    {...editorRowAttributes(event.id)}
+                  >
                     <td><strong>{event.eventName}</strong></td>
                     <td>
                       <strong>{formatLevelEventMilestoneCompact(event)}</strong>
