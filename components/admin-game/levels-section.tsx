@@ -2,6 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
+import { newDraftId } from "@/lib/admin-messages";
 import { useMemo, useState, type DragEvent, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { GAME_LEVEL_NAMES } from "@/lib/game-admin";
@@ -102,7 +103,7 @@ export function LevelsSection({
 
   async function saveGameLevel() {
     setIsSaving(true);
-    const action = `saveGameLevel:${gameLevelDraft.id ?? "new"}`;
+    const action = `saveGameLevel:${gameLevelDraft.id ?? newDraftId(gameLevelDraft)}`;
     reporter.begin(action);
 
     try {

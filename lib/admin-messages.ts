@@ -88,6 +88,20 @@ export function closeDelayMs(kind: StripKind): number | null {
 }
 
 /** The key an action on a thing is filed under. A screen with one action files it under its scope. */
+/**
+ * The name a save of a not-yet-saved draft is filed under. Each different
+ * draft gets its own, so one refused draft is never wiped by the next; the
+ * same draft tried again gets the same name, so its old error goes.
+ */
+export function newDraftId(draft: unknown): string {
+  const text = typeof draft === "string" ? draft : JSON.stringify(draft) ?? "";
+  let hash = 5381;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = ((hash * 33) ^ text.charCodeAt(index)) >>> 0;
+  }
+  return `new-${hash.toString(36)}`;
+}
+
 export function resultKey(scope: string, action?: string | null): string {
   return action ? `${scope}:${action}` : scope;
 }

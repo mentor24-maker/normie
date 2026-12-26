@@ -15,6 +15,7 @@ import {
   closeDelayMs,
   displacedFor,
   initialStripState,
+  newDraftId,
   orphanedErrors,
   stripReducer,
   visibleStripMessage,
@@ -197,6 +198,25 @@ describe("the real strip: no unread error is lost", () => {
     expect(errorsOnPage()).toEqual(["Could not update r1 and r2.", "Could not update r3."]);
   });
 
+  it("two different new drafts keep their own errors; the same draft tried again replaces its own", () => {
+    show([{ scope: "team" }]);
+    const team = reporters.team;
+    say(() => team.fail(`invite:${newDraftId("a@x.test")}`, "Could not invite a@x.test: refused."));
+    say(() => team.begin(`invite:${newDraftId("b@x.test")}`));
+    say(() => team.success(`invite:${newDraftId("b@x.test")}`, "Invitation sent to b@x.test."));
+    expect(errorsOnPage()).toEqual(["Could not invite a@x.test: refused."]);
+    say(() => team.begin(`invite:${newDraftId("a@x.test")}`));
+    expect(errorsOnPage()).toEqual([]);
+    expect(newDraftId({ a: 1 })).toBe(newDraftId({ a: 1 }));
+    expect(newDraftId({ a: 1 })).not.toBe(newDraftId({ a: 2 }));
+  });
+
+  it("bulk reward size updates for different targets keep their own errors", () => {
+    const game = readFileSync(path.resolve(__dirname, "../components/admin-game/redemptions-section.tsx"), "utf8");
+    expect(game).toContain("applyBulkRewardSizeUpdate:${target}:");
+    expect(game).toContain("copySelectedRewardsToNextTier:${rewardBulkAction}:");
+  });
+
   it("an error goes when the same action is tried again, on its ×, and not before", () => {
     show([{ scope: "shop" }]);
     const shop = reporters.shop;
@@ -326,6 +346,16 @@ describe("every admin screen reports through the one strip", () => {
     const blog = readFileSync(path.resolve(__dirname, "../components/admin-blog-workspace.tsx"), "utf8");
     const editorBranch = blog.slice(blog.indexOf("if (editingDraft) {"), blog.indexOf("<AdminBlogPostEditor"));
     expect(editorBranch).toContain("{result}");
+  });
+
+  it("a failed repair check, blog refresh, topic delete and bulk associate each say the right thing", () => {
+    const read = (file: string) => readFileSync(path.resolve(__dirname, "..", file), "utf8");
+    const repair = read("components/admin-poll-repair-panel.tsx");
+    expect(repair.match(/!hasTried && !loadTrouble\)/g)).toHaveLength(2);
+    expect(read("components/admin-blog-workspace.tsx")).toMatch(/setLoadTrouble\(null\);\s+setPosts\(/);
+    const taxonomy = read("components/admin-blog-taxonomy-list.tsx");
+    expect(taxonomy).toContain("failedNames");
+    expect(read("components/gallery-poll-associate-menu.tsx")).toContain("Not associated:");
   });
 
   it("a failed list never reads as an empty one", () => {

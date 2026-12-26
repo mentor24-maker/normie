@@ -2,6 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
+import { newDraftId } from "@/lib/admin-messages";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type {
@@ -126,7 +127,7 @@ export function LevelUpSection({
 
   async function saveLevelUpRule() {
     setIsSaving(true);
-    const action = `saveLevelUpRule:${levelUpRuleDraft.id ?? "new"}`;
+    const action = `saveLevelUpRule:${levelUpRuleDraft.id ?? newDraftId(levelUpRuleDraft)}`;
     reporter.begin(action);
 
     try {
@@ -169,7 +170,7 @@ export function LevelUpSection({
 
   async function saveProgressiveFeature() {
     setIsSaving(true);
-    const action = `saveProgressiveFeature:${progressiveFeatureDraft.id ?? "new"}`;
+    const action = `saveProgressiveFeature:${progressiveFeatureDraft.id ?? newDraftId(progressiveFeatureDraft)}`;
     reporter.begin(action);
 
     try {
@@ -217,7 +218,7 @@ export function LevelUpSection({
 
   async function saveLevelEvent() {
     setIsSaving(true);
-    const action = `saveLevelEvent:${levelEventDraft.id ?? "new"}`;
+    const action = `saveLevelEvent:${levelEventDraft.id ?? newDraftId(levelEventDraft)}`;
     reporter.begin(action);
 
     const payload = applyProgressionToLevelEventDraft(levelEventDraft);

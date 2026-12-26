@@ -2,6 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
+import { newDraftId } from "@/lib/admin-messages";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { GameScoringRule } from "@/lib/game-admin";
@@ -105,7 +106,7 @@ export function ScoringSection({
 
   async function saveScoringRule() {
     setIsSaving(true);
-    const action = `saveScoringRule:${scoringRuleDraft.id ?? "new"}`;
+    const action = `saveScoringRule:${scoringRuleDraft.id ?? newDraftId(scoringRuleDraft)}`;
     reporter.begin(action);
 
     try {

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { AdminReporter } from "@/components/admin-message-strip";
+import { newDraftId } from "@/lib/admin-messages";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { GameInterstitial } from "@/lib/game-admin";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
@@ -52,7 +53,7 @@ export function InterstitialsSection({
 
   async function saveInterstitial() {
     setIsSaving(true);
-    const action = `saveInterstitial:${interstitialDraft.id ?? "new"}`;
+    const action = `saveInterstitial:${interstitialDraft.id ?? newDraftId(interstitialDraft)}`;
     reporter.begin(action);
 
     try {

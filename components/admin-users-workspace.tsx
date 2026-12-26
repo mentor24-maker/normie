@@ -14,6 +14,7 @@ import { formatPlayerLastSignIn } from "@/lib/player-email-confirmation";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { DeleteIcon, EditIcon, ResendIcon } from "@/components/admin-icons";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
+import { newDraftId } from "@/lib/admin-messages";
 
 type PollPickerRow = {
   id: string;
@@ -425,7 +426,7 @@ export function AdminUsersWorkspace({
   }
 
   async function handleSubmit() {
-    const action = `save:${selectedUserId || "new"}`;
+    const action = `save:${selectedUserId || newDraftId(form)}`;
     setIsSaving(true);
     reporter.begin(action);
 
@@ -466,7 +467,7 @@ export function AdminUsersWorkspace({
   async function handleInvite(source?: DirectoryRecord) {
     const payload = source ? createFormFromUser(source, directoryKind) : form;
 
-    const action = `invite:${source?.id || selectedUserId || "new"}`;
+    const action = `invite:${source?.id || selectedUserId || newDraftId(payload.email)}`;
     setIsInviting(true);
     reporter.begin(action);
 

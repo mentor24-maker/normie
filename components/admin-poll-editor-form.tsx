@@ -13,6 +13,7 @@ import { sortPollCategoryNames } from "@/lib/load-poll-category-catalog";
 import { usePollCategoryCatalog } from "@/lib/use-poll-category-catalog";
 import { DeleteIcon } from "@/components/admin-icons";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
+import { newDraftId } from "@/lib/admin-messages";
 
 type PollOption = {
   id: string;
@@ -239,7 +240,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
       return;
     }
 
-    const action = isCreating ? "create" : `save:${pollId}`;
+    const action = isCreating ? `create:${newDraftId(draft)}` : `save:${pollId}`;
     setIsSaving(true);
     reporter.begin(action);
 

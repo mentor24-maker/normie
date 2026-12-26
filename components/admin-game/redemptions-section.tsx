@@ -2,6 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
+import { newDraftId } from "@/lib/admin-messages";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { AdminMediaItem } from "@/lib/admin-media";
@@ -91,7 +92,7 @@ export function RedemptionsSection({
 
   async function saveReward() {
     setIsSaving(true);
-    const action = `saveReward:${rewardDraft.id ?? "new"}`;
+    const action = `saveReward:${rewardDraft.id ?? newDraftId(rewardDraft)}`;
     reporter.begin(action);
 
     try {
@@ -175,7 +176,7 @@ export function RedemptionsSection({
   }
 
   async function copySelectedRewardsToNextTier() {
-    const action = `copySelectedRewardsToNextTier:${[...selectedRewardIds].sort().join(",")}`;
+    const action = `copySelectedRewardsToNextTier:${rewardBulkAction}:${[...selectedRewardIds].sort().join(",")}`;
     reporter.begin(action);
     if (!isRewardTierBulkAction(rewardBulkAction)) {
       return;
@@ -229,7 +230,7 @@ export function RedemptionsSection({
   }
 
   async function applyBulkRewardSizeUpdate(target: "pollReward" | "levelReward") {
-    const action = `applyBulkRewardSizeUpdate:${[...selectedRewardIds].sort().join(",")}`;
+    const action = `applyBulkRewardSizeUpdate:${target}:${[...selectedRewardIds].sort().join(",")}`;
     reporter.begin(action);
     const selectedRewards = rewards.filter((reward) => selectedRewardIds.includes(reward.id));
 

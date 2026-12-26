@@ -7,6 +7,7 @@ import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
 import { DeleteIcon, EditIcon } from "@/components/admin-icons";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
+import { newDraftId } from "@/lib/admin-messages";
 
 type ImagePreviewState = {
   url: string;
@@ -417,7 +418,7 @@ export function AdminShopWorkspace() {
   }
 
   async function saveProduct() {
-    const action = `save:${editingProductId || "new"}`;
+    const action = `save:${editingProductId && editingProductId !== "new" ? editingProductId : newDraftId(draft)}`;
     const productName = draft.name || "new product";
     setIsSaving(true);
     reporter.begin(action);

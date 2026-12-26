@@ -136,6 +136,7 @@ export function AdminBlogTaxonomyList({
     const deletedNames = ids
       .map((id) => items.find((item) => item.id === id)?.name)
       .filter((name): name is string => Boolean(name));
+    let failedNames: string[] = [];
     onError("", deleteAction);
 
     try {
@@ -162,6 +163,13 @@ export function AdminBlogTaxonomyList({
       const failures = results.filter((result) => !result.ok);
 
       if (failures.length > 0) {
+        const failedIds = new Set(failures.map((failure) => failure.id));
+        failedNames = [...failedIds]
+          .map((id) => items.find((item) => item.id === id)?.name)
+          .filter((name): name is string => Boolean(name));
+        setSelectedIds(failedIds);
+        // What did get deleted is gone from the list now, so the list is read again before the error is shown.
+        await onChanged();
         throw new Error(failures[0]?.error ?? `Failed to delete some ${label}s.`);
       }
 
@@ -185,7 +193,7 @@ export function AdminBlogTaxonomyList({
       await onChanged();
     } catch (deleteError) {
       onError(
-        `Could not delete ${deletedNames.length > 0 ? deletedNames.map((name) => `${label} "${name}"`).join(", ") : `${ids.length} ${label}${ids.length === 1 ? "" : "s"}`}: ${deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`}`,
+        `Could not delete ${(failedNames.length > 0 ? failedNames : deletedNames).length > 0 ? (failedNames.length > 0 ? failedNames : deletedNames).map((name) => `${label} "${name}"`).join(", ") : `${ids.length} ${label}${ids.length === 1 ? "" : "s"}`}: ${deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`}`,
         deleteAction
       );
     } finally {

@@ -87,11 +87,11 @@ export function AdminPollRepairPanel({ onRepaired }: { onRepaired?: () => Promis
     }
   }
 
-  if (isLoading && candidates.length === 0 && !hasTried) {
+  if (isLoading && candidates.length === 0 && !hasTried && !loadTrouble) {
     return null;
   }
 
-  if (candidates.length === 0 && !hasTried) {
+  if (candidates.length === 0 && !hasTried && !loadTrouble) {
     return null;
   }
 

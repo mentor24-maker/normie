@@ -242,7 +242,11 @@ export function GalleryPollAssociateMenu({
         parts.push(`${failures.length} failed`);
       }
 
-      onAssociated(`${parts.join("; ")}.`);
+      if (failures.length > 0) {
+        onError(`${parts.join("; ")}. Not associated: ${failures.join("; ")}`);
+      } else {
+        onAssociated(`${parts.join("; ")}.`);
+      }
       onClose();
     } catch (associateError) {
       onError(
