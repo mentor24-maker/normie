@@ -508,4 +508,31 @@ describe("the admin's forms", () => {
       expect(source, `${file} has a filter and no Clear button`).toMatch(/>\s*Clear\s*</);
     }
   });
+  it("limits the form rules to the Polls, Blog, Gallery and Shop screens", () => {
+    const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+    const forms = css.slice(css.indexOf("/* Forms (Alphire UX 6)"));
+    expect(forms).not.toMatch(/\.alphire-admin-screen:not\(\.alphire-admin-builder\)/);
+    const screen = readFileSync(path.join(ROOT, "components/admin-screen.tsx"), "utf8");
+    for (const route of ["/admin/polls", "/admin/blog", "/admin/gallery", "/admin/shop"]) {
+      expect(screen).toContain(`"${route}"`);
+    }
+    for (const route of ["/admin/users", "/admin/game", "/admin/team", "/admin/crypto"]) {
+      expect(screen).not.toContain(`"${route}"`);
+    }
+  });
+
+  it("keeps the compact Blog Settings boxes and help lines out of the label-beside rule", () => {
+    const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+    const beside = css.split("\n").filter((line) => line.includes(".field:has(> select)"));
+    expect(beside.length).toBeGreaterThan(0);
+    for (const line of beside) {
+      expect(line).toContain(":not(.admin-blog-compact-field)");
+      expect(line).toContain(":not(:has(> p))");
+    }
+  });
+
+  it("keeps the blue border on the Gallery lists that bulk edit will change", () => {
+    const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
+    expect(css).toMatch(/is-bulk-target select[^{]*\{\s*border-color:/);
+  });
 });

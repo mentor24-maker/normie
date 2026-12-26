@@ -21,3 +21,11 @@ player portal and the public forms keep it.
 What each form sends has not changed, and the public site, the portal and the
 builder are untouched. Poll Settings has no live picture of a public poll in
 the current code, so there was none to preserve.
+
+After review, three fixes. The new box styles now apply only to the Polls, Blog,
+Gallery and Shop screens, so Users, Game, Team, Crypto and sign-in look as they
+did. Blog Settings' small number and list boxes keep their size instead of
+shrinking. The Gallery lists that bulk edit will change keep their blue border,
+and the help line under the blog post Status list sits on its own line under it.
+Comparing each changed component with `main`, the only differences in what a
+form does are the new Clear buttons, which just empty the screen's own filters.
