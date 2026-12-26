@@ -252,6 +252,7 @@ export function GalleryMediaFilterBar({
         showNot
       >
         <input
+          aria-label="Name"
           type="search"
           value={filters.filename}
           disabled={bulkEditActive}
@@ -268,6 +269,7 @@ export function GalleryMediaFilterBar({
         showNot
       >
         <select
+          aria-label="Format"
           value={filters.extension}
           disabled={bulkEditActive}
           onChange={(event) => onChange((current) => ({ ...current, extension: event.target.value }))}
@@ -289,6 +291,7 @@ export function GalleryMediaFilterBar({
         showNot
       >
         <select
+          aria-label="File"
           value={filters.kind}
           disabled={bulkEditActive}
           onChange={(event) =>
@@ -312,7 +315,7 @@ export function GalleryMediaFilterBar({
         onChange={onChange}
         showNot={!bulkEditActive}
       >
-        <select value={metadataCategory} onChange={(event) => updateMetadataCategory(event.target.value)}>
+        <select aria-label="Category" value={metadataCategory} onChange={(event) => updateMetadataCategory(event.target.value)}>
           <option value="">{metadataEmptyLabel}</option>
           {categoryOptions.map((category) => (
             <option key={category} value={category}>
@@ -330,7 +333,7 @@ export function GalleryMediaFilterBar({
         onChange={onChange}
         showNot={!bulkEditActive}
       >
-        <select value={metadataType} onChange={(event) => updateMetadataType(event.target.value)}>
+        <select aria-label="Type" value={metadataType} onChange={(event) => updateMetadataType(event.target.value)}>
           <option value="">{metadataEmptyLabel}</option>
           {GALLERY_MEDIA_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -348,7 +351,7 @@ export function GalleryMediaFilterBar({
         onChange={onChange}
         showNot={!bulkEditActive}
       >
-        <select value={metadataAspect} onChange={(event) => updateMetadataAspect(event.target.value)}>
+        <select aria-label="Aspect" value={metadataAspect} onChange={(event) => updateMetadataAspect(event.target.value)}>
           <option value="">{metadataEmptyLabel}</option>
           {GALLERY_MEDIA_ASPECTS.map((aspect) => (
             <option key={aspect} value={aspect}>
@@ -365,6 +368,7 @@ export function GalleryMediaFilterBar({
         showNot={false}
       >
         <select
+          aria-label="Sort"
           value={filters.sort}
           disabled={bulkEditActive}
           onChange={(event) =>

@@ -253,7 +253,7 @@ export function AdminBlogPostEditor({
           <div className="field">
             <span>Featured image</span>
             <div className="admin-blog-image-field">
-              <input readOnly value={draft.featuredImageUrl} />
+              <input aria-label="Featured Image" readOnly value={draft.featuredImageUrl} />
               <button className="btn" onClick={() => void openGallery("featured")} type="button">
                 Gallery
               </button>
@@ -382,7 +382,7 @@ export function AdminBlogPostEditor({
             <div className="field">
               <span>OG image</span>
               <div className="admin-blog-image-field">
-                <input readOnly value={draft.ogImageUrl} />
+                <input aria-label="OG Image" readOnly value={draft.ogImageUrl} />
                 <button className="btn" onClick={() => void openGallery("og")} type="button">
                   Gallery
                 </button>

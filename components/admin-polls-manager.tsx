@@ -615,53 +615,45 @@ export function AdminPollsManager() {
               onChange={(event) => setFilters((current) => ({ ...current, question: event.target.value }))}
             />
           </label>
-          <label className="field polls-filter-field polls-filter-checkbox-field">
+          <label className="polls-filter-check">
+            <input
+              type="checkbox"
+              checked={activeFilters.not}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, not: event.target.checked }))
+              }
+            />
             <span>NOT</span>
-            <div className="polls-filter-checkbox-wrap">
-              <input
-                type="checkbox"
-                checked={activeFilters.not}
-                onChange={(event) =>
-                  setFilters((current) => ({ ...current, not: event.target.checked }))
-                }
-              />
-            </div>
           </label>
-          <label className="field polls-filter-field polls-filter-checkbox-field">
+          <label className="polls-filter-check">
+            <input
+              type="checkbox"
+              checked={activeFilters.requireYoutube}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, requireYoutube: event.target.checked }))
+              }
+            />
             <span>YouTube</span>
-            <div className="polls-filter-checkbox-wrap">
-              <input
-                type="checkbox"
-                checked={activeFilters.requireYoutube}
-                onChange={(event) =>
-                  setFilters((current) => ({ ...current, requireYoutube: event.target.checked }))
-                }
-              />
-            </div>
           </label>
-          <label className="field polls-filter-field polls-filter-checkbox-field">
+          <label className="polls-filter-check">
+            <input
+              type="checkbox"
+              checked={activeFilters.requireImage}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, requireImage: event.target.checked }))
+              }
+            />
             <span>Image</span>
-            <div className="polls-filter-checkbox-wrap">
-              <input
-                type="checkbox"
-                checked={activeFilters.requireImage}
-                onChange={(event) =>
-                  setFilters((current) => ({ ...current, requireImage: event.target.checked }))
-                }
-              />
-            </div>
           </label>
-          <label className="field polls-filter-field polls-filter-checkbox-field">
+          <label className="polls-filter-check">
+            <input
+              type="checkbox"
+              checked={activeFilters.requireBlogPost}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, requireBlogPost: event.target.checked }))
+              }
+            />
             <span>Blog Post</span>
-            <div className="polls-filter-checkbox-wrap">
-              <input
-                type="checkbox"
-                checked={activeFilters.requireBlogPost}
-                onChange={(event) =>
-                  setFilters((current) => ({ ...current, requireBlogPost: event.target.checked }))
-                }
-              />
-            </div>
           </label>
           <label className="field polls-filter-field">
             <span>Status</span>
@@ -697,6 +689,9 @@ export function AdminPollsManager() {
               <option value="3">3 – Bad</option>
             </select>
           </label>
+          <button className="btn" onClick={() => setFilters(emptyFilters)} type="button">
+            Clear
+          </button>
         </div>
 
         <div className="admin-polls-bulk-actions-bar">
@@ -739,6 +734,7 @@ export function AdminPollsManager() {
                 <tr className="polls-table-row" key={poll.id}>
                   <td className="checkbox-cell">
                     <input
+                      aria-label={`Select poll ${poll.question}`}
                       type="checkbox"
                       checked={selectedPollIds.includes(poll.id)}
                       onChange={() => togglePollSelection(poll.id)}

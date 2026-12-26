@@ -423,3 +423,89 @@ describe("the admin's buttons", () => {
     expect(old).toEqual([]);
   });
 });
+
+/**
+ * Every box on the content screens has a permanent label (Alphire UX 6.1,
+ * NO-18): it sits inside a `<label>`, or carries an `aria-label` or an `id`
+ * that a `<label for>` names. Game, Users, Team, Crypto and Sign In follow in
+ * the next ticket.
+ */
+const FORM_FILES = [
+  "components/admin-polls-manager.tsx",
+  "components/admin-poll-editor-form.tsx",
+  "components/admin-poll-settings-form.tsx",
+  "components/admin-poll-pod-editor.tsx",
+  "components/admin-poll-deep-dive-editor.tsx",
+  "components/admin-poll-repair-panel.tsx",
+  "components/admin-poll-response-purge-panel.tsx",
+  "components/admin-survey-interstitial-fields.tsx",
+  "components/admin-import-diagnostics.tsx",
+  "components/admin-blog-workspace.tsx",
+  "components/admin-blog-post-editor.tsx",
+  "components/admin-blog-taxonomy-list.tsx",
+  "components/admin-gallery-workspace.tsx",
+  "components/admin-shop-workspace.tsx",
+  "components/csv-import-form.tsx",
+  "components/personality-csv-import-form.tsx",
+  "components/gallery-media-filter-bar.tsx"
+];
+
+type FoundBox = { file: string; line: number; tag: string; labelled: boolean };
+
+function boxesIn(file: string): FoundBox[] {
+  const source = readFileSync(path.join(ROOT, file), "utf8");
+  const found: FoundBox[] = [];
+  for (const match of source.matchAll(/<(input|select|textarea)\b/g)) {
+    const start = match.index ?? 0;
+    let depth = 0;
+    let quote: string | null = null;
+    let end = -1;
+    for (let at = start + 1; at < source.length; at += 1) {
+      const char = source[at];
+      if (quote) {
+        if (char === quote && source[at - 1] !== "\\") quote = null;
+      } else if (depth > 0 && (char === '"' || char === "'" || char === "`")) {
+        quote = char;
+      } else if (char === "{") {
+        depth += 1;
+      } else if (char === "}") {
+        depth -= 1;
+      } else if (char === ">" && depth === 0 && source[at - 1] !== "=") {
+        end = at;
+        break;
+      }
+    }
+    const tag = source.slice(start, end + 1);
+    const before = source.slice(0, start);
+    const insideLabel = before.lastIndexOf("<label") > before.lastIndexOf("</label>");
+    const named = /aria-label(?:ledby)?=|\bid=/.test(tag);
+    if (/type="hidden"/.test(tag)) continue;
+    found.push({ file, line: before.split("\n").length, tag, labelled: insideLabel || named });
+  }
+  return found;
+}
+
+describe("the admin's forms", () => {
+  const boxes = FORM_FILES.flatMap(boxesIn);
+
+  it("finds the boxes on the content screens", () => {
+    expect(boxes.length).toBeGreaterThan(100);
+  });
+
+  it("gives every box a permanent label (6.1)", () => {
+    const bare = boxes.filter(({ labelled }) => !labelled).map(({ file, line }) => `${file}:${line}`);
+    expect(bare, `Boxes with no label:\n${bare.join("\n")}`).toEqual([]);
+  });
+
+  it("lets every filter be cleared (6.9)", () => {
+    for (const file of [
+      "components/admin-polls-manager.tsx",
+      "components/admin-blog-workspace.tsx",
+      "components/admin-shop-workspace.tsx",
+      "components/gallery-media-filter-bar.tsx"
+    ]) {
+      const source = readFileSync(path.join(ROOT, file), "utf8");
+      expect(source, `${file} has a filter and no Clear button`).toMatch(/>\s*Clear\s*</);
+    }
+  });
+});
