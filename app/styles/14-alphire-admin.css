@@ -316,3 +316,9 @@
   line-height: var(--leading-normal);
   overflow-wrap: anywhere;
 }
+
+/* A backdrop-filter makes a box the container for its fixed children, which
+   trapped open dialogs inside the box and left the menu bar clickable above them. */
+.alphire-admin .admin-shell {
+  backdrop-filter: none;
+}
