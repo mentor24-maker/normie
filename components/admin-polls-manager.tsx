@@ -2,7 +2,7 @@
 
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { AdminSortableHeading } from "@/components/admin-game/table-sort-button";
-import { nextTableSort, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
+import { nextTableSort, sortableText, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
@@ -297,9 +297,9 @@ export function AdminPollsManager() {
           case "question":
             return poll.question;
           case "youtube":
-            return summarizeYoutube(poll.deep_dive_youtube_url ?? "");
+            return sortableText(summarizeYoutube(poll.deep_dive_youtube_url ?? ""));
           case "blogPost":
-            return summarizeDeepDiveBlogPost(poll.deep_dive_blog_post_id ?? "", blogPosts);
+            return sortableText(summarizeDeepDiveBlogPost(poll.deep_dive_blog_post_id ?? "", blogPosts));
           case "status":
             return pollStatusLabel(poll);
           case "quality":

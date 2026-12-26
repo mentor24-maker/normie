@@ -27,3 +27,10 @@ what the admin does.
 
 Looked at in a real browser (Chrome, 1024 pixels wide) against the local test
 database with made-up data: Polls, Blog, Shop, Users, Crypto, Game and Team.
+
+### Review fixes
+
+- The row being edited on Users and Team is tinted again, and darker while the mouse is over it.
+- Sorting Polls by YouTube or Blog Post now puts the polls with a link first and the blank ones last, in both directions.
+- "Check All" in the Rewards and Redemptions heading is white like the other headings, so it can be read.
+- While a reward or level editor is open, the table's box grows to fit it instead of making you scroll a small box inside the page.

@@ -59,3 +59,9 @@ export function sortTableRows<Row, Key extends string>(
     })
     .map((entry) => entry.row);
 }
+
+/** The dash a table shows for a blank cell is not a value: a sort must see it as empty. */
+export function sortableText(shown: string): string | null {
+  const trimmed = shown.trim();
+  return trimmed === "" || trimmed === "—" ? null : trimmed;
+}

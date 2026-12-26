@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nextTableSort, sortTableRows } from "./admin-table-sort";
+import { nextTableSort, sortableText, sortTableRows } from "./admin-table-sort";
 
 type Key = "name" | "count";
 const rows = [
@@ -35,5 +35,22 @@ describe("sortTableRows", () => {
 
     expect(sortTableRows(rows, { key: "name", direction: "desc" }, read).map((row) => row.id)).toEqual(["d", "a", "b", "c"]);
     expect(rows).toEqual(copy);
+  });
+});
+
+describe("sortableText", () => {
+  it("treats the dash a blank cell shows as empty, so blanks sink in both directions", () => {
+    expect(sortableText("—")).toBeNull();
+    expect(sortableText("  ")).toBeNull();
+    expect(sortableText("https://youtu.be/x")).toBe("https://youtu.be/x");
+
+    const polls = [
+      { id: "none-1", link: "—" },
+      { id: "linked", link: "https://youtu.be/x" },
+      { id: "none-2", link: "—" }
+    ];
+    const value = (poll: (typeof polls)[number]) => sortableText(poll.link);
+    expect(sortTableRows(polls, { key: "link", direction: "asc" }, value).map((p) => p.id)).toEqual(["linked", "none-1", "none-2"]);
+    expect(sortTableRows(polls, { key: "link", direction: "desc" }, value).map((p) => p.id)).toEqual(["linked", "none-1", "none-2"]);
   });
 });

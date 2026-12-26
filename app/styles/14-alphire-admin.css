@@ -116,6 +116,8 @@
   --message-info: #0e6880;
   --table-head-bg: #0e6880;
   --table-head-ink: #ffffff;
+  --table-selected-bg: #dbf3fc;
+  --table-selected-hover-bg: #c6ebf9;
   --table-filter-bg: #dff4fc;
   --table-filter-ink: #0a4d66;
 
@@ -1413,6 +1415,25 @@
 
 .alphire-admin .alphire-admin-forms .polls-table tbody tr:hover td {
   background: var(--bg-hover);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table tbody tr.is-selected-row td {
+  background: var(--table-selected-bg);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table tbody tr.is-selected-row:hover td {
+  background: var(--table-selected-hover-bg);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table th label,
+.alphire-admin .alphire-admin-forms .polls-table th label span {
+  color: var(--table-head-ink);
+}
+
+/* A form is not a row: while an editor row is open the wrap grows to fit it (8.3 limits rows). */
+.alphire-admin .alphire-admin-forms .table-shell:has(.admin-game-inline-editor-row) {
+  max-height: none;
+  overflow-y: visible;
 }
 
 .alphire-admin .alphire-admin-forms .polls-table td.empty-cell {

@@ -72,6 +72,14 @@ describe("admin tables", () => {
     expect(css).not.toMatch(/min-width:\s*\d+px/);
   });
 
+  it("keeps the edited row tinted, the Check All label readable and an open editor unboxed", () => {
+    const css = tablesCss();
+    expect(css).toMatch(/\.polls-table tbody tr\.is-selected-row td \{[^}]*background/s);
+    expect(css).toMatch(/\.polls-table tbody tr\.is-selected-row:hover td \{[^}]*background/s);
+    expect(css).toMatch(/\.polls-table th label span \{[^}]*color: var\(--table-head-ink\)/s);
+    expect(css).toMatch(/\.table-shell:has\(\.admin-game-inline-editor-row\) \{[^}]*max-height: none/s);
+  });
+
   it("keeps the builder out of the table look", () => {
     expect(tablesCss()).not.toContain("alphire-admin-builder");
     expect(tablesCss()).toContain(".alphire-admin .alphire-admin-forms");
