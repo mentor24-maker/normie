@@ -271,11 +271,12 @@
 
 .alphire-admin .alphire-admin-title-row > :first-child {
   flex: 1 1 0;
-  min-width: min(100%, 12rem);
+  min-width: min(100%, 6rem);
 }
 
 .alphire-admin .alphire-admin-title-row .admin-actions {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  justify-content: flex-end;
   margin-left: auto;
 }
 
