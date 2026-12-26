@@ -34,3 +34,5 @@ database with made-up data: Polls, Blog, Shop, Users, Crypto, Game and Team.
 - Sorting Polls by YouTube or Blog Post now puts the polls with a link first and the blank ones last, in both directions.
 - "Check All" in the Rewards and Redemptions heading is white like the other headings, so it can be read.
 - While a reward or level editor is open, the table's box grows to fit it instead of making you scroll a small box inside the page.
+- Pressing Edit on a reward or level event far down a long list now scrolls to that row, with its editor right under it, and Cancel or Save keeps the same row on screen. Before, opening the editor made the page jump back to the top of the list. Checked in a real browser with 40 made-up rewards.
+- Crypto's Email sort now puts holders with no email last, like the other tables.

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { planRowScroll } from "../components/admin-game/use-keep-row-in-view";
 
 const ROOT = path.resolve(__dirname, "..");
 const read = (file: string): string => readFileSync(path.join(ROOT, file), "utf8");
@@ -78,6 +79,19 @@ describe("admin tables", () => {
     expect(css).toMatch(/\.polls-table tbody tr\.is-selected-row:hover td \{[^}]*background/s);
     expect(css).toMatch(/\.polls-table th label span \{[^}]*color: var\(--table-head-ink\)/s);
     expect(css).toMatch(/\.table-shell:has\(\.admin-game-inline-editor-row\) \{[^}]*max-height: none/s);
+  });
+
+  it("brings the edited row back on screen when its editor opens and when it closes", () => {
+    expect(planRowScroll("", "reward-30")).toEqual({ rowId: "reward-30", block: "start", nextPreviousId: "reward-30" });
+    expect(planRowScroll("reward-30", "")).toEqual({ rowId: "reward-30", block: "nearest", nextPreviousId: "" });
+    expect(planRowScroll("reward-30", "reward-31")?.rowId).toBe("reward-31");
+    expect(planRowScroll("", "new")).toBeNull();
+    expect(planRowScroll("", "")).toBeNull();
+    for (const file of ["components/admin-game/redemptions-section.tsx", "components/admin-game/level-up-section.tsx"]) {
+      expect(read(file)).toContain("useKeepEditedRowInView(");
+      expect(read(file)).toContain("editorRowAttributes(");
+    }
+    expect(tablesCss()).toMatch(/tr\[data-editor-row-id\] \{[^}]*scroll-margin-top/s);
   });
 
   it("keeps the builder out of the table look", () => {

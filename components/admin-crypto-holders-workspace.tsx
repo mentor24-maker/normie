@@ -9,6 +9,7 @@ import { sumWalletBalancesUsd } from "@/lib/normie-token-price";
 import { formatNormieTokenAmount } from "@/lib/normie-wallet-balances";
 import { buildNormieWalletSendUrl } from "@/lib/solana-wallet-links";
 import { AdminInlineNote } from "@/components/admin-message-strip";
+import { sortableText } from "@/lib/admin-table-sort";
 import { AdminSortableHeading } from "@/components/admin-game/table-sort-button";
 import { nextTableSort, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
 
@@ -28,7 +29,7 @@ function holderSortValue(row: AdminCryptoHolderRow, key: HolderSortKey): string 
     case "player":
       return row.fullName;
     case "email":
-      return row.email;
+      return sortableText(row.email);
     case "handle":
       return row.handle && row.handle !== "—" ? row.handle : null;
     case "wallet":

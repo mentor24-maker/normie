@@ -4,6 +4,7 @@ import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
+import { editorRowAttributes, useKeepEditedRowInView } from "./use-keep-row-in-view";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { nextTableSort, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
 
@@ -97,6 +98,7 @@ export function LevelUpSection({
 }: LevelUpSectionProps) {
   const [editingLevelUpRuleId, setEditingLevelUpRuleId] = useState("");
   const [editingLevelEventId, setEditingLevelEventId] = useState("");
+  useKeepEditedRowInView(editingLevelEventId);
   const [editingProgressiveFeatureId, setEditingProgressiveFeatureId] = useState("");
   const [levelUpRuleDraft, setLevelUpRuleDraft] = useState<LevelUpRuleDraft>(createLevelUpRuleDraft());
   const newLevelUpRuleId = useNewDraftId(levelUpRuleDraft.id ?? "");
@@ -968,7 +970,10 @@ export function LevelUpSection({
             <tbody>
               {sortedLevelEvents.map((event) => (
                 <Fragment key={event.id}>
-                  <tr className={editingLevelEventId === event.id ? "admin-game-inline-editor-source-row" : undefined}>
+                  <tr
+                    className={editingLevelEventId === event.id ? "admin-game-inline-editor-source-row" : undefined}
+                    {...editorRowAttributes(event.id)}
+                  >
                     <td><strong>{event.eventName}</strong></td>
                     <td>
                       <strong>{formatLevelEventMilestoneCompact(event)}</strong>

@@ -1436,6 +1436,11 @@
   overflow-y: visible;
 }
 
+/* The edited row is scrolled to the top of the screen, clear of the fixed bar. */
+.alphire-admin .alphire-admin-forms .polls-table tr[data-editor-row-id] {
+  scroll-margin-top: calc(var(--space-8) + var(--space-4));
+}
+
 .alphire-admin .alphire-admin-forms .polls-table td.empty-cell {
   color: var(--ink-secondary);
 }

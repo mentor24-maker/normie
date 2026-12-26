@@ -4,6 +4,7 @@ import { useAdminConfirm } from "@/components/admin-confirm-dialog";
 import { AdminFilterBar } from "@/components/admin-filter-bar";
 import type { AdminReporter } from "@/components/admin-message-strip";
 import { useNewDraftId } from "@/components/use-new-draft-id";
+import { editorRowAttributes, useKeepEditedRowInView } from "./use-keep-row-in-view";
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { readAdminJson } from "@/lib/admin-fetch";
 import type { AdminMediaItem } from "@/lib/admin-media";
@@ -43,6 +44,7 @@ export function RedemptionsSection({
   reporter
 }: RedemptionsSectionProps) {
   const [editingRewardId, setEditingRewardId] = useState("");
+  useKeepEditedRowInView(editingRewardId);
   const [rewardDraft, setRewardDraft] = useState<RewardDraft>(createRewardDraft());
   const newRewardId = useNewDraftId(rewardDraft.id ?? "");
   const [rewardSortKey, setRewardSortKey] = useState<RewardSortKey>("levelTier");
@@ -671,7 +673,10 @@ export function RedemptionsSection({
             <tbody>
               {sortedRewards.map((reward) => (
                 <Fragment key={reward.id}>
-                  <tr className={editingRewardId === reward.id ? "admin-game-inline-editor-source-row" : undefined}>
+                  <tr
+                    className={editingRewardId === reward.id ? "admin-game-inline-editor-source-row" : undefined}
+                    {...editorRowAttributes(reward.id)}
+                  >
                     <td>
                       <input
                         aria-label={`Select reward ${reward.name}`}
