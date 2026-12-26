@@ -535,9 +535,14 @@ describe("the admin's forms", () => {
     const bar = readFileSync(path.join(ROOT, "components/admin-filter-bar.tsx"), "utf8");
     expect(bar).toMatch(/>\s*Clear\s*</);
     expect(bar).toContain("Filters (");
+    expect(bar).toContain("canClear");
+    const gallery = readFileSync(path.join(ROOT, "components/gallery-media-filter-bar.tsx"), "utf8");
+    expect(gallery, "Gallery Clear must stay on for a file selection and NOT boxes").toMatch(/canClear = [^;]*selectedCount > 0/);
     const css = readFileSync(path.join(ROOT, "app/styles/14-alphire-admin.css"), "utf8");
     expect(css).toMatch(/\.alphire-filter-bar \{[^}]*flex-wrap: nowrap/);
     expect(css).toContain("@container (max-width");
+    expect(css).not.toContain("@container (max-width: 1500px)");
+    expect(css).toMatch(/input\[type="checkbox"\][^{}]*\{[^}]*width: auto/);
     for (const file of [
       "components/admin-polls-manager.tsx",
       "components/admin-blog-workspace.tsx",

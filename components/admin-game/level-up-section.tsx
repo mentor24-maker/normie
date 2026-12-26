@@ -761,6 +761,7 @@ export function LevelUpSection({
           />
         ) : null}
         <AdminFilterBar
+          many
           activeCount={[levelEventQuery.trim(), levelEventGradeFilter, levelEventLevelFilter, levelEventStatusFilter, levelEventModuleCategoryFilter].filter(Boolean).length}
           onClear={() => {
             setLevelEventQuery("");

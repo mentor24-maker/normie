@@ -664,6 +664,8 @@
 .alphire-admin .alphire-admin-screen.alphire-admin-forms label:not([class*="gallery-filter"]) > input[type="radio"] {
   order: -1;
   flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
   margin: 0;
 }
 
@@ -808,6 +810,10 @@
 }
 
 /* Search: the room left, never under 16 characters plus its padding. */
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
+  font-size: var(--text-sm);
+}
+
 .alphire-admin .alphire-filter-frame .alphire-filter-bar > .field.alphire-filter-search {
   flex: 1 1 var(--field-w-short);
   min-width: calc(16ch + 2 * var(--field-pad-x, 12px));
@@ -828,7 +834,7 @@
 }
 
 /* Too narrow for every filter: the others go in a panel. */
-@container (max-width: 700px) {
+@container (max-width: 720px) {
   .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn.alphire-filter-toggle {
     display: inline-flex;
   }
@@ -860,7 +866,7 @@
   }
 }
 
-@container (max-width: 1120px) {
+@container (max-width: 1240px) {
   .alphire-admin .alphire-filter-frame.is-many .alphire-filter-bar > .btn.alphire-filter-toggle {
     display: inline-flex;
   }
@@ -892,7 +898,7 @@
   }
 }
 
-@container (max-width: 1500px) {
+@container (max-width: 1340px) {
   .alphire-admin .alphire-filter-frame.is-most .alphire-filter-bar > .btn.alphire-filter-toggle {
     display: inline-flex;
   }
@@ -966,7 +972,7 @@
   max-width: none;
 }
 
-@container (max-width: 1120px) {
+@container (max-width: 1240px) {
   .alphire-admin .alphire-filter-frame.is-many .alphire-filter-bar > .btn.alphire-actions-toggle {
     display: inline-flex;
   }
@@ -992,7 +998,7 @@
   }
 }
 
-@container (max-width: 1500px) {
+@container (max-width: 1340px) {
   .alphire-admin .alphire-filter-frame.is-most .alphire-filter-bar > .btn.alphire-actions-toggle {
     display: inline-flex;
   }
@@ -1064,4 +1070,31 @@
 /* Create Poll: the Order box sits next to its label, however wide the window (6.4). */
 .alphire-admin .alphire-admin-screen.alphire-admin-forms .admin-poll-editor-fields > .field:has(> input[type="number"]) {
   --field-label-max: 4.5rem;
+}
+
+/* Narrowest rows: tighter search padding and buttons so Search keeps 16 characters (8.10, steps 3 and 4). */
+@container (max-width: 420px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .field.alphire-filter-search,
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-field.alphire-filter-search {
+    min-width: calc(16ch + 2 * var(--space-3));
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search input {
+    padding-inline: var(--space-3);
+  }
+}
+
+@container (max-width: 300px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .field.alphire-filter-search,
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-field.alphire-filter-search {
+    min-width: calc(16ch + var(--space-2));
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search input {
+    padding-inline: var(--space-1);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+    padding-inline: var(--space-1);
+  }
 }

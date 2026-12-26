@@ -25,3 +25,7 @@ Border Color get short boxes, and the Create Poll Order box sits beside its
 label on wide windows. I opened every changed screen in a real browser on the
 local database with made-up data and measured the bars at 1440, 1024 and 390
 pixels wide: one row each.
+
+### Second send-back: in-between widths
+
+Review swept every bar across window widths and found a few that ran past the right edge between the sizes we had checked. The points where a filter row folds into a "Filters" panel are now higher, and every bar was re-swept from 360 to 1900 pixels wide: each is one row and none runs off the page. The Gallery's Clear button now stays on when files are ticked or a NOT box is on, its Filters and Actions panels no longer open on top of each other, and its full row shows on a wide screen. The player "Tester" tick box no longer pushes its word out of the field.

@@ -165,6 +165,7 @@ export function GalleryMediaFilterBar({
   const showBulkControls = onCheckAllChange != null && onBulkEdit != null;
   const checkAllRef = useRef<HTMLInputElement>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const showFilterActions = showBulkControls;
 
   useEffect(() => {
@@ -472,7 +473,10 @@ export function GalleryMediaFilterBar({
       <button
         aria-expanded={actionsOpen}
         className="btn alphire-actions-toggle"
-        onClick={() => setActionsOpen((current) => !current)}
+        onClick={() => {
+          setActionsOpen(!actionsOpen);
+          if (!actionsOpen) setFiltersOpen(false);
+        }}
         type="button"
       >
         Actions
@@ -552,8 +556,10 @@ export function GalleryMediaFilterBar({
     filters.mediaType,
     filters.aspect,
     filters.requirePoll,
-    filters.sort !== DEFAULT_GALLERY_MEDIA_FILTERS.sort
+    filters.sort !== DEFAULT_GALLERY_MEDIA_FILTERS.sort,
+    (Object.values(filters.not) as boolean[]).some(Boolean)
   ].filter(Boolean).length;
+  const canClear = activeCount > 0 || activeFilters || selectedCount > 0;
 
   if (onePanelRow) {
     return (
@@ -562,6 +568,12 @@ export function GalleryMediaFilterBar({
       >
         <AdminFilterBar
           activeCount={activeCount}
+          canClear={canClear}
+          onPanelOpenChange={(next) => {
+            setFiltersOpen(next);
+            if (next) setActionsOpen(false);
+          }}
+          panelOpen={filtersOpen}
           className="admin-gallery-filter-bar is-one-row"
           most
           onClear={onClear}
