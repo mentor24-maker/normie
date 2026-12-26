@@ -97,9 +97,9 @@ still green and Delete still red, so their meaning holds.
 
 ## Where Normie's admin stands
 
-This first step covers rulebook sections 2 and 4 and the slim bar. Buttons,
-forms, messages, dialogs and tables follow in later tickets; until each lands,
-those parts keep the classes they have and new work follows the rulebook.
+So far this covers rulebook sections 2, 3 and 4 and the slim bar. Forms,
+messages, dialogs and tables follow in later tickets; until each lands, those
+parts keep the classes they have and new work follows the rulebook.
 
 | Rule | Where it stands |
 |---|---|
@@ -109,7 +109,26 @@ those parts keep the classes they have and new work follows the rulebook.
 | 4.2 to 4.3 Plain title, at most one line under it | Met |
 | 4.4 to 4.5 Heading levels, no spaced capitals | Met for the page title; the older `panel-label` lines above some inner sections stay until forms and tables are adopted |
 | 10.9 A page of links is a compact grid of tiles | Met on Home |
+| 3.1 to 3.6 Four kinds, two sizes | Met on every admin screen: `btn` (white), `btn btn-primary` (blue), `btn btn-save` (green), `btn btn-danger` (red), and `btn-sm`, in Normie's own colours and corners. The older `secondary-button`, `submit-button`, `danger-button` and `polls-icon-button` stay for the builder, the portal and the public pages. The Reminders import panel (shown only in the builder) keeps them too; the Gallery's poll menu, shared with the builder's gallery pop-up, carries both |
+| 3.7 One main action, in the title row | Met: Create Poll, New Post, New Product, New Player, New Team Member, Upload Media, Sign In. The Game screen shows one section at a time and each has its own New button; Level Up has three lists, so none of them is blue |
+| 3.8, 3.10 Icon buttons, row actions as icons | Met: Lucide icons at stroke width 1 (`components/admin-icons.tsx`), each button with an `aria-label` |
+| 8.5 Delete always visible | Met on every admin row |
 | 1.1 Title Case for buttons and headings | Met for the new bar, titles and tiles |
+
+## Buttons that draw themselves (3.11)
+
+`lib/alphire-ux.test.ts` fails for an admin `<button>` with no kind. These keep
+a look of their own, listed there by class with the reason: the table
+heading's sort button, the Game screen's section tiles, the blog taxonomy name
+that opens its row, the blog paint swatches, a gallery file name and a product
+picture. Tabs (the Blog's views, the poll pod tabs, the Login/Register switch)
+are `btn` with `is-active` until section 5 covers them; the Gallery's
+Gallery/List switch (`gallery-view-toggle.tsx`) is not touched yet.
+
+Pieces the public site or the builder also shows (`csv-import-form`,
+`personality-csv-import-form`, the gallery's filter bar, the import
+diagnostics) keep their older classes and add `btn` kinds; the rules apply to
+them only inside the admin and never inside the builder.
 
 ## Exceptions
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { BuilderProductRecord } from "@/lib/builder-template";
 import { normalizeBuilderAssetUrl } from "@/lib/builder-template";
 import { formatTemplateTimestamp } from "@/components/builder/builder-utils";
+import { DeleteIcon, EditIcon } from "@/components/admin-icons";
 
 type ImagePreviewState = {
   url: string;
@@ -183,7 +184,7 @@ function AdminImagePreviewModal({
       >
         <div className="admin-image-preview-header">
           <strong>{preview.alt}</strong>
-          <button className="secondary-button" onClick={onClose} type="button">
+          <button className="btn" onClick={onClose} type="button">
             Close
           </button>
         </div>
@@ -312,11 +313,11 @@ function ProductEditor({
         </label>
       </div>
       <div className="builder-meta-actions">
-        <button className="secondary-button" onClick={onCancel} type="button">
+        <button className="btn" onClick={onCancel} type="button">
           Cancel
         </button>
         <button
-          className="submit-button admin-blog-add-button"
+          className="btn btn-save"
           disabled={isSaving}
           onClick={onSave}
           type="button"
@@ -484,10 +485,10 @@ export function AdminShopWorkspace() {
             </p>
           </div>
           <div className="admin-actions">
-            <button className="secondary-button" onClick={() => void refreshProducts()} type="button" disabled={isLoading}>
+            <button className="btn" onClick={() => void refreshProducts()} type="button" disabled={isLoading}>
               Refresh
             </button>
-            <button className="submit-button" onClick={startNewProduct} type="button" disabled={isSaving}>
+            <button className="btn btn-primary" onClick={startNewProduct} type="button" disabled={isSaving}>
               New Product
             </button>
           </div>
@@ -586,24 +587,24 @@ export function AdminShopWorkspace() {
                   <td className="crud-actions-cell">
                     <div className="table-actions">
                       <button
-                        className="polls-icon-button polls-icon-button-edit"
+                        className="btn btn-icon btn-sm"
                         disabled={isSaving}
                         onClick={() => startEditing(product)}
                         type="button"
                         aria-label="Edit product"
                         title="Edit"
                       >
-                        ✎
+                        <EditIcon />
                       </button>
                       <button
-                        className="polls-icon-button polls-icon-button-danger"
+                        className="btn btn-icon btn-sm btn-danger"
                         disabled={isSaving}
                         onClick={() => void deleteProduct(product)}
                         type="button"
                         aria-label="Delete product"
                         title="Delete"
                       >
-                        🗑
+                        <DeleteIcon />
                       </button>
                     </div>
                   </td>

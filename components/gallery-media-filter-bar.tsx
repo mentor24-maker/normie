@@ -386,7 +386,7 @@ export function GalleryMediaFilterBar({
           {onBulkDelete ? (
             <div className="admin-gallery-filter-delete-slot">
               <button
-                className="danger-button admin-gallery-filter-delete-button"
+                className="danger-button admin-gallery-filter-delete-button btn btn-danger"
                 disabled={bulkDeleteDisabled}
                 onClick={onBulkDelete}
                 title={
@@ -401,7 +401,7 @@ export function GalleryMediaFilterBar({
             </div>
           ) : null}
           <div className="admin-gallery-filter-clear-slot">
-            <button className="secondary-button" onClick={onClear} type="button">
+            <button className="secondary-button btn" onClick={onClear} type="button">
               Clear
             </button>
           </div>
@@ -411,7 +411,7 @@ export function GalleryMediaFilterBar({
               ref={bulkAssociateWrapRef}
             >
               <button
-                className="secondary-button admin-gallery-action-button"
+                className="secondary-button admin-gallery-action-button btn"
                 disabled={bulkAssociateDisabled}
                 onClick={onBulkAssociateToggle}
                 title={
@@ -435,7 +435,7 @@ export function GalleryMediaFilterBar({
           ) : null}
           <div className="admin-gallery-filter-edit-slot">
             <button
-              className="submit-button admin-blog-add-button"
+              className="submit-button admin-blog-add-button btn btn-save"
               disabled={bulkEditDisabled}
               onClick={onBulkEdit}
               title={

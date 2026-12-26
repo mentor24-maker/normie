@@ -94,7 +94,7 @@ export function AdminGameWorkspace() {
             </p>
           </div>
           <div className="admin-actions">
-            <Link className="secondary-button" href="/portal/leaderboard">
+            <Link className="btn" href="/portal/leaderboard">
               Leaderboard
             </Link>
           </div>

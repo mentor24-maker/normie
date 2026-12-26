@@ -58,7 +58,7 @@ export function AdminPollResponsePurgePanel() {
       {message ? <div className="notice success admin-notice">{message}</div> : null}
 
       <button
-        className="secondary-button"
+        className="btn"
         disabled={isPurging}
         onClick={() => void handlePurge()}
         type="button"

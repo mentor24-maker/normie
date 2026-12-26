@@ -110,7 +110,7 @@ export function GalleryMediaDetailModal({
       >
         <div className="admin-gallery-detail-header">
           <h3 id="gallery-media-detail-title">{displayName}</h3>
-          <button className="secondary-button" onClick={onClose} type="button">
+          <button className="btn" onClick={onClose} type="button">
             Close
           </button>
         </div>

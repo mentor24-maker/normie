@@ -11,6 +11,7 @@ import { normalizeBuilderHexColor } from "@/lib/builder-hex-color";
 import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardSaveDiagnosticTone, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection } from "./helpers";
 import { AdminTableSortButton } from "./table-sort-button";
 import { RewardEditor, RewardVisualSummary } from "./reward-editor";
+import { CloneIcon, DeleteIcon, EditIcon } from "@/components/admin-icons";
 
 type RedemptionsSectionProps = {
   rewards: GameReward[];
@@ -443,7 +444,7 @@ export function RedemptionsSection({
               Define the achievement rewards players earn as they graduate through progression tracks and sublevels.
             </p>
           </div>
-          <button className="submit-button" disabled={isSaving} onClick={startNewReward} type="button">
+          <button className="btn btn-primary" disabled={isSaving} onClick={startNewReward} type="button">
             New Reward
           </button>
         </div>
@@ -559,7 +560,7 @@ export function RedemptionsSection({
             </select>
             {isRewardTierBulkAction(rewardBulkAction) ? (
               <button
-                className="submit-button admin-blog-add-button admin-game-reward-bulk-button"
+                className="btn btn-save"
                 disabled={isSaving || selectedRewardIds.length === 0}
                 onClick={() => void copySelectedRewardsToNextTier()}
                 type="button"
@@ -579,7 +580,7 @@ export function RedemptionsSection({
                   value={bulkPollVisualSize}
                 />
                 <button
-                  className="submit-button admin-blog-add-button admin-game-reward-bulk-button"
+                  className="btn btn-save"
                   disabled={isSaving || selectedRewardIds.length === 0 || !bulkPollVisualSize.trim()}
                   onClick={() => void applyBulkRewardSizeUpdate("pollReward")}
                   type="button"
@@ -600,7 +601,7 @@ export function RedemptionsSection({
                   value={bulkLevelVisualSize}
                 />
                 <button
-                  className="submit-button admin-blog-add-button admin-game-reward-bulk-button"
+                  className="btn btn-save"
                   disabled={isSaving || selectedRewardIds.length === 0 || !bulkLevelVisualSize.trim()}
                   onClick={() => void applyBulkRewardSizeUpdate("levelReward")}
                   type="button"
@@ -620,7 +621,7 @@ export function RedemptionsSection({
                   value={normalizeBuilderHexColor(bulkRewardVisualColor, DEFAULT_BADGE_BACKGROUND_COLOR)}
                 />
                 <button
-                  className="submit-button admin-blog-add-button admin-game-reward-bulk-button"
+                  className="btn btn-save"
                   disabled={isSaving || selectedRewardIds.length === 0}
                   onClick={() => void applyBulkRewardColorUpdate()}
                   type="button"
@@ -697,7 +698,7 @@ export function RedemptionsSection({
                       <div className="table-actions">
                         <button
                           aria-label="Edit reward"
-                          className="polls-icon-button polls-icon-button-edit"
+                          className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => {
                             setEditingRewardId(reward.id);
@@ -706,27 +707,27 @@ export function RedemptionsSection({
                           title="Edit"
                           type="button"
                         >
-                          ✎
+                          <EditIcon />
                         </button>
                         <button
                           aria-label="Clone reward"
-                          className="polls-icon-button polls-icon-button-view"
+                          className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => void cloneReward(reward)}
                           title="Clone"
                           type="button"
                         >
-                          ⧉
+                          <CloneIcon />
                         </button>
                         <button
                           aria-label="Delete reward"
-                          className="polls-icon-button polls-icon-button-danger"
+                          className="btn btn-icon btn-sm btn-danger"
                           disabled={isSaving}
                           onClick={() => void deleteReward(reward)}
                           title="Delete"
                           type="button"
                         >
-                          ×
+                          <DeleteIcon />
                         </button>
                       </div>
                     </td>

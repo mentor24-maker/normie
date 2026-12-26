@@ -3,6 +3,7 @@ import { useState, type DragEvent } from "react";
 
 import type { GameLevel, GameLevelName, GameLevelUpCriterion, GameSublevel, GameScoringRule } from "@/lib/game-admin";
 import { GAME_LEVEL_NAMES } from "@/lib/game-admin";
+import { AddIcon, DeleteIcon, MoveDownIcon, MoveUpIcon } from "@/components/admin-icons";
 
 export function GameLevelEditor({
   draft,
@@ -114,7 +115,7 @@ export function GameLevelEditor({
         <div className="admin-game-wide-field admin-game-sublevels-editor">
           <div className="admin-game-sublevels-header">
             <span>Sublevels</span>
-            <button className="secondary-button" disabled={isSaving} onClick={addSublevel} type="button">
+            <button className="btn" disabled={isSaving} onClick={addSublevel} type="button">
               Add Sublevel
             </button>
           </div>
@@ -138,23 +139,23 @@ export function GameLevelEditor({
                   </span>
                   <button
                     aria-label="Move sublevel up"
-                    className="polls-icon-button"
+                    className="btn btn-icon"
                     disabled={isSaving || index === 0}
                     onClick={() => moveSublevel(index, -1)}
                     title="Move up"
                     type="button"
                   >
-                    ↑
+                    <MoveUpIcon />
                   </button>
                   <button
                     aria-label="Move sublevel down"
-                    className="polls-icon-button"
+                    className="btn btn-icon"
                     disabled={isSaving || index === sublevels.length - 1}
                     onClick={() => moveSublevel(index, 1)}
                     title="Move down"
                     type="button"
                   >
-                    ↓
+                    <MoveDownIcon />
                   </button>
                 </div>
                 <label className="field admin-game-inline-field">
@@ -179,13 +180,13 @@ export function GameLevelEditor({
                 </label>
                 <button
                   aria-label="Remove sublevel"
-                  className="polls-icon-button polls-icon-button-danger admin-game-sublevel-remove"
+                  className="btn btn-icon btn-danger"
                   disabled={isSaving}
                   onClick={() => removeSublevel(index)}
                   title="Remove"
                   type="button"
                 >
-                  ×
+                  <DeleteIcon />
                 </button>
               </div>
             ))}
@@ -194,22 +195,22 @@ export function GameLevelEditor({
             ) : null}
             <button
               aria-label="Add sublevel"
-              className="polls-icon-button polls-icon-button-success admin-game-add-after-list"
+              className="btn btn-icon admin-game-add-after-list"
               disabled={isSaving}
               onClick={addSublevel}
               title="Add sublevel"
               type="button"
             >
-              +
+              <AddIcon />
             </button>
           </div>
         </div>
       </div>
       <div className="builder-meta-actions">
-        <button className="secondary-button" onClick={onCancel} type="button">
+        <button className="btn" onClick={onCancel} type="button">
           Cancel
         </button>
-        <button className="submit-button admin-blog-add-button" disabled={isSaving} onClick={onSave} type="button">
+        <button className="btn btn-save" disabled={isSaving} onClick={onSave} type="button">
           {isSaving ? "Saving..." : "Save Progression Track"}
         </button>
       </div>
@@ -316,7 +317,7 @@ export function LevelUpRuleEditor({
         <div className="admin-game-wide-field admin-game-sublevels-editor">
           <div className="admin-game-sublevels-header">
             <span>Graduation criteria</span>
-            <button className="secondary-button" disabled={isSaving || scoringRules.length === 0} onClick={addCriterion} type="button">
+            <button className="btn" disabled={isSaving || scoringRules.length === 0} onClick={addCriterion} type="button">
               Add Criteria
             </button>
           </div>
@@ -356,13 +357,13 @@ export function LevelUpRuleEditor({
                 </label>
                 <button
                   aria-label="Remove criteria"
-                  className="polls-icon-button polls-icon-button-danger admin-game-sublevel-remove"
+                  className="btn btn-icon btn-danger"
                   disabled={isSaving}
                   onClick={() => removeCriterion(index)}
                   title="Remove"
                   type="button"
                 >
-                  ×
+                  <DeleteIcon />
                 </button>
               </div>
             ))}
@@ -373,22 +374,22 @@ export function LevelUpRuleEditor({
             ) : null}
             <button
               aria-label="Add criteria"
-              className="polls-icon-button polls-icon-button-success admin-game-add-after-list"
+              className="btn btn-icon admin-game-add-after-list"
               disabled={isSaving || scoringRules.length === 0}
               onClick={addCriterion}
               title="Add criteria"
               type="button"
             >
-              +
+              <AddIcon />
             </button>
           </div>
         </div>
       </div>
       <div className="builder-meta-actions">
-        <button className="secondary-button" onClick={onCancel} type="button">
+        <button className="btn" onClick={onCancel} type="button">
           Cancel
         </button>
-        <button className="submit-button admin-blog-add-button" disabled={isSaving} onClick={onSave} type="button">
+        <button className="btn btn-save" disabled={isSaving} onClick={onSave} type="button">
           {isSaving ? "Saving..." : "Save Level Up Rule"}
         </button>
       </div>
@@ -483,10 +484,10 @@ export function ProgressiveFeatureEditor({
         </label>
       </div>
       <div className="builder-meta-actions">
-        <button className="secondary-button" onClick={onCancel} type="button">
+        <button className="btn" onClick={onCancel} type="button">
           Cancel
         </button>
-        <button className="submit-button admin-blog-add-button" disabled={isSaving} onClick={onSave} type="button">
+        <button className="btn btn-save" disabled={isSaving} onClick={onSave} type="button">
           {isSaving ? "Saving..." : "Save Feature"}
         </button>
       </div>

@@ -23,6 +23,7 @@ import { AdminBlogPostEditor } from "@/components/admin-blog-post-editor";
 import { AdminBlogTaxonomyList } from "@/components/admin-blog-taxonomy-list";
 import { BuilderGalleryModal } from "@/components/builder/builder-gallery-modal";
 import { BuilderInlineNumberSelect } from "@/components/builder/builder-inline-number-select";
+import { DeleteIcon, EditIcon, OpenIcon, PublishIcon, ViewIcon } from "@/components/admin-icons";
 
 type BlogView = "posts" | "topics" | "categories" | "tags" | "settings";
 
@@ -701,12 +702,12 @@ export function AdminBlogWorkspace() {
           </div>
           <div className="admin-actions">
             {view === "posts" ? (
-              <button className="submit-button" onClick={() => setEditingDraft(createEmptyDraft())} type="button">
+              <button className="btn btn-primary" onClick={() => setEditingDraft(createEmptyDraft())} type="button">
                 New post
               </button>
             ) : null}
             <button
-              className={`secondary-button${view === "settings" ? " is-active" : ""}`}
+              className={`btn${view === "settings" ? " is-active" : ""}`}
               onClick={() => setView("settings")}
               type="button"
             >
@@ -717,7 +718,7 @@ export function AdminBlogWorkspace() {
         <div className="admin-blog-view-tabs">
           {(["posts", "topics", "categories", "tags"] as BlogView[]).map((tab) => (
             <button
-              className={`secondary-button${view === tab ? " is-active" : ""}`}
+              className={`btn${view === tab ? " is-active" : ""}`}
               key={tab}
               onClick={() => setView(tab)}
               type="button"
@@ -822,56 +823,56 @@ export function AdminBlogWorkspace() {
                       <td className="crud-actions-cell">
                         <div className="table-actions">
                           <button
-                            className="polls-icon-button polls-icon-button-edit"
+                            className="btn btn-icon btn-sm"
                             onClick={() => setEditingDraft(postToDraft(post))}
                             type="button"
                             aria-label="Edit post"
                             title="Edit"
                           >
-                            ✎
+                            <EditIcon />
                           </button>
                           {viewUrl ? (
                             <a
-                              className="polls-icon-button polls-icon-button-view"
+                              className="btn btn-icon btn-sm"
                               href={viewUrl}
                               rel="noopener noreferrer"
                               target="_blank"
                               aria-label="View post"
                               title="View post"
                             >
-                              ↗
+                              <OpenIcon />
                             </a>
                           ) : (
                             <button
-                              className="polls-icon-button polls-icon-button-view"
+                              className="btn btn-icon btn-sm"
                               disabled
                               type="button"
                               aria-label="View post (set primary topic)"
                               title="Set a primary topic to view"
                             >
-                              ↗
+                              <ViewIcon />
                             </button>
                           )}
                           {canPublish && post.status !== "published" ? (
                             <button
-                              className="polls-icon-button polls-icon-button-success"
+                              className="btn btn-icon btn-sm btn-save"
                               disabled={isSaving}
                               onClick={() => void publishPost(post)}
                               type="button"
                               aria-label="Publish post"
                               title="Publish"
                             >
-                              ↑
+                              <PublishIcon />
                             </button>
                           ) : null}
                           <button
-                            className="polls-icon-button polls-icon-button-danger"
+                            className="btn btn-icon btn-sm btn-danger"
                             onClick={() => void deletePost(post.id)}
                             type="button"
                             aria-label="Delete post"
                             title="Delete"
                           >
-                            🗑
+                            <DeleteIcon />
                           </button>
                         </div>
                       </td>
@@ -1022,7 +1023,7 @@ export function AdminBlogWorkspace() {
                 <div className="field admin-blog-image-field">
                   <span>Image</span>
                   <button
-                    className="secondary-button admin-blog-mini-button"
+                    className="btn"
                     onClick={() =>
                       openImageSelector({
                         modeKey: "articlePodBackgroundMode",
@@ -1110,7 +1111,7 @@ export function AdminBlogWorkspace() {
                 <div className="field admin-blog-image-field">
                   <span>Image</span>
                   <button
-                    className="secondary-button admin-blog-mini-button"
+                    className="btn"
                     onClick={() =>
                       openImageSelector({
                         modeKey: "sidebarPodBackgroundMode",
@@ -1127,7 +1128,7 @@ export function AdminBlogWorkspace() {
           </div>
 
           <button
-            className="submit-button admin-save-button"
+            className="btn btn-save"
             disabled={isSaving}
             onClick={() => void saveBlogSettings()}
             type="button"
@@ -1161,7 +1162,7 @@ export function AdminBlogWorkspace() {
             </label>
           </div>
           <button
-            className="submit-button admin-blog-add-button"
+            className="btn btn-save"
             disabled={isSaving}
             onClick={() => void saveTopic()}
             type="button"
@@ -1206,7 +1207,7 @@ export function AdminBlogWorkspace() {
             </label>
           </div>
           <button
-            className="submit-button admin-blog-add-button"
+            className="btn btn-save"
             disabled={isSaving}
             onClick={() => void saveCategory()}
             type="button"
@@ -1249,7 +1250,7 @@ export function AdminBlogWorkspace() {
             </label>
           </div>
           <button
-            className="submit-button admin-blog-add-button"
+            className="btn btn-save"
             disabled={isSaving}
             onClick={() => void saveTag()}
             type="button"
@@ -1283,7 +1284,7 @@ export function AdminBlogWorkspace() {
                 <div className="panel-label">Paint</div>
                 <h3>{paintTarget.label}</h3>
               </div>
-              <button className="secondary-button admin-blog-mini-button" onClick={() => setPaintTarget(null)} type="button">
+              <button className="btn" onClick={() => setPaintTarget(null)} type="button">
                 Close
               </button>
             </div>
@@ -1291,7 +1292,7 @@ export function AdminBlogWorkspace() {
             <div className="admin-blog-paint-tabs">
               {(["color", "gradient"] as BlogPaintMode[]).map((mode) => (
                 <button
-                  className={`secondary-button admin-blog-mini-button${paintDraft.mode === mode ? " is-active" : ""}`}
+                  className={`btn btn-sm${paintDraft.mode === mode ? " is-active" : ""}`}
                   key={mode}
                   onClick={() => updatePaintDraft({ ...paintDraft, mode })}
                   type="button"

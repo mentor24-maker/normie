@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { DeleteIcon } from "@/components/admin-icons";
 import { readAdminJson } from "@/lib/admin-fetch";
 import { galleryFileNameToQuestionHint } from "@/lib/gallery-display-filename";
 import { getGalleryMediaThumbnailUrl } from "@/lib/gallery-media-thumbnail";
@@ -303,16 +304,16 @@ export function GalleryPollCreatePanel({
                     />
                     <button
                       aria-label={`Remove option ${index + 1}`}
-                      className="polls-icon-button polls-icon-button-danger"
+                      className="btn btn-icon btn-sm btn-danger"
                       disabled={draft.poll_options.length <= 2}
                       onClick={() => removeOption(option.id)}
                       type="button"
                     >
-                      🗑
+                      <DeleteIcon />
                     </button>
                   </div>
                 ))}
-                <button className="secondary-button" onClick={addOption} type="button">
+                <button className="btn" onClick={addOption} type="button">
                   Add Option
                 </button>
               </div>
@@ -320,11 +321,11 @@ export function GalleryPollCreatePanel({
           </div>
 
           <div className="admin-gallery-create-footer">
-            <button className="secondary-button" onClick={onClose} type="button">
+            <button className="btn" onClick={onClose} type="button">
               Cancel
             </button>
             <button
-              className="submit-button admin-blog-add-button"
+              className="btn btn-save"
               disabled={isSaving}
               onClick={() => void createPoll()}
               type="button"

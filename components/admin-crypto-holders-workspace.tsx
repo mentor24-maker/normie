@@ -99,7 +99,7 @@ export function AdminCryptoHoldersWorkspace() {
           </div>
           <div className="admin-actions">
             <button
-              className="secondary-button"
+              className="btn"
               disabled={isLoading}
               onClick={() => void refreshHolders(true)}
               type="button"

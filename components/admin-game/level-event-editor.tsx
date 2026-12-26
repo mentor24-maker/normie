@@ -8,6 +8,7 @@ import { DEFAULT_EVENT_POLLS_PER_LEVEL, formatProgressionMilestone, progressPoll
 import { PLAYER_LEVELS_PER_GRADE } from "@/lib/player-portal";
 
 import { BuilderSettingRow } from "@/components/builder/builder-setting-row";
+import { CloseIcon } from "@/components/admin-icons";
 
 export function LevelEventEditor({
   draft,
@@ -41,13 +42,13 @@ export function LevelEventEditor({
         <strong>{draft.id ? "Edit Event" : "New Event"}</strong>
         <button
           aria-label="Close event editor"
-          className="polls-icon-button polls-icon-button-view admin-game-editor-close"
+          className="btn btn-icon"
           disabled={isSaving}
           onClick={onCancel}
           title="Close"
           type="button"
         >
-          ×
+          <CloseIcon />
         </button>
       </div>
       <div className="admin-game-reward-grid">
@@ -162,10 +163,10 @@ export function LevelEventEditor({
         fires on the public site, in the player portal, or both.
       </p>
       <div className="builder-meta-actions">
-        <button className="secondary-button" onClick={onCancel} type="button">
+        <button className="btn" onClick={onCancel} type="button">
           Cancel
         </button>
-        <button className="submit-button admin-blog-add-button" disabled={isSaving} onClick={onSave} type="button">
+        <button className="btn btn-save" disabled={isSaving} onClick={onSave} type="button">
           {isSaving ? "Saving..." : "Save Event"}
         </button>
       </div>

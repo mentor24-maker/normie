@@ -444,7 +444,7 @@ export function AdminGalleryWorkspace() {
           ref={associateStorageName === storageName ? associateWrapRef : undefined}
         >
           <button
-            className="secondary-button admin-gallery-action-button"
+            className="btn"
             onClick={() => {
               setGenerateTarget(null);
               setBulkAssociateOpen(false);
@@ -473,7 +473,7 @@ export function AdminGalleryWorkspace() {
           ref={generateTarget?.storageName === storageName ? generateWrapRef : undefined}
         >
           <button
-            className="secondary-button admin-gallery-action-button"
+            className="btn"
             onClick={() => {
               setAssociateStorageName(null);
               setGenerateTarget((current) =>
@@ -525,7 +525,7 @@ export function AdminGalleryWorkspace() {
           </div>
           <div className="admin-actions">
             <button
-              className={`secondary-button admin-gallery-upload-toggle${isUploadOpen ? " admin-gallery-upload-toggle-is-open" : ""}`}
+              className={`btn${isUploadOpen ? " is-active" : " btn-primary"}`}
               onClick={() => setIsUploadOpen((current) => !current)}
               type="button"
               aria-expanded={isUploadOpen}
@@ -554,7 +554,7 @@ export function AdminGalleryWorkspace() {
                 onChange={(event) => void handleUpload(event.target.files)}
               />
               <button
-                className="secondary-button"
+                className="btn"
                 onClick={() => fileInputRef.current?.click()}
                 type="button"
                 disabled={isUploading}
@@ -591,7 +591,7 @@ export function AdminGalleryWorkspace() {
           <div className="admin-actions">
             <GalleryViewToggle onChange={setViewMode} value={viewMode} />
             <button
-              className="secondary-button"
+              className="btn"
               onClick={() => void loadMedia({ sync: true })}
               type="button"
               disabled={isLoading}
@@ -768,7 +768,7 @@ export function AdminGalleryWorkspace() {
         {canLoadMore ? (
           <div className="admin-gallery-load-more">
             <button
-              className="secondary-button"
+              className="btn"
               disabled={isLoading}
               onClick={() => void loadMedia({ append: true })}
               type="button"

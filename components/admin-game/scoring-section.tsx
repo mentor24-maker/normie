@@ -15,6 +15,7 @@ import {
 } from "./helpers";
 import { AdminTableSortButton } from "./table-sort-button";
 import { ScoringRuleEditor } from "./scoring-rule-editor";
+import { DeleteIcon, EditIcon } from "@/components/admin-icons";
 
 type ScoringSectionProps = {
   scoringRules: GameScoringRule[];
@@ -172,7 +173,7 @@ export function ScoringSection({
           <div className="panel-label">Scoring</div>
           <h2>Point Scoring Rules</h2>
         </div>
-        <button className="submit-button" disabled={isSaving} onClick={startNewScoringRule} type="button">
+        <button className="btn btn-primary" disabled={isSaving} onClick={startNewScoringRule} type="button">
           New Scoring Rule
         </button>
       </div>
@@ -251,7 +252,7 @@ export function ScoringSection({
                   <div className="table-actions">
                     <button
                       aria-label="Edit scoring rule"
-                      className="polls-icon-button polls-icon-button-edit"
+                      className="btn btn-icon btn-sm"
                       disabled={isSaving}
                       onClick={() => {
                         setEditingScoringRuleId(scoringRule.id);
@@ -260,17 +261,17 @@ export function ScoringSection({
                       title="Edit"
                       type="button"
                     >
-                      ✎
+                      <EditIcon />
                     </button>
                     <button
                       aria-label="Delete scoring rule"
-                      className="polls-icon-button polls-icon-button-danger"
+                      className="btn btn-icon btn-sm btn-danger"
                       disabled={isSaving}
                       onClick={() => void deleteScoringRule(scoringRule)}
                       title="Delete"
                       type="button"
                     >
-                      ×
+                      <DeleteIcon />
                     </button>
                   </div>
                 </td>
