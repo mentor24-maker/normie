@@ -809,14 +809,29 @@
   min-height: var(--btn-height);
 }
 
-/* Search: the room left, never under 16 characters plus its padding. */
+/* Search: the room left, never under 16 characters of the box's own text plus its
+   padding and border. --search-font and --search-pad drive the box, so the minimum
+   below always matches what is drawn (the forms rules are more specific than a
+   plain filter-bar rule, so the box repeats .alphire-filter-bar to win). */
 .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
-  font-size: var(--text-sm);
+  --search-font: var(--text-base);
+  --search-pad: var(--field-pad-x);
+  font-size: var(--search-font);
 }
 
-.alphire-admin .alphire-filter-frame .alphire-filter-bar > .field.alphire-filter-search {
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search > span {
+  font-size: var(--text-xs);
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar.alphire-filter-bar.alphire-filter-bar .alphire-filter-search input {
+  padding-inline: var(--search-pad);
+  font-size: var(--search-font);
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .field.alphire-filter-search,
+.alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-field.alphire-filter-search {
   flex: 1 1 var(--field-w-short);
-  min-width: calc(16ch + 2 * var(--field-pad-x, 12px));
+  min-width: calc(16ch + 2 * var(--search-pad) + 2px);
 }
 
 .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
@@ -834,7 +849,7 @@
 }
 
 /* Too narrow for every filter: the others go in a panel. */
-@container (max-width: 720px) {
+@container (max-width: 780px) {
   .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn.alphire-filter-toggle {
     display: inline-flex;
   }
@@ -866,7 +881,7 @@
   }
 }
 
-@container (max-width: 1240px) {
+@container (max-width: 1320px) {
   .alphire-admin .alphire-filter-frame.is-many .alphire-filter-bar > .btn.alphire-filter-toggle {
     display: inline-flex;
   }
@@ -946,6 +961,13 @@
   }
 }
 
+/* On a phone the page leaves wide side margins; the bar uses some of them so Search, Filters, Clear and Actions all fit in one row. */
+@container (max-width: 440px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar {
+    margin-inline: calc(-1 * var(--space-4));
+  }
+}
+
 /* Gallery bulk actions: at the right-hand end of the row; one Actions button when there is no room (8.10). */
 .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn.alphire-actions-toggle {
   display: none;
@@ -972,7 +994,7 @@
   max-width: none;
 }
 
-@container (max-width: 1240px) {
+@container (max-width: 1320px) {
   .alphire-admin .alphire-filter-frame.is-many .alphire-filter-bar > .btn.alphire-actions-toggle {
     display: inline-flex;
   }
@@ -1029,13 +1051,19 @@
   min-width: 4.5rem;
 }
 
-.alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-field.alphire-filter-search {
-  flex: 1 1 var(--field-w-short);
-  min-width: calc(16ch + 2 * var(--field-pad-x, 12px));
-}
-
 .alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-selection-column {
   flex: 0 0 auto;
+}
+
+/* The Poll tick box takes only its own width (11-admin.css gives it 100%). */
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-poll-toggle {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.alphire-admin .alphire-filter-frame .alphire-filter-bar .admin-gallery-filter-field:has(select[aria-label="Sort"]) {
+  flex: 0 1 10rem;
+  min-width: 7.5rem;
 }
 
 .alphire-admin .admin-gallery-filters-module {
@@ -1053,13 +1081,6 @@
     gap: var(--space-1);
   }
 
-  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search,
-  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search input {
-    font-size: var(--text-xs);
-  }
-}
-
-@container (max-width: 360px) {
   .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
     min-width: 0;
     padding-inline: var(--space-2);
@@ -1073,28 +1094,38 @@
 }
 
 /* Narrowest rows: tighter search padding and buttons so Search keeps 16 characters (8.10, steps 3 and 4). */
-@container (max-width: 420px) {
-  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .field.alphire-filter-search,
-  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-field.alphire-filter-search {
-    min-width: calc(16ch + 2 * var(--space-3));
+@container (max-width: 560px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
+    --search-pad: var(--space-3);
   }
 
-  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search input {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
     padding-inline: var(--space-3);
   }
 }
 
-@container (max-width: 300px) {
-  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .field.alphire-filter-search,
-  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .admin-gallery-filter-field.alphire-filter-search {
-    min-width: calc(16ch + var(--space-2));
+@container (max-width: 440px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
+    --search-pad: var(--space-2);
   }
 
-  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search input {
-    padding-inline: var(--space-1);
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
+    padding-inline: var(--space-2);
+  }
+}
+
+@container (max-width: 340px) {
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar .alphire-filter-search {
+    --search-pad: var(--space-1);
+    --search-font: var(--text-xs);
+  }
+
+  .alphire-admin .alphire-filter-frame .alphire-filter-bar {
+    gap: var(--space-1);
   }
 
   .alphire-admin .alphire-filter-frame .alphire-filter-bar > .btn {
     padding-inline: var(--space-1);
+    font-size: var(--text-xs);
   }
 }

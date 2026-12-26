@@ -29,3 +29,7 @@ pixels wide: one row each.
 ### Second send-back: in-between widths
 
 Review swept every bar across window widths and found a few that ran past the right edge between the sizes we had checked. The points where a filter row folds into a "Filters" panel are now higher, and every bar was re-swept from 360 to 1900 pixels wide: each is one row and none runs off the page. The Gallery's Clear button now stays on when files are ticked or a NOT box is on, its Filters and Actions panels no longer open on top of each other, and its full row shows on a wide screen. The player "Tester" tick box no longer pushes its word out of the field.
+
+### Third send-back: room in the Search box
+
+Review found the Gallery's full row had a gap after the Poll tick box that squeezed every list, and that Search had room for fewer than 16 characters on most bars because its minimum was worked out from smaller text than the box really draws. The Poll box now takes only its own width, Sort has more room, and Search's minimum comes from the box's real text size and padding. The fold points moved up a little (780 and 1320) so no list is cut off, and the narrowest Gallery row with a filter in use fits. Every bar was swept every 10 pixels from 360 to 1900 wide, empty and with a search and a filter in use: one row, nothing past the edge, no cut-off labels, 16 characters of room in Search.

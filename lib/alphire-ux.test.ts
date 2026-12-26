@@ -542,6 +542,8 @@ describe("the admin's forms", () => {
     expect(css).toMatch(/\.alphire-filter-bar \{[^}]*flex-wrap: nowrap/);
     expect(css).toContain("@container (max-width");
     expect(css).not.toContain("@container (max-width: 1500px)");
+    expect(css, "Search's 16-character minimum must use the box's own font and padding").toMatch(/min-width: calc\(16ch \+ 2 \* var\(--search-pad\)/);
+    expect(css).toMatch(/\.admin-gallery-filter-poll-toggle \{[^}]*width: auto/);
     expect(css).toMatch(/input\[type="checkbox"\][^{}]*\{[^}]*width: auto/);
     for (const file of [
       "components/admin-polls-manager.tsx",
