@@ -48,5 +48,14 @@ Second round of send-back fixes:
 - If the list cannot be reloaded after an action (a lost connection), the files
   already on the page stay instead of looking deleted. The page builder's picker is
   unchanged.
-- In the Associate popup, an older "all polls" answer can no longer replace the
-  list of the category just chosen.
+- In the Associate popup, an older "all polls" answer no longer replaces the list of
+  the category just chosen. An earlier note here said this was fully fixed; it was
+  not, because the waiting question timer could still load with the old category.
+  Question and Category now load from one effect, so a waiting timer always uses the
+  current category (round 4).
+- Files the server confirmed deleted leave the list at once, so a failed reload can
+  no longer bring them back as cards that would write a new row if edited.
+- A poll linked from a card's own Associate button is counted when the group is tried
+  again, and that file is unticked.
+- Drawing a new box over files that share none with the old selection frees the polls
+  the old selection used.

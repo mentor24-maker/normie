@@ -84,6 +84,13 @@ function installServer(pollCount = 3): void {
           });
         }
 
+        // A question typed with no category answers from other categories, so a stale answer shows.
+        if (!url.includes("category=") && url.includes("question=")) {
+          return json({
+            polls: [{ id: "poll-other", category: "Other", question: "Other?", order_index: 1, image_url: "" }]
+          });
+        }
+
         return json({ polls: server.polls });
       }
 
@@ -243,6 +250,46 @@ async function tickAll(): Promise<void> {
     await click(tick(name));
   }
   expect(ticked()).toEqual(FILES);
+}
+
+
+const CATEGORY_SELECT = '.admin-gallery-associate-menu select[aria-label="Filter polls by category"]';
+
+/** Draws a box over the cards the way a mouse does; cards sit at 100px steps. */
+async function dragBoxOverCards(fromX: number, toX: number): Promise<void> {
+  const cards = Array.from(container.querySelectorAll<HTMLElement>("[data-gallery-storage-name]"));
+  const grid = cards[0].parentElement as HTMLElement;
+  grid.setPointerCapture = () => undefined;
+  grid.releasePointerCapture = () => undefined;
+  grid.hasPointerCapture = () => false;
+  cards.forEach((card, index) => {
+    card.getBoundingClientRect = () =>
+      ({ left: index * 100, right: index * 100 + 90, top: 0, bottom: 90, width: 90, height: 90, x: index * 100, y: 0 }) as DOMRect;
+  });
+
+  const fire = (target: EventTarget, type: string, x: number) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 40 });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    target.dispatchEvent(event);
+  };
+
+  await act(async () => {
+    fire(grid, "pointerdown", fromX);
+  });
+  await act(async () => {
+    fire(document, "pointermove", toX);
+  });
+  await act(async () => {
+    fire(document, "pointerup", toX);
+  });
+  await settle();
+}
+
+async function waitPastTimers(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 450));
+  });
+  await settle();
 }
 
 describe("the Gallery's group actions say what happened to each file", () => {
@@ -665,5 +712,82 @@ describe("the Gallery's group actions say what happened to each file", () => {
     const options = Array.from(container.querySelectorAll(".admin-gallery-associate-option")).map((option) => option.textContent ?? "");
     expect(options).toHaveLength(3);
     expect(options.some((text) => text.includes("Other?"))).toBe(false);
+  });
+
+  it("associate: choosing a category right after typing a question lists only that category's polls", async () => {
+    await openGallery();
+    await click(tick("a.png"));
+    await click(tick("b.png"));
+    await click(actionButton("Associate"));
+    const question = container.querySelector<HTMLInputElement>('.admin-gallery-associate-menu input[aria-label="Search poll question"]')!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(question, "Quest");
+      question.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await choose(container.querySelector<HTMLSelectElement>(CATEGORY_SELECT), "Pets");
+    await waitPastTimers();
+
+    const options = Array.from(container.querySelectorAll(".admin-gallery-associate-option")).map((option) => option.textContent ?? "");
+    expect(options).toHaveLength(3);
+    expect(options.some((text) => text.includes("Other?"))).toBe(false);
+    const lastPickerCall = server.calls.filter((call) => call.url.startsWith("/api/admin/polls/picker")).at(-1)!;
+    expect(lastPickerCall.url).toContain("category=Pets");
+  });
+
+  it("delete: a file the server confirmed deleted does not come back when the reload fails", async () => {
+    await openGallery();
+    await click(tick("a.png"));
+    server.listBroken = true;
+    await click(actionButton("Delete"));
+    await click(buttonNamed("Delete File"));
+
+    expect(stripText()).toContain('Deleted "a.png" from the gallery.');
+    expect(container.querySelectorAll("article")).toHaveLength(2);
+    expect(tick("a.png")).toBeNull();
+  });
+
+  it("associate: a poll a card gave to one file is not given again to a file in the group, and that file is unticked", async () => {
+    await openGallery(3);
+    await click(tick("b.png"));
+    await click(tick("c.png"));
+
+    const cardOfC = tick("c.png").closest("article") as HTMLElement;
+    await click(buttonNamed("Associate", cardOfC));
+    const pollOne = Array.from(cardOfC.querySelectorAll<HTMLButtonElement>(".admin-gallery-associate-option")).find((option) =>
+      option.textContent?.includes("Question 1?")
+    );
+    await click(pollOne ?? null);
+    await click(cardOfC.querySelector('button[aria-label="Save gallery association to selected poll"]'));
+    expect(linksMade()).toEqual(["c.png=poll-1"]);
+    expect(ticked()).toEqual(["b.png"]);
+
+    await click(tick("a.png"));
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>(CATEGORY_SELECT), "Pets");
+    await click(buttonNamed("Associate All (2)"));
+    expect(linksMade()).toEqual(["c.png=poll-1", "a.png=poll-2", "b.png=poll-3"]);
+  });
+
+  it("associate: a new selection drawn with a box starts with every poll free again", async () => {
+    await openGallery(3);
+    server.refuseAssociate = new Set(["a.png"]);
+    await click(tick("a.png"));
+    await click(tick("b.png"));
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>(CATEGORY_SELECT), "Pets");
+    await click(buttonNamed("Associate All (2)"));
+    expect(linksMade()).toEqual(["a.png=poll-1", "b.png=poll-2"]);
+    expect(ticked()).toEqual(["a.png"]);
+
+    // A box over b.png and c.png replaces the selection: poll-1 and poll-2 are free for it again.
+    await dragBoxOverCards(95, 295);
+    expect(ticked()).toEqual(["b.png", "c.png"]);
+    server.refuseAssociate = new Set();
+    server.calls.length = 0;
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>(CATEGORY_SELECT), "Pets");
+    await click(buttonNamed("Associate All (2)"));
+    expect(linksMade()).toEqual(["b.png=poll-1", "c.png=poll-2"]);
   });
 });

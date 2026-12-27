@@ -115,6 +115,7 @@ export function AdminGalleryWorkspace() {
     debouncedFilename,
     setFilters,
     loadMedia,
+    dropFromList,
     clearFilters,
     rangeStart,
     rangeEnd,
@@ -175,6 +176,11 @@ export function AdminGalleryWorkspace() {
     if (next.size === 0) {
       clearBulkSelection();
       return;
+    }
+
+    // A selection that shares no file with the old one starts with every poll free again.
+    if (![...next].some((name) => selectedStorageNames.has(name))) {
+      linkedPollIdsRef.current = new Set();
     }
 
     ensureBulkEditSnapshot();
@@ -314,6 +320,9 @@ export function AdminGalleryWorkspace() {
       keepOnlyTicked([...refusedNames]);
 
       if (deleted.length > 0) {
+        // Gone files leave the list now, so a failed reload cannot bring them back as cards.
+        const goneNames = new Set(deleted);
+        dropFromList((item) => goneNames.has(storageNameForItem(item)));
         setAssociateStorageName(null);
         setGenerateTarget(null);
         setDetailItem((current) => (current && deleted.includes(storageNameForItem(current)) ? null : current));
@@ -564,10 +573,14 @@ export function AdminGalleryWorkspace() {
             <GalleryPollAssociateMenu
               onAssociated={() => {
                 setAssociateStorageName(null);
+                // The card linked this file, so it is no longer ticked for the next group try.
+                toggleCardSelection(storageName, false);
                 void loadMedia();
               }}
               onBusyChange={setIsSingleAssociating}
               onClose={() => setAssociateStorageName(null)}
+              linkedPollIds={linkedPollIdsRef.current}
+              onPollsLinked={(ids) => ids.forEach((id) => linkedPollIdsRef.current.add(id))}
               storageNames={[storageName]}
             />
           ) : null}

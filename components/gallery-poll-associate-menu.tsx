@@ -75,6 +75,7 @@ export function GalleryPollAssociateMenu({
   const [isSaving, setIsSaving] = useState(false);
   const [isAssociatingAll, setIsAssociatingAll] = useState(false);
   const latestPollLoadRef = useRef(0);
+  const lastQuestionRef = useRef("");
   const { catalog: pollCategoryCatalog } = usePollCategoryCatalog();
   const pickerCategories = useMemo(
     () => sortPollCategoryNames(pollCategoryCatalog.map((category) => category.name)),
@@ -148,10 +149,6 @@ export function GalleryPollAssociateMenu({
   }
 
   useEffect(() => {
-    void loadPolls("", "");
-  }, []);
-
-  useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         onClose();
@@ -165,17 +162,22 @@ export function GalleryPollAssociateMenu({
     };
   }, [onClose]);
 
+  // One effect for both filters, so a waiting question timer never runs with an out-of-date category.
+  // A new category loads at once; typing in Question waits for a pause.
   useEffect(() => {
-    void loadPolls(questionFilter, categoryFilter);
-  }, [categoryFilter]);
+    const questionChanged = questionFilter !== lastQuestionRef.current;
+    lastQuestionRef.current = questionFilter;
+    if (!questionChanged) {
+      void loadPolls(questionFilter, categoryFilter);
+      return;
+    }
 
-  useEffect(() => {
     const handle = window.setTimeout(() => {
       void loadPolls(questionFilter, categoryFilter);
     }, 320);
 
     return () => window.clearTimeout(handle);
-  }, [questionFilter]);
+  }, [questionFilter, categoryFilter]);
 
   // Drop a selection that fell out of the filtered poll list
   // (adjust-during-render).
@@ -203,6 +205,7 @@ export function GalleryPollAssociateMenu({
 
     try {
       await associateStorageWithPoll(storageName, selectedPoll.id);
+      onPollsLinked?.([selectedPoll.id]);
       reporter.success(action, `Associated ${storageName} with “${selectedPoll.question}”.`);
       // The screen that opened this popup closes it; closing here too would toggle a bar's popup open again.
       onAssociated([]);

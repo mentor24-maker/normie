@@ -157,6 +157,18 @@ export function useGalleryMediaLibrary(options?: {
     options?.syncOnFirstLoad
   ]);
 
+  /** Takes files the server confirmed gone out of the list and the total, so a failed reload cannot show them again. */
+  const dropFromList = useCallback((isGone: (item: AdminMediaItem) => boolean) => {
+    const removed = mediaRef.current.filter(isGone).length;
+
+    if (removed === 0) {
+      return;
+    }
+
+    setMedia((current) => current.filter((item) => !isGone(item)));
+    setTotal((current) => Math.max(0, current - removed));
+  }, []);
+
   function clearFilters() {
     setFilters(DEFAULT_GALLERY_MEDIA_FILTERS);
     setDebouncedFilename("");
@@ -174,6 +186,7 @@ export function useGalleryMediaLibrary(options?: {
     debouncedFilename,
     setFilters,
     loadMedia,
+    dropFromList,
     clearFilters,
     rangeStart,
     rangeEnd,
