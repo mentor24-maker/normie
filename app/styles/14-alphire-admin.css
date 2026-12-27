@@ -1367,6 +1367,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
   background: var(--bg-surface);
+  scroll-padding-top: calc(var(--table-head-pad-y) * 2 + var(--text-sm) * 2 + var(--space-5));
 }
 
 .alphire-admin .alphire-admin-forms .polls-table {

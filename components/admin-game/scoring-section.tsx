@@ -15,7 +15,8 @@ import {
   scoringRuleToDraft,
   type ScoringRuleDraft,
   type ScoringRuleSortKey,
-  type SortDirection
+  type SortDirection,
+  couldNotMessage
 } from "./helpers";
 import { AdminSortableHeading } from "./table-sort-button";
 import { ScoringRuleEditor } from "./scoring-rule-editor";
@@ -145,7 +146,7 @@ export function ScoringSection({
       setScoringRuleDraft(createScoringRuleDraft());
       newScoringRuleId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save scoring rule.");
+      reporter.fail(action, couldNotMessage("save", `scoring rule "${scoringRuleDraft.scoreName ?? ""}"`, saveError, "Failed to save scoring rule."));
     } finally {
       setIsSaving(false);
     }
@@ -171,7 +172,7 @@ export function ScoringSection({
       setScoringRules((current) => current.filter((item) => item.id !== scoringRule.id));
       reporter.success(action, `Deleted scoring rule "${scoringRule.scoreName}".`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete scoring rule.");
+      reporter.fail(action, couldNotMessage("delete", `scoring rule "${scoringRule.scoreName}"`, deleteError, "Failed to delete scoring rule."));
     } finally {
       setIsSaving(false);
     }

@@ -3,6 +3,7 @@ import { act, createElement, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminBlogTaxonomyList } from "@/components/admin-blog-taxonomy-list";
+import { AdminBlogWorkspace } from "@/components/admin-blog-workspace";
 import { AdminMessageProvider, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 import { AdminShopWorkspace } from "@/components/admin-shop-workspace";
 import { AdminUsersWorkspace } from "@/components/admin-users-workspace";
@@ -214,5 +215,116 @@ describe("a second new item never wipes the first one's unread error", () => {
     expect(posts).toBe(2);
     expect(errorsOnPage()).toEqual(refused);
     expect(container.textContent).toContain('Saved product "Classic Mug".');
+  });
+});
+
+describe("a name corrected after a refusal leaves no old red line (Blog, Team)", () => {
+  it("Blog: a topic refused as Alpha, then added as Beta, leaves no error", async () => {
+    let posts = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          posts += 1;
+          return posts === 1 ? json({ error: "That topic name is reserved." }, 409) : json({ topic: { id: "t2", name: "Beta", slug: "beta" } });
+        }
+        return url.includes("/blog/bootstrap") ? json({ posts: [], topics: [], categories: [], tags: [], users: [], user: { role: "admin" } }) : json({});
+      })
+    );
+
+    await act(async () => {
+      root.render(createElement(AdminMessageProvider, null, createElement(AdminBlogWorkspace)));
+    });
+    await settle();
+    await click(buttonNamed("topics"));
+    const name = () => container.querySelector<HTMLInputElement>(".admin-blog-taxonomy-panel input");
+    await type(name(), "Alpha");
+    await click(buttonNamed("Add Topic"));
+    expect(errorsOnPage()).toEqual(['Could not save topic "Alpha": That topic name is reserved.']);
+
+    await type(name(), "Beta");
+    await click(buttonNamed("Add Topic"));
+    expect(posts).toBe(2);
+    expect(errorsOnPage()).toEqual([]);
+    expect(container.textContent).toContain('Topic "Beta" saved.');
+  });
+
+  it("Team: an invite refused for one email, then sent to the corrected email, leaves no error", async () => {
+    let posts = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST" && url.includes("/invite")) {
+          posts += 1;
+          return posts === 1 ? json({ error: "That address bounced." }, 400) : json({ message: "Invitation sent to right@x.test." });
+        }
+        return json({ users: [], team: [] });
+      })
+    );
+
+    await act(async () => {
+      root.render(
+        createElement(
+          AdminMessageProvider,
+          null,
+          createElement(AdminUsersWorkspace, { apiPath: "/api/admin/team", directoryKind: "team", pageTitle: "Team" })
+        )
+      );
+    });
+    await settle();
+    const email = () => container.querySelector<HTMLInputElement>('input[placeholder="team@normie.one"]');
+    await type(email(), "wrong@x.test");
+    await click(buttonNamed("Invite Team Member"));
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+
+    await type(email(), "right@x.test");
+    await click(buttonNamed("Invite Team Member"));
+    expect(posts).toBe(2);
+    expect(errorsOnPage()).toEqual([]);
+  });
+});
+
+describe("removing topics when one connection drops", () => {
+  it("names only the topic whose connection dropped, keeps it ticked and reads the list again", async () => {
+    const onChanged = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/b")) {
+          throw new TypeError("Failed to fetch");
+        }
+        return json({});
+      })
+    );
+    function Harness(): ReactNode {
+      const reporter = useAdminReporter("blog");
+      return createElement(
+        "div",
+        null,
+        createElement(AdminResult, { reporter }),
+        createElement(AdminBlogTaxonomyList, {
+          items: [
+            { id: "a", name: "Alpha", slug: "alpha" },
+            { id: "b", name: "Beta", slug: "beta" }
+          ],
+          label: "topic",
+          resource: "topics",
+          onChanged,
+          onError: (text: string, action: string) => (text ? reporter.fail(`topics:${action}`, text) : reporter.begin(`topics:${action}`)),
+          onMessage: (text: string, action: string) => reporter.success(`topics:${action}`, text)
+        })
+      );
+    }
+    await act(async () => {
+      root.render(createElement(AdminMessageProvider, null, createElement(Harness)));
+    });
+    const boxes = () => Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    await click(boxes()[0]);
+    await click(boxes()[1]);
+    await click(buttonNamed("Delete selected (2)"));
+    await click(buttonNamed("Delete topics"));
+    expect(errorsOnPage()).toEqual(['Could not delete topic "Beta": Failed to fetch']);
+    expect(boxes().map((box) => box.checked)).toEqual([false, true]);
+    expect(onChanged).toHaveBeenCalled();
   });
 });

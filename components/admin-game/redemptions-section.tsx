@@ -13,7 +13,7 @@ import type { GameLevel, GameProgressiveFeature, GameReward, GameRewardStatus, G
 
 import { normalizeBuilderHexColor } from "@/lib/builder-hex-color";
 
-import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection } from "./helpers";
+import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection, couldNotMessage } from "./helpers";
 import { AdminSortableHeading } from "./table-sort-button";
 import { RewardEditor, RewardVisualSummary } from "./reward-editor";
 import { CloneIcon, DeleteIcon, EditIcon } from "@/components/admin-icons";
@@ -122,7 +122,7 @@ export function RedemptionsSection({
       newRewardId.renew();
     } catch (saveError) {
       const saveMessage = saveError instanceof Error ? saveError.message : "Failed to save reward.";
-      reporter.fail(action, saveMessage);
+      reporter.fail(action, `Could not save reward "${rewardDraft.name ?? ""}": ${saveMessage}`);
     } finally {
       setIsSaving(false);
     }
@@ -156,7 +156,7 @@ export function RedemptionsSection({
       newRewardId.renew();
     } catch (cloneError) {
       const cloneMessage = cloneError instanceof Error ? cloneError.message : "Failed to clone reward.";
-      reporter.fail(action, cloneMessage);
+      reporter.fail(action, `Could not clone reward "${reward.name}": ${cloneMessage}`);
     } finally {
       setIsSaving(false);
     }
@@ -358,7 +358,7 @@ export function RedemptionsSection({
       setRewards((current) => current.filter((item) => item.id !== reward.id));
       reporter.success(action, `Deleted reward "${reward.name}".`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete reward.");
+      reporter.fail(action, couldNotMessage("delete", `reward "${reward.name}"`, deleteError, "Failed to delete reward."));
     } finally {
       setIsSaving(false);
     }

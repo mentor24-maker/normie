@@ -97,8 +97,7 @@ still green and Delete still red, so their meaning holds.
 
 ## Where Normie's admin stands
 
-So far this covers rulebook sections 2, 3, 4, 8, 9 and 7.1 to 7.4, the slim bar, and forms (6) on every admin screen. Until a later section lands, those
-parts keep the classes they have and new work follows the rulebook.
+This covers rulebook sections 1 to 4, 6 to 9 and the parts of 10 that apply, the slim bar, and forms (6), on every admin screen except the builder. The final check (NO-23) is the table under "Rule by rule, sections 1 to 10" below; the rows here say how each part was built.
 
 | Rule | Where it stands |
 |---|---|
@@ -129,6 +128,68 @@ parts keep the classes they have and new work follows the rulebook.
 | 7.4 An empty list says what it would hold and why it is empty | Met on the Polls, Blog, Gallery, Shop, Users, Team, Crypto holders and Game lists. A list that failed to load says "The list could not be loaded, so it is not shown" in its table, never "none yet"; the Game screen draws no section at all when its load failed |
 | 9.1 to 9.3 Dialogs | Met: every question on the admin screens is `components/admin-confirm-dialog.tsx` (`useAdminConfirm`), never the browser's own box; `lib/admin-dialogs.test.ts` fails for a `confirm(`, `alert(` or `prompt(` in an admin file (the builder's and the rich text editor's are out of scope). It names the thing and says what goes with it, is as wide as its content (never over 75% of the screen, text no wider than 56 characters), sits on the surface colour, closes with the corner × and Escape, keeps Tab inside, starts on Cancel and gives focus back to the button that opened it. Delete is red, Publish green, any other choice blue (3.9). The Gallery's file window, the poll picker and the product picture take the same box and scroll up and down inside it, never sideways |
 | 1.1 Title Case for buttons and headings | Met for the new bar, titles and tiles |
+
+## Rule by rule, sections 1 to 10
+
+The last check of the series (NO-23): each rule, met or an exception, and what
+checks it. "Test" names a file in `lib/` that `npm run verify` runs; "Read" means
+checked by reading the code and the styles, with no test behind it.
+
+| Rule | State | What checks it |
+|---|---|---|
+| 1.1 to 1.3 Title Case for buttons, headings, tabs, column headings, labels | Met. The walk found `Add topic`, `Add category` and `Add tag` in lower case on the Blog; now `Add Topic`, `Add Category`, `Add Tag` | `admin-tables.test.ts` (column headings); Read for the rest. The Blog's tab words (`posts`, `topics`, `categories`, `tags`) are still lower case: listed below |
+| 1.4 A check that counts labels fails when it finds far too few | Met | `alphire-ux.test.ts` ("finds the admin's buttons", "finds the boxes on the content screens") |
+| 2.1 No literal colour or size in a rule | Met in `14-alphire-admin.css`; the older files keep literals (exception below) | `alphire-ux.test.ts` ("writes no colour, font size, corner or gap of its own outside the values") |
+| 2.2, 2.3 Same names, same shared values | Met | `alphire-ux.test.ts` (recorded values and fingerprint; every look name has a value) |
+| 2.4 Text readable on its background | Met | `alphire-ux.test.ts` ("keeps text readable on its background") |
+| 2.5 One font, dark text on white | Met, in Normie's own font and ink | Read; the look group is Normie's by Dane's choice |
+| 2.6 An app's own tokens in a separate group | Met | `alphire-ux.test.ts` ("gives every look name a value") |
+| 3.1 to 3.6 Four kinds, two heights, shape, disabled, focus | Met | `alphire-ux.test.ts` ("gives every admin button a kind", "uses no kind other than the four") |
+| 3.7 One main action, in the title row | Met | Read (see the row above); no test counts blue buttons |
+| 3.8, 3.10 Icon buttons named, row actions are icons | Met | `alphire-ux.test.ts` ("names every icon-only button") |
+| 3.9 A choice in a dialog is blue, Save and Publish green, Delete red | Met | `admin-dialogs.test.ts` |
+| 3.11 A control that draws itself is listed with its reason | Met | `alphire-ux.test.ts` |
+| 4.1 One title row, one `<h1>` per screen | Met | `alphire-ux.test.ts` ("gives every admin screen a title row with its own h1") |
+| 4.2 to 4.5 Plain title, one line under it, three heading levels | Met for the page title and the line under it. The older `panel-label` lines above some inner sections stay (exception below) | Read |
+| 4.6 A toolbar under the title is one row | Met: the filter bars are | `alphire-ux.test.ts` (8.10 row) |
+| 5.1 to 5.3 Tabs | Not adopted: the Blog's views, the poll pod tabs and the Login/Register switch are `btn` with `is-active`; the Gallery's switch is untouched. Listed for a ticket of its own (section 5 was never part of this series) | Read |
+| 6.1 A permanent label on every box | Met | `alphire-ux.test.ts` ("gives every box a permanent label") |
+| 6.2 to 6.5 Label place, alignment, box width, box style | Met | `alphire-ux.test.ts` ("turns the form rules on for every admin screen except the builder") |
+| 6.6 Nothing overlaps or is pushed out | Met at 1024 and above by the sweeps recorded in the 8.10 row; not re-swept in a browser in this ticket (see the PR) | Read |
+| 6.7 Checkbox left of its label, one per line | Met | Read |
+| 6.8 A label wraps one simple control | Exception: the Gallery's NOT box (below) | Read |
+| 6.9 Every filter can be cleared | Met | `alphire-ux.test.ts` ("lets every filter be cleared") |
+| 6.10 Label wrapping setting | Not built anywhere yet (the rulebook says so) | None |
+| 7.1 One message in one strip; an error stays until its × | Met | `admin-messages.test.ts`, `admin-message-screens.test.ts` |
+| 7.1 The strip pushes the content down while it shows | Known difference: it sits in normal flow as the rule says, so a message at the very top of a page moves what is under it by the strip's height (about 52 px, seen in Chrome only). Floating it over the page would break 7.1, so it stays | Read |
+| 7.2 After a Save, a small card that fades | Met, with the exception below about scrolling | `admin-messages.test.ts` |
+| 7.3 An error names its thing | Met for saves and deletes on every admin screen. The Game screen's refusals now read `Could not save reward "Gold": <why>` (they did not before; the older row said met) | `admin-message-screens.test.ts` for Blog and Team; Read for Game |
+| 7.4 An empty list says what it holds and why | Met | `admin-gallery-screen.test.ts`; Read for the rest |
+| 7.5 One action that can mean two things asks | Met where it came up (the Gallery's group actions say which files) | Read |
+| 7.6 Words short and never cut through | Met for table cells and labels | Read |
+| 7.7, 7.8 Say it once; no stale screens | Met | Read |
+| 7.x Publishing a post dated in the future says when it will show | Met (`Publish "…"?` and its result say the date, in Mountain time) | Read |
+| 8.1 to 8.4 One table look, in a wrap, no sideways page | Met | `admin-tables.test.ts` ("draws one table look") |
+| 8.4 Focus never lands behind the fixed heading | Met: `.table-shell` has `scroll-padding-top` (the heading row's height, from the table tokens, about 70 px). A reviewer found 12 of 40 backwards Tab stops hidden on Polls before it; none after. Forward Tab was not tried in a browser | Read |
+| 8.5 Actions last, always visible, in icons | Met | `admin-tables.test.ts`, `alphire-ux.test.ts` |
+| 8.6, 8.7 Search, filters and sort; sort is a button with `aria-sort` | Met | `admin-tables.test.ts` ("sorts from a heading button") |
+| 8.8 A new list takes the shape of the one beside it | Met | Read |
+| 8.9 No `style=""` on a table | Met | `admin-tables.test.ts` ("writes no style attribute on a table") |
+| 8.10 A filter bar is one row | Met | `alphire-ux.test.ts` ("keeps every filter bar on one row") |
+| 9.1 to 9.3 Dialogs | Met. Clicking the dark area now closes on a full click that began there (it closed on the press before, so the keyboard's place went to the page); a press that begins inside the box and ends outside no longer closes it | `admin-dialogs.test.ts` |
+| 10.1 One icon family, stroke width 1 | Met | Read (`components/admin-icons.tsx`) |
+| 10.2 `!important` is a smell | Met in `14-alphire-admin.css`; the older files keep theirs (`.cursorrules` records why) | Read |
+| 10.3 A 40-character word survives | Met in table cells (`overflow-wrap: anywhere`) | Read; no test writes a 40-character word |
+| 10.4 Layout never lives only in a breakpoint | Met | Read |
+| 10.5 to 10.8 Open and close, real buttons, container styles, marked focus | Met | Read; `alphire-ux.test.ts` for the buttons |
+| 10.9 A page of links is a grid of tiles | Met on Home | Read |
+| 10.10 Phones | Not decided in the rulebook; nothing new added | None |
+
+**Left for tickets of their own:**
+
+- The Blog's four tab words are lower case and the tabs are `btn`, not the section 5 tab (5.2, 1.1).
+- The older style files `01-base.css` to `13-admin.css` hold literals and some styles the admin no longer uses. Which are dead cannot be told from the admin alone: the builder, the portal and the public pages share those files, so removing them needs its own page-by-page check against `main`.
+- The screens were not re-opened in a browser in this ticket: it ran with no local Supabase stack for Normie and no browser driver, so the table above rests on the tests and on the sweeps recorded earlier in this file.
 
 ## Buttons that draw themselves (3.11)
 

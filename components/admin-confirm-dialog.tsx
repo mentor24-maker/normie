@@ -103,15 +103,25 @@ export function AdminConfirmDialog({
   const messageId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const pressStartedOnOverlay = useRef(false);
   const cancel = useCallback(() => onAnswer(false), [onAnswer]);
   useDialogBehaviour(panelRef, cancel, cancelRef);
 
   return (
-    <div className="admin-dialog-overlay" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) {
-        cancel();
-      }
-    }} role="presentation">
+    <div
+      className="admin-dialog-overlay"
+      onClick={(event) => {
+        const pressedOnOverlay = pressStartedOnOverlay.current;
+        pressStartedOnOverlay.current = false;
+        if (pressedOnOverlay && event.target === event.currentTarget) {
+          cancel();
+        }
+      }}
+      onMouseDown={(event) => {
+        pressStartedOnOverlay.current = event.target === event.currentTarget;
+      }}
+      role="presentation"
+    >
       <div
         aria-describedby={message ? messageId : undefined}
         aria-labelledby={titleId}

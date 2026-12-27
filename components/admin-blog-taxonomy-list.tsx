@@ -157,7 +157,18 @@ export function AdminBlogTaxonomyList({
     try {
       const results = await Promise.all(
         ids.map(async (id) => {
-          const response = await fetch(apiPath(resource, id), { method: "DELETE" });
+          let response: Response;
+
+          try {
+            response = await fetch(apiPath(resource, id), { method: "DELETE" });
+          } catch (networkError) {
+            // A dropped connection fails only this item; the others are still counted.
+            return {
+              id,
+              ok: false,
+              error: networkError instanceof Error ? networkError.message : `Failed to delete ${label}.`
+            };
+          }
 
           try {
             const payload = await parseAdminJsonResponse<{ error?: string }>(
@@ -219,6 +230,7 @@ export function AdminBlogTaxonomyList({
             `delete:${id}`
           );
         }
+        await onChanged();
       }
     } finally {
       setIsBusy(false);

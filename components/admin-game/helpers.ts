@@ -805,3 +805,7 @@ export function compareScoringRules(
   return sortDirection === "asc" ? result : -result;
 }
 
+/** A refused save or delete names the item it was about (Alphire UX 7.3): `Could not save reward "Gold": <why>`. */
+export function couldNotMessage(verb: string, thing: string, error: unknown, fallback: string): string {
+  return `Could not ${verb} ${thing}: ${error instanceof Error ? error.message : fallback}`;
+}

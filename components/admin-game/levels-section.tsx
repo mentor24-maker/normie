@@ -18,7 +18,8 @@ import {
   reorderItems,
   type GameLevelDraft,
   type GameLevelSortKey,
-  type SortDirection
+  type SortDirection,
+  couldNotMessage
 } from "./helpers";
 import { AdminSortableHeading } from "./table-sort-button";
 import { GameLevelEditor } from "./level-editors";
@@ -141,7 +142,7 @@ export function LevelsSection({
       setGameLevelDraft(createGameLevelDraft());
       newGameLevelId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save progression track.");
+      reporter.fail(action, couldNotMessage("save", `${formatGameLevelName(gameLevelDraft.levelName ?? "")}`, saveError, "Failed to save progression track."));
     } finally {
       setIsSaving(false);
     }
@@ -167,7 +168,7 @@ export function LevelsSection({
       setGameLevels((current) => current.filter((item) => item.id !== gameLevel.id));
       reporter.success(action, `Deleted ${formatGameLevelName(gameLevel.levelName)}.`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete progression track.");
+      reporter.fail(action, couldNotMessage("delete", `${formatGameLevelName(gameLevel.levelName)}`, deleteError, "Failed to delete progression track."));
     } finally {
       setIsSaving(false);
     }

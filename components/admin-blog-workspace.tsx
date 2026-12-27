@@ -249,6 +249,18 @@ function compareBlogPosts(
   return sortDirection === "asc" ? result : -result;
 }
 
+/** When a post dated in the future will show on the public blog, in Mountain time; null when it shows now. */
+function futureLiveDate(publishedAt: string | null): string | null {
+  if (!publishedAt) {
+    return null;
+  }
+  const date = new Date(publishedAt);
+  if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+    return null;
+  }
+  return `${date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Denver" })} Mountain time`;
+}
+
 function postToDraft(post: BlogPostRecord): BlogPostEditorInput & { id: string } {
   return {
     id: post.id,
@@ -516,9 +528,10 @@ export function AdminBlogWorkspace() {
       return;
     }
 
+    const liveAt = futureLiveDate(post.publishedAt);
     const confirmed = await confirm({
       title: `Publish "${post.title}"?`,
-      message: "It goes live on the public blog.",
+      message: liveAt ? `It goes live on the public blog on ${liveAt}; until then the public pages hide it.` : "It goes live on the public blog.",
       confirmLabel: "Publish Post",
       tone: "save"
     });
@@ -544,7 +557,7 @@ export function AdminBlogWorkspace() {
       });
       await readAdminJson<{ error?: string }>(response, "Failed to publish post.");
 
-      reporter.success(action, `"${post.title}" is published.`);
+      reporter.success(action, liveAt ? `"${post.title}" is published and shows on the public blog from ${liveAt}.` : `"${post.title}" is published.`);
       await refreshAll();
     } catch (publishError) {
       reporter.fail(action, `Could not publish "${post.title}": ${publishError instanceof Error ? publishError.message : "Failed to publish post."}`);
@@ -589,7 +602,7 @@ export function AdminBlogWorkspace() {
   async function saveTopic() {
     setIsSaving(true);
     const action = `topic:${topicDraft.slug || topicDraft.name}`;
-    reporter.begin(action);
+    reporter.begin(action, "topic:");
 
     try {
       const response = await fetch("/api/admin/blog/topics", {
@@ -612,7 +625,7 @@ export function AdminBlogWorkspace() {
   async function saveCategory() {
     setIsSaving(true);
     const action = `category:${categoryDraft.slug || categoryDraft.name}`;
-    reporter.begin(action);
+    reporter.begin(action, "category:");
 
     try {
       const response = await fetch("/api/admin/blog/categories", {
@@ -635,7 +648,7 @@ export function AdminBlogWorkspace() {
   async function saveTag() {
     setIsSaving(true);
     const action = `tag:${tagDraft.slug || tagDraft.name}`;
-    reporter.begin(action);
+    reporter.begin(action, "tag:");
 
     try {
       const response = await fetch("/api/admin/blog/tags", {
@@ -1195,7 +1208,7 @@ export function AdminBlogWorkspace() {
             onClick={() => void saveTopic()}
             type="button"
           >
-            Add topic
+            Add Topic
           </button>
           <AdminBlogTaxonomyList
             disabled={isSaving}
@@ -1241,7 +1254,7 @@ export function AdminBlogWorkspace() {
             onClick={() => void saveCategory()}
             type="button"
           >
-            Add category
+            Add Category
           </button>
           <AdminBlogTaxonomyList
             disabled={isSaving}
@@ -1285,7 +1298,7 @@ export function AdminBlogWorkspace() {
             onClick={() => void saveTag()}
             type="button"
           >
-            Add tag
+            Add Tag
           </button>
           <AdminBlogTaxonomyList
             columns={3}

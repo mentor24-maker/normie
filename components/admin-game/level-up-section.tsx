@@ -58,7 +58,8 @@ import {
   type LevelEventSortKey,
   type LevelUpRuleDraft,
   type ProgressiveFeatureDraft,
-  type SortDirection
+  type SortDirection,
+  couldNotMessage
 } from "./helpers";
 import { AdminSortableHeading } from "./table-sort-button";
 import { LevelUpRuleEditor, ProgressiveFeatureEditor } from "./level-editors";
@@ -194,7 +195,7 @@ export function LevelUpSection({
       setLevelUpRuleDraft(createLevelUpRuleDraft(gameLevels, scoringRules));
       newLevelUpRuleId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save level up rule.");
+      reporter.fail(action, couldNotMessage("save", `level up rule for ${formatGameLevelName(levelUpRuleDraft.levelName ?? "")}: ${levelUpRuleDraft.sublevelName ?? ""}`, saveError, "Failed to save level up rule."));
     } finally {
       setIsSaving(false);
     }
@@ -243,7 +244,7 @@ export function LevelUpSection({
       setProgressiveFeatureDraft(createProgressiveFeatureDraft(gameLevels));
       newProgressiveFeatureId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save progressive feature.");
+      reporter.fail(action, couldNotMessage("save", `progressive feature "${progressiveFeatureDraft.name ?? ""}"`, saveError, "Failed to save progressive feature."));
     } finally {
       setIsSaving(false);
     }
@@ -293,7 +294,7 @@ export function LevelUpSection({
       setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
       newLevelEventId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save event.");
+      reporter.fail(action, couldNotMessage("save", `event "${payload.eventName ?? ""}"`, saveError, "Failed to save event."));
     } finally {
       setIsSaving(false);
     }
@@ -319,7 +320,7 @@ export function LevelUpSection({
       setLevelUpRules((current) => current.filter((item) => item.id !== rule.id));
       reporter.success(action, `Deleted level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}.`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete level up rule.");
+      reporter.fail(action, couldNotMessage("delete", `level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}`, deleteError, "Failed to delete level up rule."));
     } finally {
       setIsSaving(false);
     }
@@ -343,7 +344,7 @@ export function LevelUpSection({
       setProgressiveFeatures((current) => current.filter((item) => item.id !== feature.id));
       reporter.success(action, `Deleted progressive feature "${feature.name}".`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete progressive feature.");
+      reporter.fail(action, couldNotMessage("delete", `progressive feature "${feature.name}"`, deleteError, "Failed to delete progressive feature."));
     } finally {
       setIsSaving(false);
     }
@@ -387,7 +388,7 @@ export function LevelUpSection({
       setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
       newLevelEventId.renew();
     } catch (cloneError) {
-      reporter.fail(action, cloneError instanceof Error ? cloneError.message : "Failed to clone event.");
+      reporter.fail(action, couldNotMessage("clone", `event "${event.eventName}"`, cloneError, "Failed to clone event."));
     } finally {
       setIsSaving(false);
     }
@@ -437,9 +438,7 @@ export function LevelUpSection({
           : `"${event.eventName}" is hidden from players (still editable here as Draft).`
       );
     } catch (toggleError) {
-      reporter.fail(action, 
-        toggleError instanceof Error ? toggleError.message : "Failed to update event visibility."
-      );
+      reporter.fail(action, couldNotMessage("update", `the visibility of event "${event.eventName}"`, toggleError, "Failed to update event visibility."));
     } finally {
       setIsSaving(false);
     }
@@ -463,7 +462,7 @@ export function LevelUpSection({
       setLevelEvents((current) => current.filter((item) => item.id !== event.id));
       reporter.success(action, `Deleted event "${event.eventName}".`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete event.");
+      reporter.fail(action, couldNotMessage("delete", `event "${event.eventName}"`, deleteError, "Failed to delete event."));
     } finally {
       setIsSaving(false);
     }
