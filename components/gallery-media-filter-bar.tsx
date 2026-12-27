@@ -28,6 +28,8 @@ type GalleryMediaFilterBarProps = {
   categoryOptions: string[];
   onChange: (updater: (current: GalleryMediaFilters) => GalleryMediaFilters) => void;
   onClear: () => void;
+  /** True while a group action runs: Clear would wipe the ticks it is about to hand back. */
+  clearDisabled?: boolean;
   bulkEditActive?: boolean;
   bulkTargets?: GalleryMediaBulkTargets;
   onBulkTargetsChange?: (updater: (current: GalleryMediaBulkTargets) => GalleryMediaBulkTargets) => void;
@@ -39,8 +41,11 @@ type GalleryMediaFilterBarProps = {
   onBulkEdit?: () => void;
   onBulkDelete?: () => void;
   onBulkAssociateToggle?: () => void;
-  onBulkAssociated?: (message: string) => void;
-  onBulkAssociateError?: (message: string) => void;
+  onBulkAssociated?: (stillTicked: string[]) => void;
+  onBulkAssociateBusyChange?: (busy: boolean) => void;
+  /** Polls already given to a file earlier in this selection; a retry skips them. */
+  linkedPollIds?: ReadonlySet<string>;
+  onPollsLinked?: (pollIds: string[]) => void;
   bulkAssociateOpen?: boolean;
   bulkAssociateDisabled?: boolean;
   bulkAssociateWrapRef?: RefObject<HTMLDivElement | null>;
@@ -137,6 +142,7 @@ export function GalleryMediaFilterBar({
   categoryOptions,
   onChange,
   onClear,
+  clearDisabled = false,
   bulkEditActive = false,
   bulkTargets,
   onBulkTargetsChange,
@@ -149,7 +155,9 @@ export function GalleryMediaFilterBar({
   onBulkDelete,
   onBulkAssociateToggle,
   onBulkAssociated,
-  onBulkAssociateError,
+  onBulkAssociateBusyChange,
+  linkedPollIds,
+  onPollsLinked,
   bulkAssociateOpen = false,
   bulkAssociateDisabled = false,
   bulkAssociateWrapRef,
@@ -417,7 +425,7 @@ export function GalleryMediaFilterBar({
             </div>
           ) : null}
           <div className="admin-gallery-filter-clear-slot">
-            <button className="secondary-button btn" onClick={onClear} type="button">
+            <button className="secondary-button btn" disabled={clearDisabled} onClick={onClear} type="button">
               Clear
             </button>
           </div>
@@ -439,11 +447,13 @@ export function GalleryMediaFilterBar({
               >
                 Associate
               </button>
-              {bulkAssociateOpen && onBulkAssociated && onBulkAssociateError ? (
+              {bulkAssociateOpen && onBulkAssociated ? (
                 <GalleryPollAssociateMenu
                   onAssociated={onBulkAssociated}
                   onClose={onBulkAssociateToggle}
-                  onError={onBulkAssociateError}
+                  onBusyChange={onBulkAssociateBusyChange}
+                  linkedPollIds={linkedPollIds}
+                  onPollsLinked={onPollsLinked}
                   storageNames={selectedStorageNamesInOrder}
                 />
               ) : null}
@@ -518,11 +528,13 @@ export function GalleryMediaFilterBar({
               >
                 Associate
               </button>
-              {bulkAssociateOpen && onBulkAssociated && onBulkAssociateError ? (
+              {bulkAssociateOpen && onBulkAssociated ? (
                 <GalleryPollAssociateMenu
                   onAssociated={onBulkAssociated}
                   onClose={onBulkAssociateToggle}
-                  onError={onBulkAssociateError}
+                  onBusyChange={onBulkAssociateBusyChange}
+                  linkedPollIds={linkedPollIds}
+                  onPollsLinked={onPollsLinked}
                   storageNames={selectedStorageNamesInOrder}
                 />
               ) : null}
@@ -559,7 +571,7 @@ export function GalleryMediaFilterBar({
     filters.sort !== DEFAULT_GALLERY_MEDIA_FILTERS.sort,
     (Object.values(filters.not) as boolean[]).some(Boolean)
   ].filter(Boolean).length;
-  const canClear = activeCount > 0 || activeFilters || selectedCount > 0;
+  const canClear = !clearDisabled && (activeCount > 0 || activeFilters || selectedCount > 0);
 
   if (onePanelRow) {
     return (

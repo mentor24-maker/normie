@@ -123,15 +123,15 @@ export function GalleryMediaDetailModal({
               mediaType={mediaType}
               onAspectChange={(value) => {
                 setAspect(value);
-                void applyPatch({ aspect: value }, "Updated aspect.");
+                void applyPatch({ aspect: value }, `Updated aspect of "${displayName}".`);
               }}
               onCategoryChange={(value) => {
                 setMediaCategory(value);
-                void applyPatch({ media_category: value }, "Updated media category.");
+                void applyPatch({ media_category: value }, `Updated media category of "${displayName}".`);
               }}
               onTypeChange={(value) => {
                 setMediaType(value);
-                void applyPatch({ media_type: value }, "Updated media type.");
+                void applyPatch({ media_type: value }, `Updated media type of "${displayName}".`);
               }}
             />
           </div>

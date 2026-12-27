@@ -89,7 +89,7 @@ export async function PATCH(request: Request) {
     if (updated === 0) {
       return auth.finish(
         NextResponse.json(
-          { error: failures[0] ?? "No gallery media could be updated." },
+          { error: failures[0] ?? "No gallery media could be updated.", failures },
           { status: 500 }
         )
       );
@@ -134,6 +134,15 @@ export async function DELETE(request: Request) {
     }
 
     const { deleted, failures } = await deleteGalleryMediaFiles(storageNames);
+
+    if (deleted === 0) {
+      return auth.finish(
+        NextResponse.json(
+          { error: failures[0] ?? "No gallery media could be deleted.", failures },
+          { status: 500 }
+        )
+      );
+    }
 
     if (failures.length > 0) {
       return auth.finish(

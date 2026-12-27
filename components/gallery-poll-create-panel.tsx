@@ -30,6 +30,8 @@ type GalleryPollCreatePanelProps = {
   imagePath: string;
   onCreated: (message: string) => void;
   onError: (message: string) => void;
+  /** Creating is starting (or being tried again): what the last try said can go. */
+  onStart?: () => void;
   onClose: () => void;
 };
 
@@ -47,6 +49,7 @@ export function GalleryPollCreatePanel({
   imagePath,
   onCreated,
   onError,
+  onStart,
   onClose
 }: GalleryPollCreatePanelProps) {
   const imageUrl = `/gallery/${storageName.replace(/^\/+/, "")}`;
@@ -185,6 +188,7 @@ export function GalleryPollCreatePanel({
     }
 
     setIsSaving(true);
+    onStart?.();
 
     try {
       const response = await fetch("/api/admin/polls", {

@@ -23,7 +23,10 @@ export function useGalleryMediaLibrary(options?: {
   syncOnFirstLoad?: boolean;
   /** When set (e.g. bulk edit), list queries use these filters instead of live category/type/aspect. */
   listQueryFilters?: GalleryMediaFilters | null;
+  /** A failed reload of the same query keeps the files already shown (a lost connection must not look like a deletion). */
+  keepListOnSameQueryError?: boolean;
 }) {
+  const keepListOnSameQueryError = options?.keepListOnSameQueryError ?? false;
   const enabled = options?.enabled ?? true;
   const [media, setMedia] = useState<AdminMediaItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -33,6 +36,8 @@ export function useGalleryMediaLibrary(options?: {
   const [debouncedFilename, setDebouncedFilename] = useState("");
   const mediaRef = useRef<AdminMediaItem[]>([]);
   const hasSyncedIndexRef = useRef(false);
+  const latestLoadRef = useRef(0);
+  const loadedQueryKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     mediaRef.current = media;
@@ -59,7 +64,10 @@ export function useGalleryMediaLibrary(options?: {
       const offset = loadOptions?.append ? mediaRef.current.length : 0;
       const query = galleryFiltersToQueryParams(activeFilters, { offset });
       const search = buildGalleryMediaSearchParams(query, { sync: loadOptions?.sync });
+      const queryKey = buildGalleryMediaSearchParams(galleryFiltersToQueryParams(activeFilters, { offset: 0 })).toString();
 
+      const loadId = latestLoadRef.current + 1;
+      latestLoadRef.current = loadId;
       setIsLoading(true);
       setLoadError(null);
 
@@ -74,22 +82,37 @@ export function useGalleryMediaLibrary(options?: {
           throw new Error(data.error ?? "Failed to load media library.");
         }
 
+        // An older answer arriving after a newer load must not replace it.
+        if (loadId !== latestLoadRef.current) {
+          return;
+        }
+
         const nextMedia = data.media ?? [];
+        if (!loadOptions?.append) {
+          loadedQueryKeyRef.current = queryKey;
+        }
         setMedia(loadOptions?.append ? (current) => [...current, ...nextMedia] : nextMedia);
         setTotal(data.total ?? nextMedia.length);
       } catch (loadError) {
+        if (loadId !== latestLoadRef.current) {
+          return;
+        }
+
         setLoadError(loadError instanceof Error ? loadError.message : "Failed to load media library.");
-        if (!loadOptions?.append) {
+        if (!loadOptions?.append && !(keepListOnSameQueryError && queryKey === loadedQueryKeyRef.current)) {
           setMedia([]);
           setTotal(0);
         }
       } finally {
-        setIsLoading(false);
+        if (loadId === latestLoadRef.current) {
+          setIsLoading(false);
+        }
       }
     },
     [
       debouncedFilename,
       enabled,
+      keepListOnSameQueryError,
       filters.aspect,
       filters.extension,
       filters.kind,
@@ -134,6 +157,18 @@ export function useGalleryMediaLibrary(options?: {
     options?.syncOnFirstLoad
   ]);
 
+  /** Takes files the server confirmed gone out of the list and the total, so a failed reload cannot show them again. */
+  const dropFromList = useCallback((isGone: (item: AdminMediaItem) => boolean) => {
+    const removed = mediaRef.current.filter(isGone).length;
+
+    if (removed === 0) {
+      return;
+    }
+
+    setMedia((current) => current.filter((item) => !isGone(item)));
+    setTotal((current) => Math.max(0, current - removed));
+  }, []);
+
   function clearFilters() {
     setFilters(DEFAULT_GALLERY_MEDIA_FILTERS);
     setDebouncedFilename("");
@@ -151,6 +186,7 @@ export function useGalleryMediaLibrary(options?: {
     debouncedFilename,
     setFilters,
     loadMedia,
+    dropFromList,
     clearFilters,
     rangeStart,
     rangeEnd,
