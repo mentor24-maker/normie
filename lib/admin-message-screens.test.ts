@@ -375,3 +375,124 @@ describe("removing topics when one connection drops", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 });
+
+describe("Team: inviting while another member is selected keeps a refused invite's error", () => {
+  it("keeps the red error for a typed invite when Edit is pressed on a member and Invite Team Member is used", async () => {
+    const member = {
+      id: "m1",
+      email: "pending@x.test",
+      fullName: "Pending Person",
+      role: "editor",
+      status: "invited",
+      notes: "",
+      createdAt: "2026-12-20T00:00:00Z",
+      updatedAt: "2026-12-20T00:00:00Z",
+      lastSignInAt: "",
+      emailConfirmedAt: ""
+    };
+    let invites = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST" && url.includes("/invite")) {
+          invites += 1;
+          return invites === 1
+            ? json({ error: "That address bounced." }, 400)
+            : json({ user: member, message: "Invitation sent to pending@x.test." });
+        }
+        return json({ users: [member] });
+      })
+    );
+
+    await act(async () => {
+      root.render(
+        createElement(
+          AdminMessageProvider,
+          null,
+          createElement(AdminUsersWorkspace, { apiPath: "/api/admin/team", directoryKind: "team", pageTitle: "Team" })
+        )
+      );
+    });
+    await settle();
+    await type(container.querySelector<HTMLInputElement>('input[placeholder="team@normie.one"]'), "wrong@x.test");
+    await click(buttonNamed("Invite Team Member"));
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+
+    await click(container.querySelector('button[aria-label="Edit User"]'));
+    await click(buttonNamed("Invite Team Member"));
+    expect(invites).toBe(2);
+    expect(container.textContent).toContain("Invitation sent to pending@x.test.");
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+  });
+});
+
+describe("removing topics after a lost reply", () => {
+  it("counts and sends only the topics still in the list", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "DELETE") {
+          calls.push(url);
+        }
+        return json({});
+      })
+    );
+    const alpha = { id: "a", name: "Alpha", slug: "alpha" };
+    const beta = { id: "b", name: "Beta", slug: "beta" };
+    const draw = (items: { id: string; name: string; slug: string }[]) =>
+      createElement(AdminBlogTaxonomyList, {
+        items,
+        label: "topic",
+        resource: "topics",
+        onChanged: () => undefined,
+        onError: () => undefined,
+        onMessage: () => undefined
+      });
+    await act(async () => {
+      root.render(draw([alpha, beta]));
+    });
+    const boxes = () => Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    await click(boxes()[1]);
+    expect(buttonNamed("Delete Selected (1)")).not.toBeNull();
+
+    // The server deleted Beta but the reply was lost: the list is read again without it.
+    await act(async () => {
+      root.render(draw([alpha]));
+    });
+    expect(buttonNamed("Delete Selected")).not.toBeNull();
+    expect(buttonNamed("Delete Selected")?.disabled).toBe(true);
+    expect(buttonNamed("Delete Selected (1)")).toBeNull();
+
+    await click(boxes()[0]);
+    await click(buttonNamed("Delete Selected (1)"));
+    await click(buttonNamed("Delete Topic"));
+    expect(calls).toEqual(["/api/admin/blog/topics/a"]);
+  });
+
+  it("says categories, not categorys, for two selected categories", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({})));
+    await act(async () => {
+      root.render(
+        createElement(AdminBlogTaxonomyList, {
+          items: [
+            { id: "a", name: "Alpha", slug: "alpha" },
+            { id: "b", name: "Beta", slug: "beta" }
+          ],
+          label: "category",
+          resource: "categories",
+          onChanged: () => undefined,
+          onError: () => undefined,
+          onMessage: () => undefined
+        })
+      );
+    });
+    for (const box of Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))) {
+      await click(box);
+    }
+    await click(buttonNamed("Delete Selected (2)"));
+    expect(document.body.textContent).toContain("Delete 2 selected categories?");
+    expect(buttonNamed("Delete Categories")).not.toBeNull();
+    expect(document.body.textContent).not.toContain("categorys");
+  });
+});

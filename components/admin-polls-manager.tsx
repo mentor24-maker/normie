@@ -4,7 +4,7 @@ import { AdminFilterBar } from "@/components/admin-filter-bar";
 import { AdminSortableHeading } from "@/components/admin-game/table-sort-button";
 import { nextTableSort, sortableText, sortTableRows, type TableSort } from "@/lib/admin-table-sort";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   summarizeDeepDiveBlogPost,
   summarizeYoutube,
@@ -184,6 +184,8 @@ export function AdminPollsManager() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState<{ pollIds: string[] } | null>(null);
   const [deletePlayerRecords, setDeletePlayerRecords] = useState(true);
+  /** The polls whose delete just failed, so trying them again keeps the player-records choice made. */
+  const failedDeleteKey = useRef<string | null>(null);
   const [isHiding, setIsHiding] = useState(false);
   const [blogPosts, setBlogPosts] = useState<AdminBlogPostOption[]>([]);
   const [loadTrouble, setLoadTrouble] = useState<string | null>(null);
@@ -350,7 +352,9 @@ export function AdminPollsManager() {
       return;
     }
 
-    setDeletePlayerRecords(true);
+    if (failedDeleteKey.current !== actionIds(pollIds)) {
+      setDeletePlayerRecords(true);
+    }
     setDeleteDialog({ pollIds });
   }
 
@@ -410,6 +414,7 @@ export function AdminPollsManager() {
           ? ` Removed ${deletedResponseCount} answer${deletedResponseCount === 1 ? "" : "s"} and ${deletedReactionCount} reaction${deletedReactionCount === 1 ? "" : "s"}.`
           : "";
 
+      failedDeleteKey.current = null;
       reporter.success(action, `Deleted ${namePolls(pollIds, deletedCount)}.${cleanupSummary}`);
       setSelectedPollIds((current) => current.filter((id) => !pollIds.includes(id)));
       setPolls((current) => current.filter((poll) => !pollIds.includes(poll.id)));
@@ -418,6 +423,7 @@ export function AdminPollsManager() {
         questionCount: Math.max(0, current.questionCount - deletedCount)
       }));
     } catch (deleteError) {
+      failedDeleteKey.current = actionIds(pollIds);
       reporter.fail(action, `Could not delete ${namePolls(pollIds, pollIds.length)}: ${deleteError instanceof Error ? deleteError.message : "Failed to delete polls."}`);
     } finally {
       setIsDeleting(false);

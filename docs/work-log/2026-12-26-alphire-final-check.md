@@ -45,3 +45,14 @@ pull request for a ticket of their own.
 ### Second send-back: the last Title Case words
 
 The second review found a few more admin words still in lower case: `Copy layout >>`, `Copy all >>`, `Shadow opacity (%)`, `Copy button A value to button B`, `New password (optional)`, the red button in the delete-topics question, and several names that end in a filled-in part (`Select reward ...`, `View full image for ...`, `Prompt for question ...`). All are now in Title Case, and a few more of the same kind found by the stricter check (preview, selector and background colour names, the Gallery's linked-to-a-poll checkbox). A new test reads what the first check skipped, and it failed on every one of these before they were fixed. The rule table in `docs/ALPHIRE_UX.md` now says so, and no longer claims the first browser walk proved the rule.
+
+### Third send-back: three small faults in the new behaviour
+
+The third review found four faults, each now fixed and each covered by a test that draws the real screen and failed before the fix:
+
+- **Polls:** after a refused delete, pressing Delete again on the same poll turned "Delete Player Answers and Reactions" back on, so answers meant to be kept could be deleted. The screen now remembers the choice for the same polls after a failure. A first try, or different polls, still starts ticked.
+- **Team:** pressing Edit on a member and then Invite Team Member wiped the red error of a refused invite typed earlier. The old error is now cleared only when the invite is a fresh one typed in the form.
+- **Blog:** if a topic was deleted but the reply was lost, the list reloaded without it yet the button still read "Delete Selected (1)". The count and the request now use only what is still in the list.
+- **Blog:** the plural of category was "categorys" in the delete question and its red button; it now says "categories".
+
+Left as they were (both optional in the review): the minimum width of the Polls Question column, and nine style lines ending in `}}`.

@@ -443,7 +443,7 @@ export function AdminUsersWorkspace({
 
     const action = `invite:${source?.id || selectedUserId || `email-${payload.email.trim().toLowerCase()}`}`;
     setIsInviting(true);
-    reporter.begin(action, source ? undefined : "invite:email-");
+    reporter.begin(action, source || selectedUserId ? undefined : "invite:email-");
 
     try {
       const response = await fetch("/api/admin/team/invite", {
