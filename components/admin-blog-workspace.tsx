@@ -32,6 +32,14 @@ import { useNewDraftId } from "@/components/use-new-draft-id";
 
 type BlogView = "posts" | "topics" | "categories" | "tags" | "settings";
 
+const BLOG_VIEW_LABELS: Record<BlogView, string> = {
+  posts: "Posts",
+  topics: "Topics",
+  categories: "Categories",
+  tags: "Tags",
+  settings: "Settings"
+};
+
 type TeamAuthor = {
   id: string;
   fullName: string;
@@ -64,8 +72,8 @@ type SortDirection = "asc" | "desc";
 const BLOG_POST_TABLE_COLUMNS = [
   { key: "title", label: "Title" },
   { key: "status", label: "Status" },
-  { key: "primaryTopic", label: "Primary topic" },
-  { key: "primaryCategory", label: "Primary category" },
+  { key: "primaryTopic", label: "Primary Topic" },
+  { key: "primaryCategory", label: "Primary Category" },
   { key: "updatedAt", label: "Updated" }
 ] as const;
 
@@ -734,7 +742,7 @@ export function AdminBlogWorkspace() {
           <div className="admin-actions">
             {view === "posts" ? (
               <button className="btn btn-primary" onClick={() => setEditingDraft(createEmptyDraft())} type="button">
-                New post
+                New Post
               </button>
             ) : null}
             <button
@@ -754,7 +762,7 @@ export function AdminBlogWorkspace() {
               onClick={() => setView(tab)}
               type="button"
             >
-              {tab}
+              {BLOG_VIEW_LABELS[tab]}
             </button>
           ))}
         </div>
@@ -787,16 +795,16 @@ export function AdminBlogWorkspace() {
             <label className="field">
               <span>Status</span>
               <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value as "" | BlogPostStatus)}>
-                <option value="">All statuses</option>
-                <option value="draft">draft</option>
-                <option value="scheduled">scheduled</option>
-                <option value="published">published</option>
+                <option value="">All Statuses</option>
+                <option value="draft">Draft</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="published">Published</option>
               </select>
             </label>
             <label className="field">
-              <span>Primary topic</span>
+              <span>Primary Topic</span>
               <select value={filterPrimaryTopicId} onChange={(event) => setFilterPrimaryTopicId(event.target.value)}>
-                <option value="">All topics</option>
+                <option value="">All Topics</option>
                 {topics.map((topic) => (
                   <option key={topic.id} value={topic.id}>
                     {topic.name}
@@ -805,12 +813,12 @@ export function AdminBlogWorkspace() {
               </select>
             </label>
             <label className="field">
-              <span>Primary category</span>
+              <span>Primary Category</span>
               <select
                 value={filterPrimaryCategoryId}
                 onChange={(event) => setFilterPrimaryCategoryId(event.target.value)}
               >
-                <option value="">All categories</option>
+                <option value="">All Categories</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -865,7 +873,7 @@ export function AdminBlogWorkspace() {
                             className="btn btn-icon btn-sm"
                             onClick={() => setEditingDraft(postToDraft(post))}
                             type="button"
-                            aria-label="Edit post"
+                            aria-label="Edit Post"
                             title="Edit"
                           >
                             <EditIcon />
@@ -876,8 +884,8 @@ export function AdminBlogWorkspace() {
                               href={viewUrl}
                               rel="noopener noreferrer"
                               target="_blank"
-                              aria-label="View post"
-                              title="View post"
+                              aria-label="View Post"
+                              title="View Post"
                             >
                               <OpenIcon />
                             </a>
@@ -886,8 +894,8 @@ export function AdminBlogWorkspace() {
                               className="btn btn-icon btn-sm"
                               disabled
                               type="button"
-                              aria-label="View post (set primary topic)"
-                              title="Set a primary topic to view"
+                              aria-label="View Post (Set Primary Topic)"
+                              title="Set a Primary Topic to View"
                             >
                               <ViewIcon />
                             </button>
@@ -898,7 +906,7 @@ export function AdminBlogWorkspace() {
                               disabled={isSaving}
                               onClick={() => void publishPost(post)}
                               type="button"
-                              aria-label="Publish post"
+                              aria-label="Publish Post"
                               title="Publish"
                             >
                               <PublishIcon />
@@ -908,7 +916,7 @@ export function AdminBlogWorkspace() {
                             className="btn btn-icon btn-sm btn-danger"
                             onClick={() => void deletePost(post.id)}
                             type="button"
-                            aria-label="Delete post"
+                            aria-label="Delete Post"
                             title="Delete"
                           >
                             <DeleteIcon />
@@ -939,7 +947,7 @@ export function AdminBlogWorkspace() {
         <section className="admin-section admin-blog-settings-panel">
           <div className="admin-blog-settings-metrics">
             <label className="field admin-blog-compact-field">
-              <span>Article width</span>
+              <span>Article Width</span>
               <input
                 min="320"
                 max="1400"
@@ -949,7 +957,7 @@ export function AdminBlogWorkspace() {
               />
             </label>
             <label className="field admin-blog-compact-field">
-              <span>Sidebar width</span>
+              <span>Sidebar Width</span>
               <input
                 min="220"
                 max="520"
@@ -969,7 +977,7 @@ export function AdminBlogWorkspace() {
               />
             </label>
             <label className="field admin-blog-compact-field">
-              <span>V margin</span>
+              <span>V Margin</span>
               <input
                 min="0"
                 max="120"
@@ -979,7 +987,7 @@ export function AdminBlogWorkspace() {
               />
             </label>
             <label className="field admin-blog-compact-field">
-              <span>Pod radius</span>
+              <span>Pod Radius</span>
               <input
                 min="0"
                 max="80"
@@ -992,7 +1000,7 @@ export function AdminBlogWorkspace() {
 
           <div className="admin-blog-settings-columns">
             <section className="admin-blog-settings-group">
-              <h3>Article pods</h3>
+              <h3>Article Pods</h3>
               <div className="admin-blog-pod-settings-row">
                 <label className="field admin-blog-compact-field">
                   <span>Border</span>
@@ -1005,17 +1013,17 @@ export function AdminBlogWorkspace() {
                   />
                 </label>
                 <div className="field admin-blog-paint-field">
-                  <span>Border color</span>
+                  <span>Border Color</span>
                   <button
                     className="admin-blog-rainbow-button"
                     onClick={() =>
                       openPaintSelector({
-                        label: "Article border",
+                        label: "Article Border",
                         colorKey: "articlePodBorderColor"
                       })
                     }
                     style={{ background: blogSettings.articlePodBorderColor }}
-                    title="Choose article border color"
+                    title="Choose Article Border Color"
                     type="button"
                   >
                     <span aria-hidden="true">◒</span>
@@ -1043,7 +1051,7 @@ export function AdminBlogWorkspace() {
                     className="admin-blog-rainbow-button"
                     onClick={() =>
                       openPaintSelector({
-                        label: "Article background",
+                        label: "Article Background",
                         modeKey: "articlePodBackgroundMode",
                         colorKey: "articlePodBackgroundColor",
                         gradientKey: "articlePodBackgroundGradient"
@@ -1055,7 +1063,7 @@ export function AdminBlogWorkspace() {
                           ? blogSettings.articlePodBackgroundGradient
                           : blogSettings.articlePodBackgroundColor
                     }}
-                    title="Choose article background"
+                    title="Choose Article Background"
                     type="button"
                   >
                     <span aria-hidden="true">◒</span>
@@ -1080,7 +1088,7 @@ export function AdminBlogWorkspace() {
             </section>
 
             <section className="admin-blog-settings-group">
-              <h3>Sidebar pod</h3>
+              <h3>Sidebar Pod</h3>
               <div className="admin-blog-pod-settings-row">
                 <label className="field admin-blog-compact-field">
                   <span>Border</span>
@@ -1093,17 +1101,17 @@ export function AdminBlogWorkspace() {
                   />
                 </label>
                 <div className="field admin-blog-paint-field">
-                  <span>Border color</span>
+                  <span>Border Color</span>
                   <button
                     className="admin-blog-rainbow-button"
                     onClick={() =>
                       openPaintSelector({
-                        label: "Sidebar border",
+                        label: "Sidebar Border",
                         colorKey: "sidebarPodBorderColor"
                       })
                     }
                     style={{ background: blogSettings.sidebarPodBorderColor }}
-                    title="Choose sidebar border color"
+                    title="Choose Sidebar Border Color"
                     type="button"
                   >
                     <span aria-hidden="true">◒</span>
@@ -1131,7 +1139,7 @@ export function AdminBlogWorkspace() {
                     className="admin-blog-rainbow-button"
                     onClick={() =>
                       openPaintSelector({
-                        label: "Sidebar background",
+                        label: "Sidebar Background",
                         modeKey: "sidebarPodBackgroundMode",
                         colorKey: "sidebarPodBackgroundColor",
                         gradientKey: "sidebarPodBackgroundGradient"
@@ -1143,7 +1151,7 @@ export function AdminBlogWorkspace() {
                           ? blogSettings.sidebarPodBackgroundGradient
                           : blogSettings.sidebarPodBackgroundColor
                     }}
-                    title="Choose sidebar background"
+                    title="Choose Sidebar Background"
                     type="button"
                   >
                     <span aria-hidden="true">◒</span>
@@ -1174,7 +1182,7 @@ export function AdminBlogWorkspace() {
             onClick={() => void saveBlogSettings()}
             type="button"
           >
-            {isSaving ? "Saving..." : "Save settings"}
+            {isSaving ? "Saving..." : "Save Settings"}
           </button>
         </section>
       ) : null}

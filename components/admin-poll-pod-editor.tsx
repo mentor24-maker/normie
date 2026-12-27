@@ -38,7 +38,7 @@ export function ColorField({
       <span>{label}</span>
       <div className="admin-poll-color-inputs">
         <input
-          aria-label={`${label} color picker`}
+          aria-label={`${label} Color Picker`}
           disabled={isTransparent}
           onChange={(event) => onChange(event.target.value)}
           type="color"
@@ -115,7 +115,7 @@ export function PollPodLayoutFields({
   return (
     <div className="admin-form-grid admin-poll-settings-form">
       <label className="field">
-        <span>Pod background</span>
+        <span>Pod Background</span>
         <select
           onChange={(event) =>
             onChange({ podBackgroundMode: event.target.value as PollPodBackgroundMode })
@@ -127,7 +127,7 @@ export function PollPodLayoutFields({
               {mode === "none"
                 ? "None (transparent)"
                 : mode === "color"
-                  ? "Solid color"
+                  ? "Solid Color"
                   : mode === "gradient"
                     ? "Gradient"
                     : "Image"}
@@ -139,7 +139,7 @@ export function PollPodLayoutFields({
       {layout.podBackgroundMode === "color" ? (
         <ColorField
           allowTransparent
-          label="Background color"
+          label="Background Color"
           onChange={(value) => onChange({ podBackgroundColor: value })}
           value={layout.podBackgroundColor}
         />
@@ -148,12 +148,12 @@ export function PollPodLayoutFields({
       {layout.podBackgroundMode === "gradient" ? (
         <>
           <ColorField
-            label="Gradient start"
+            label="Gradient Start"
             onChange={(value) => onChange({ podGradientColor1: value })}
             value={layout.podGradientColor1}
           />
           <ColorField
-            label="Gradient end"
+            label="Gradient End"
             onChange={(value) => onChange({ podGradientColor2: value })}
             value={layout.podGradientColor2}
           />
@@ -163,7 +163,7 @@ export function PollPodLayoutFields({
       {layout.podBackgroundMode === "image" ? (
         <div className="admin-poll-background-fields builder-background-controls">
           <label className="field">
-            <span>Background image URL</span>
+            <span>Background Image URL</span>
             <input
               onChange={(event) =>
                 onChange({ backgroundImageUrl: normalizeBuilderAssetUrl(event.target.value) })
@@ -176,12 +176,12 @@ export function PollPodLayoutFields({
           {onOpenGallery ? (
             <div className="builder-media-actions">
               <button className="btn" onClick={onOpenGallery} type="button">
-                Choose background image
+                Choose Background Image
               </button>
             </div>
           ) : null}
           <label className="field">
-            <span>Image position</span>
+            <span>Image Position</span>
             <select
               onChange={(event) => onChange({ backgroundImageFocus: event.target.value })}
               value={layout.backgroundImageFocus}
@@ -199,18 +199,18 @@ export function PollPodLayoutFields({
         </div>
       ) : null}
       <ColorField
-        label="Header background"
+        label="Header Background"
         onChange={(value) => onChange({ headerBackgroundColor: value })}
         value={layout.headerBackgroundColor}
       />
       <ColorField
-        label="Header font color"
+        label="Header Font Color"
         onChange={(value) => onChange({ headerFontColor: value })}
         value={layout.headerFontColor}
       />
       <div className="admin-poll-size-settings-row">
         <label className="field">
-          <span>Content width</span>
+          <span>Content Width</span>
           <select
             onChange={(event) =>
               onChange({ contentWidth: event.target.value as PollPodLayout["contentWidth"] })
@@ -226,7 +226,7 @@ export function PollPodLayoutFields({
           {contentWidthHelp ? <small className="admin-field-help">{contentWidthHelp}</small> : null}
         </label>
         <label className="field">
-          <span>Header font size (rem)</span>
+          <span>Header Font Size (rem)</span>
           <input
             max={2.5}
             min={0.75}
@@ -237,7 +237,7 @@ export function PollPodLayoutFields({
           />
         </label>
         <label className="field">
-          <span>Pod corner radius (px)</span>
+          <span>Pod Corner Radius (px)</span>
           <input
             max={120}
             min={0}
@@ -248,7 +248,7 @@ export function PollPodLayoutFields({
           />
         </label>
         <label className="field">
-          <span>Header corner radius (px)</span>
+          <span>Header Corner Radius (px)</span>
           <input
             max={999}
             min={0}
@@ -260,7 +260,7 @@ export function PollPodLayoutFields({
           <small className="admin-field-help">Use 999 for a pill-shaped header.</small>
         </label>
         <label className="field">
-          <span>Header border size (px)</span>
+          <span>Header Border Size (px)</span>
           <input
             max={12}
             min={0}
@@ -287,12 +287,12 @@ export function PollPodLayoutFields({
       </label>
       <ColorField
         allowTransparent
-        label="Header border color"
+        label="Header Border Color"
         onChange={(value) => onChange({ headerBorderColor: value })}
         value={layout.headerBorderColor}
       />
       <label className="field">
-        <span>Header drop shadow</span>
+        <span>Header Drop Shadow</span>
         <select
           onChange={(event) => onChange({ headerDropShadowEnabled: event.target.value })}
           value={layout.headerDropShadowEnabled}
@@ -302,7 +302,7 @@ export function PollPodLayoutFields({
         </select>
       </label>
       <ColorField
-        label="Shadow color"
+        label="Shadow Color"
         onChange={(value) => onChange({ headerDropShadowColor: value })}
         value={layout.headerDropShadowColor}
       />
@@ -340,7 +340,7 @@ export function PollPodLayoutFields({
         />
       </label>
       <label className="field">
-        <span>Shadow blur (px)</span>
+        <span>Shadow Blur (px)</span>
         <input
           max={60}
           min={0}
@@ -366,14 +366,14 @@ export function PollPodAnswerButtonFields({
       <AnswerAbRow
         columnA={
           <ColorField
-            label="Button A background"
+            label="Button A Background"
             onChange={(value) => onChange({ answerButtonABackground: value })}
             value={buttons.answerButtonABackground}
           />
         }
         columnB={
           <ColorField
-            label="Button B background"
+            label="Button B Background"
             onChange={(value) => onChange({ answerButtonBBackground: value })}
             value={buttons.answerButtonBBackground}
           />
@@ -383,14 +383,14 @@ export function PollPodAnswerButtonFields({
       <AnswerAbRow
         columnA={
           <ColorField
-            label="Button A font color"
+            label="Button A Font Color"
             onChange={(value) => onChange({ answerButtonAFontColor: value })}
             value={buttons.answerButtonAFontColor}
           />
         }
         columnB={
           <ColorField
-            label="Button B font color"
+            label="Button B Font Color"
             onChange={(value) => onChange({ answerButtonBFontColor: value })}
             value={buttons.answerButtonBFontColor}
           />
@@ -400,7 +400,7 @@ export function PollPodAnswerButtonFields({
       <AnswerAbRow
         columnA={
           <label className="field">
-            <span>Button A font size (rem)</span>
+            <span>Button A Font Size (rem)</span>
             <input
               max={2.5}
               min={0.75}
@@ -413,7 +413,7 @@ export function PollPodAnswerButtonFields({
         }
         columnB={
           <label className="field">
-            <span>Button B font size (rem)</span>
+            <span>Button B Font Size (rem)</span>
             <input
               max={2.5}
               min={0.75}
@@ -429,7 +429,7 @@ export function PollPodAnswerButtonFields({
       <AnswerAbRow
         columnA={
           <label className="field">
-            <span>Button A border size (px)</span>
+            <span>Button A Border Size (px)</span>
             <input
               max={12}
               min={0}
@@ -442,7 +442,7 @@ export function PollPodAnswerButtonFields({
         }
         columnB={
           <label className="field">
-            <span>Button B border size (px)</span>
+            <span>Button B Border Size (px)</span>
             <input
               max={12}
               min={0}
@@ -458,14 +458,14 @@ export function PollPodAnswerButtonFields({
       <AnswerAbRow
         columnA={
           <ColorField
-            label="Button A border color"
+            label="Button A Border Color"
             onChange={(value) => onChange({ answerButtonABorderColor: value })}
             value={buttons.answerButtonABorderColor}
           />
         }
         columnB={
           <ColorField
-            label="Button B border color"
+            label="Button B Border Color"
             onChange={(value) => onChange({ answerButtonBBorderColor: value })}
             value={buttons.answerButtonBBorderColor}
           />
@@ -495,7 +495,7 @@ export function PollPodContentFields({
     <div className="admin-form-grid admin-poll-settings-form">
       {type === "interstitial" ? (
         <label className="field">
-          <span>Header label</span>
+          <span>Header Label</span>
           <input
             maxLength={120}
             onChange={(event) => onChange({ headerLabel: event.target.value })}
@@ -531,17 +531,17 @@ export function PollDeepDiveTriggerFields({
   return (
     <div className="admin-form-grid admin-poll-settings-form">
       <ColorField
-        label="Deep Dive button background"
+        label="Deep Dive Button Background"
         value={trigger.backgroundColor}
         onChange={(value) => onChange({ backgroundColor: value })}
       />
       <ColorField
-        label="Deep Dive button text"
+        label="Deep Dive Button Text"
         value={trigger.fontColor}
         onChange={(value) => onChange({ fontColor: value })}
       />
       <label className="field">
-        <span>Deep Dive button font size (rem)</span>
+        <span>Deep Dive Button Font Size (rem)</span>
         <input
           max={2.5}
           min={0.75}
@@ -556,17 +556,17 @@ export function PollDeepDiveTriggerFields({
         />
       </label>
       <ColorField
-        label="Deep Dive button hover background"
+        label="Deep Dive Button Hover Background"
         value={trigger.hoverBackgroundColor}
         onChange={(value) => onChange({ hoverBackgroundColor: value })}
       />
       <ColorField
-        label="Deep Dive button hover text"
+        label="Deep Dive Button Hover Text"
         value={trigger.hoverFontColor}
         onChange={(value) => onChange({ hoverFontColor: value })}
       />
       <label className="field">
-        <span>Deep Dive button top spacing (px)</span>
+        <span>Deep Dive Button Top Spacing (px)</span>
         <input
           max={120}
           min={0}

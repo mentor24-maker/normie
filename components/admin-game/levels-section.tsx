@@ -299,7 +299,7 @@ export function LevelsSection({
             value={gameLevelNameFilter}
             onChange={(event) => setGameLevelNameFilter(event.target.value as "" | GameLevelName)}
           >
-            <option value="">All names</option>
+            <option value="">All Names</option>
             {GAME_LEVEL_NAMES.map((levelName) => (
               <option key={levelName} value={levelName}>{formatGameLevelName(levelName)}</option>
             ))}
@@ -311,7 +311,7 @@ export function LevelsSection({
             value={gameLevelOrderFilter}
             onChange={(event) => setGameLevelOrderFilter(event.target.value)}
           >
-            <option value="">All orders</option>
+            <option value="">All Orders</option>
             {Array.from({ length: 10 }, (_, index) => index + 1).map((levelOrder) => (
               <option key={levelOrder} value={levelOrder}>{levelOrder}</option>
             ))}
@@ -358,7 +358,7 @@ export function LevelsSection({
               >
                 <td>
                   <div className="admin-game-level-name-cell">
-                    <span className="admin-game-drag-handle" title="Drag to reorder">⋮⋮</span>
+                    <span className="admin-game-drag-handle" title="Drag to Reorder">⋮⋮</span>
                     <strong>{formatGameLevelName(gameLevel.levelName)}</strong>
                   </div>
                 </td>
@@ -366,21 +366,21 @@ export function LevelsSection({
                   <div className="admin-game-order-cell">
                     <span>{gameLevel.levelOrder}</span>
                     <button
-                      aria-label="Move progression track up"
+                      aria-label="Move Progression Track Up"
                       className="btn btn-icon btn-sm"
                       disabled={isSaving || orderedIndex <= 0}
                       onClick={() => moveGameLevel(gameLevel.id, -1)}
-                      title="Move up"
+                      title="Move Up"
                       type="button"
                     >
                       <MoveUpIcon />
                     </button>
                     <button
-                      aria-label="Move progression track down"
+                      aria-label="Move Progression Track Down"
                       className="btn btn-icon btn-sm"
                       disabled={isSaving || orderedIndex === gameLevels.length - 1}
                       onClick={() => moveGameLevel(gameLevel.id, 1)}
-                      title="Move down"
+                      title="Move Down"
                       type="button"
                     >
                       <MoveDownIcon />
@@ -395,7 +395,7 @@ export function LevelsSection({
                 <td className="crud-actions-cell">
                   <div className="table-actions">
                     <button
-                      aria-label="Edit progression track"
+                      aria-label="Edit Progression Track"
                       className="btn btn-icon btn-sm"
                       disabled={isSaving}
                       onClick={() => {
@@ -408,7 +408,7 @@ export function LevelsSection({
                       <EditIcon />
                     </button>
                     <button
-                      aria-label="Delete progression track"
+                      aria-label="Delete Progression Track"
                       className="btn btn-icon btn-sm btn-danger"
                       disabled={isSaving}
                       onClick={() => void deleteGameLevel(gameLevel)}
@@ -446,11 +446,11 @@ export function LevelsSection({
         />
       ) : null}
       <button
-        aria-label="Add progression track"
+        aria-label="Add Progression Track"
         className="btn btn-icon admin-game-add-after-list"
         disabled={isSaving}
         onClick={startNewGameLevel}
-        title="Add progression track"
+        title="Add Progression Track"
         type="button"
       >
         <AddIcon />

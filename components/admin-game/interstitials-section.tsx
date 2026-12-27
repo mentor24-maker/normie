@@ -213,7 +213,7 @@ export function InterstitialsSection({
                 <td className="crud-actions-cell">
                   <div className="crud-actions">
                     <button
-                      aria-label="Edit interstitial"
+                      aria-label="Edit Interstitial"
                       className="btn btn-icon btn-sm"
                       disabled={isSaving}
                       onClick={() => {
@@ -226,7 +226,7 @@ export function InterstitialsSection({
                       <EditIcon />
                     </button>
                     <button
-                      aria-label="Delete interstitial"
+                      aria-label="Delete Interstitial"
                       className="btn btn-icon btn-sm btn-danger"
                       disabled={isSaving}
                       onClick={() => void deleteInterstitial(interstitial)}

@@ -333,7 +333,7 @@ export function AdminBlogTaxonomyList({
           onClick={() => void bulkDelete()}
           type="button"
         >
-          {selectedCount > 0 ? `Delete selected (${selectedCount})` : "Delete selected"}
+          {selectedCount > 0 ? `Delete Selected (${selectedCount})` : "Delete Selected"}
         </button>
       </div>
     </div>

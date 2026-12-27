@@ -1447,6 +1447,16 @@
 }
 
 /* The last column keeps the row's actions in view, always visible, in one row of icons (8.5). */
+/* The Quality picker keeps the room its longest word ("2 – Borderline") needs, so the fixed Actions column never covers it. */
+.alphire-admin .alphire-admin-forms .polls-table td.polls-quality-cell {
+  min-width: 9rem;
+}
+
+/* A question may be one very long word (a pasted link); only this column may break inside a word, so it cannot push the others and the Actions column over the Quality picker. */
+.alphire-admin .alphire-admin-forms .polls-table td.polls-question-cell {
+  overflow-wrap: anywhere;
+}
+
 .alphire-admin .alphire-admin-forms .polls-table th.crud-actions-cell,
 .alphire-admin .alphire-admin-forms .polls-table td.crud-actions-cell,
 .alphire-admin .alphire-admin-forms .polls-table th.polls-actions-cell,

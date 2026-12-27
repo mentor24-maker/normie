@@ -413,7 +413,7 @@ export function AdminPollEditorForm({ pollId }: AdminPollEditorFormProps) {
                     aria-label={`Option ${index + 1}`}
                   />
                   <button
-                    aria-label={`Remove option ${index + 1}`}
+                    aria-label={`Remove Option ${index + 1}`}
                     className="btn btn-icon btn-danger"
                     disabled={draft.poll_options.length <= 2}
                     onClick={() => removeDraftOption(option.id)}

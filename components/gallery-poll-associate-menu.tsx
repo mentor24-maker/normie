@@ -327,12 +327,12 @@ export function GalleryPollAssociateMenu({
     !categoryFilter.trim() || polls.length === 0 || isLoading || isSaving || isAssociatingAll;
 
   return (
-    <div className="admin-gallery-associate-menu admin-gallery-popup-panel" role="dialog" aria-label="Associate with poll">
+    <div className="admin-gallery-associate-menu admin-gallery-popup-panel" role="dialog" aria-label="Associate with Poll">
       <div className="admin-gallery-associate-filters">
         <label className="admin-gallery-associate-field">
           <span className="admin-gallery-associate-label">Question</span>
           <input
-            aria-label="Search poll question"
+            aria-label="Search Poll Question"
             list={listId}
             onChange={(event) => setQuestionFilter(event.target.value)}
             placeholder="Search questions"
@@ -348,11 +348,11 @@ export function GalleryPollAssociateMenu({
         <label className="admin-gallery-associate-field">
           <span className="admin-gallery-associate-label">Category</span>
           <select
-            aria-label="Filter polls by category"
+            aria-label="Filter Polls by Category"
             onChange={(event) => setCategoryFilter(event.target.value)}
             value={categoryFilter}
           >
-            <option value="">All categories</option>
+            <option value="">All Categories</option>
             {pickerCategories.map((category) => (
               <option key={category} value={category}>
                 {category}
@@ -427,7 +427,7 @@ export function GalleryPollAssociateMenu({
               Cancel
             </button>
             <button
-              aria-label="Save gallery association to selected poll"
+              aria-label="Save Gallery Association to Selected Poll"
               className="submit-button admin-blog-add-button btn btn-save"
               disabled={saveDisabled}
               onClick={() => void saveAssociation()}

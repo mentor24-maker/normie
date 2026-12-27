@@ -153,7 +153,7 @@ export function AdminPollSettingsForm() {
       </section>
 
       <section className="admin-section">
-        <div className="admin-poll-pod-tabs" role="tablist" aria-label="Poll pod types">
+        <div className="admin-poll-pod-tabs" role="tablist" aria-label="Poll Pod Types">
           {POLL_POD_TYPES.map((podType) => (
             <button
               key={podType}
@@ -172,7 +172,7 @@ export function AdminPollSettingsForm() {
 
         <div className="admin-poll-clone-bar">
           <label className="field admin-poll-clone-field">
-            <span>Copy from</span>
+            <span>Copy From</span>
             <select value={cloneSource} onChange={(event) => setCloneSource(event.target.value as PollPodType)}>
               {POLL_POD_TYPES.filter((podType) => podType !== activePod).map((podType) => (
                 <option key={podType} value={podType}>
@@ -211,7 +211,7 @@ export function AdminPollSettingsForm() {
 
             {activePod === "polls" && activeConfig.answerButtons ? (
               <section className="admin-section admin-poll-pod-section">
-                <h3 className="admin-section-heading">Answer buttons</h3>
+                <h3 className="admin-section-heading">Answer Buttons</h3>
                 <PollPodAnswerButtonFields
                   buttons={activeConfig.answerButtons}
                   onChange={(patch) => updateActivePod({ answerButtons: patch })}
@@ -221,7 +221,7 @@ export function AdminPollSettingsForm() {
 
             {activePod === "previous_results" ? (
               <section className="admin-section admin-poll-pod-section">
-                <h3 className="admin-section-heading">Deep Dive button</h3>
+                <h3 className="admin-section-heading">Deep Dive Button</h3>
                 <p className="page-copy admin-copy">
                   Styling for the Deep Dive control on the Previous Results pod (opens related content,
                   video, or blog).

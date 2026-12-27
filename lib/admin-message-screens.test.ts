@@ -144,12 +144,12 @@ describe("removing topics: only the refused ones are named, and a retry clears t
     const boxes = () => Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
     await click(boxes()[0]);
     await click(boxes()[1]);
-    await click(buttonNamed("Delete selected (2)"));
+    await click(buttonNamed("Delete Selected (2)"));
     await click(buttonNamed("Delete topics"));
     expect(errorsOnPage()).toEqual(['Could not delete topic "Beta": In use.']);
     expect(boxes().map((box) => box.checked)).toEqual([false, true]);
 
-    await click(buttonNamed("Delete selected (1)"));
+    await click(buttonNamed("Delete Selected (1)"));
     await click(buttonNamed("Delete topic"));
     expect(errorsOnPage()).toEqual([]);
     expect(container.textContent).toContain('Topic "Beta" deleted.');
@@ -236,7 +236,7 @@ describe("a name corrected after a refusal leaves no old red line (Blog, Team)",
       root.render(createElement(AdminMessageProvider, null, createElement(AdminBlogWorkspace)));
     });
     await settle();
-    await click(buttonNamed("topics"));
+    await click(buttonNamed("Topics"));
     const name = () => container.querySelector<HTMLInputElement>(".admin-blog-taxonomy-panel input");
     await type(name(), "Alpha");
     await click(buttonNamed("Add Topic"));
@@ -284,6 +284,53 @@ describe("a name corrected after a refusal leaves no old red line (Blog, Team)",
   });
 });
 
+describe("Team: Resend on one member leaves another person's refused invite on the page", () => {
+  it("keeps the red error for a typed invite when Resend succeeds for a listed member", async () => {
+    const member = {
+      id: "m1",
+      email: "pending@x.test",
+      fullName: "Pending Person",
+      role: "editor",
+      status: "invited",
+      notes: "",
+      createdAt: "2026-12-20T00:00:00Z",
+      updatedAt: "2026-12-20T00:00:00Z",
+      lastSignInAt: "",
+      emailConfirmedAt: ""
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST" && url.includes("/invite")) {
+          const body = JSON.parse(String(init.body)) as { email: string };
+          return body.email === "wrong@x.test"
+            ? json({ error: "That address bounced." }, 400)
+            : json({ message: "Invitation sent to pending@x.test." });
+        }
+        return json({ users: [member] });
+      })
+    );
+
+    await act(async () => {
+      root.render(
+        createElement(
+          AdminMessageProvider,
+          null,
+          createElement(AdminUsersWorkspace, { apiPath: "/api/admin/team", directoryKind: "team", pageTitle: "Team" })
+        )
+      );
+    });
+    await settle();
+    await type(container.querySelector<HTMLInputElement>('input[placeholder="team@normie.one"]'), "wrong@x.test");
+    await click(buttonNamed("Invite Team Member"));
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+
+    await click(container.querySelector('button[aria-label="Resend invite"]'));
+    expect(container.textContent).toContain("Invitation sent to pending@x.test.");
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+  });
+});
+
 describe("removing topics when one connection drops", () => {
   it("names only the topic whose connection dropped, keeps it ticked and reads the list again", async () => {
     const onChanged = vi.fn();
@@ -321,7 +368,7 @@ describe("removing topics when one connection drops", () => {
     const boxes = () => Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
     await click(boxes()[0]);
     await click(boxes()[1]);
-    await click(buttonNamed("Delete selected (2)"));
+    await click(buttonNamed("Delete Selected (2)"));
     await click(buttonNamed("Delete topics"));
     expect(errorsOnPage()).toEqual(['Could not delete topic "Beta": Failed to fetch']);
     expect(boxes().map((box) => box.checked)).toEqual([false, true]);

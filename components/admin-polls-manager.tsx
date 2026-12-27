@@ -26,6 +26,7 @@ import { POLL_COLLECTIONS, type PollCollection } from "@/lib/poll-collections";
 import { POLL_TABLE_THUMB_WIDTH, resolvePollTableThumbnailSrc } from "@/lib/poll-table-thumbnail";
 import { pollStatusLabel } from "@/lib/poll-visibility";
 import { DeleteIcon, EditIcon, OpenIcon } from "@/components/admin-icons";
+import { AdminConfirmDialog } from "@/components/admin-confirm-dialog";
 import { AdminInlineNote, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 
 const STANDARD_UPLOAD_COLUMNS = ["Category", "Question", "Option_A", "Option_B"];
@@ -373,12 +374,7 @@ export function AdminPollsManager() {
     return `${plural} (${questions.map((question) => `"${question}"`).join(", ")})`;
   }
 
-  async function confirmDeletePolls() {
-    if (!deleteDialog) {
-      return;
-    }
-
-    const pollIds = deleteDialog.pollIds;
+  async function confirmDeletePolls(pollIds: string[]) {
     const action = `delete:${actionIds(pollIds)}`;
     setIsDeleting(true);
     reporter.begin(action);
@@ -421,7 +417,6 @@ export function AdminPollsManager() {
         ...current,
         questionCount: Math.max(0, current.questionCount - deletedCount)
       }));
-      setDeleteDialog(null);
     } catch (deleteError) {
       reporter.fail(action, `Could not delete ${namePolls(pollIds, pollIds.length)}: ${deleteError instanceof Error ? deleteError.message : "Failed to delete polls."}`);
     } finally {
@@ -548,7 +543,7 @@ export function AdminPollsManager() {
                 </Link>
               </div>
 
-              <div className="admin-polls-metrics" aria-label="Key poll metrics">
+              <div className="admin-polls-metrics" aria-label="Key Poll Metrics">
                 <article className="scalar-metric-pod admin-polls-metric-card admin-polls-metric-card-sky">
                   <span className="scalar-metric-pod-label admin-polls-metric-label">Questions</span>
                   <strong className="scalar-metric-pod-value admin-polls-metric-value">
@@ -570,57 +565,46 @@ export function AdminPollsManager() {
 
       {loadTrouble ? <AdminInlineNote>{loadTrouble}</AdminInlineNote> : null}
       {deleteDialog ? (
-        <section className="admin-section admin-polls-delete-dialog">
-          <div className="panel-label">Confirm Delete</div>
-          <h2>
-            Delete {deleteDialog.pollIds.length} Poll{deleteDialog.pollIds.length === 1 ? "" : "s"}
-          </h2>
-          <p className="page-copy admin-copy">
-            This permanently removes the selected poll{deleteDialog.pollIds.length === 1 ? "" : "s"} from Poll
-            Manager. This cannot be undone.
-          </p>
-          <label className="admin-polls-delete-option">
-            <input
-              checked={deletePlayerRecords}
-              onChange={(event) => setDeletePlayerRecords(event.target.checked)}
-              type="checkbox"
-            />
-            <span>Delete Player Answers and Reactions</span>
-          </label>
-          <p className="admin-field-help">
-            When checked, player answers and Like/Dislike reactions for these polls are removed so dashboard and
-            leaderboard totals stay aligned. Leave unchecked only if you need to preserve player records without the
-            poll.
-          </p>
-          <div className="admin-actions">
-            <button
-              className="btn"
-              disabled={isDeleting}
-              onClick={() => setDeleteDialog(null)}
-              type="button"
-            >
-              Cancel
-            </button>
-            <button
-              className="btn btn-danger"
-              disabled={isDeleting}
-              onClick={() => void confirmDeletePolls()}
-              type="button"
-            >
-              {isDeleting ? "Deleting..." : "Delete Polls"}
-            </button>
-          </div>
-        </section>
+        <AdminConfirmDialog
+          confirmLabel={deleteDialog.pollIds.length === 1 ? "Delete Poll" : "Delete Polls"}
+          message={
+            <>
+              This permanently removes {namePolls(deleteDialog.pollIds, deleteDialog.pollIds.length)} from Poll
+              Manager. This cannot be undone.
+              <label className="admin-polls-delete-option">
+                <input
+                  checked={deletePlayerRecords}
+                  onChange={(event) => setDeletePlayerRecords(event.target.checked)}
+                  type="checkbox"
+                />
+                <span>Delete Player Answers and Reactions</span>
+              </label>
+              <span className="admin-field-help">
+                When checked, player answers and Like/Dislike reactions for these polls are removed so dashboard and
+                leaderboard totals stay aligned. Leave unchecked only if you need to preserve player records without
+                the poll.
+              </span>
+            </>
+          }
+          onAnswer={(confirmed) => {
+            const pollIds = deleteDialog.pollIds;
+            setDeleteDialog(null);
+            if (confirmed) {
+              void confirmDeletePolls(pollIds);
+            }
+          }}
+          title={deleteDialog.pollIds.length === 1 ? `Delete ${namePolls(deleteDialog.pollIds, 1)}?` : `Delete ${deleteDialog.pollIds.length} Polls?`}
+        />
       ) : null}
 
         {isPurgeOpen ? (
-          <section className="admin-polls-purge-shell" aria-label="Stale poll response purge">
+          <section className="admin-polls-purge-shell" aria-label="Stale Poll Response Purge">
             <AdminPollResponsePurgePanel />
           </section>
         ) : null}
 
         {isImportOpen ? (
-          <section className="admin-polls-import-shell" aria-label="Poll CSV import">
+          <section className="admin-polls-import-shell" aria-label="Poll CSV Import">
             <AdminPollUploadPod title="Standard Upload" columns={STANDARD_UPLOAD_COLUMNS}>
               <CsvImportForm
                 submitLabel="Upload CSV"
@@ -660,7 +644,7 @@ export function AdminPollsManager() {
           activeCount={pollFilterCount(activeFilters)}
           className="admin-polls-filter-bar"
           lead={
-          <label className="polls-filter-select-all" aria-label="Select all visible polls">
+          <label className="polls-filter-select-all" aria-label="Select All Visible Polls">
             <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} disabled={filteredPolls.length === 0} />
           </label>
           }
@@ -688,7 +672,7 @@ export function AdminPollsManager() {
                 }))
               }
             >
-              <option value="">All collections</option>
+              <option value="">All Collections</option>
               {POLL_COLLECTIONS.map((collection) => (
                 <option key={collection} value={collection}>
                   {collection}
@@ -699,7 +683,7 @@ export function AdminPollsManager() {
           <label className="field polls-filter-field">
             <span>Category</span>
             <input
-              aria-label="Filter by category"
+              aria-label="Filter by Category"
               list={categoryFilterListId}
               onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}
               placeholder="All categories"
@@ -811,7 +795,7 @@ export function AdminPollsManager() {
           <table className="polls-table">
             <thead>
               <tr>
-                <th className="checkbox-cell" aria-label="Select rows" />
+                <th className="checkbox-cell" aria-label="Select Rows" />
                 <th className="polls-table-image-cell">Image</th>
                 {POLL_TABLE_SORT_COLUMNS.map((column) => (
                   <AdminSortableHeading
@@ -831,7 +815,7 @@ export function AdminPollsManager() {
                 <tr className="polls-table-row" key={poll.id}>
                   <td className="checkbox-cell">
                     <input
-                      aria-label={`Select poll ${poll.question}`}
+                      aria-label={`Select Poll ${poll.question}`}
                       type="checkbox"
                       checked={selectedPollIds.includes(poll.id)}
                       onChange={() => togglePollSelection(poll.id)}
@@ -842,15 +826,15 @@ export function AdminPollsManager() {
                   </td>
                   <td>{formatPollCollection(poll.collection)}</td>
                   <td>{poll.category ?? "Uncategorized"}</td>
-                  <td>{poll.question}</td>
+                  <td className="polls-question-cell">{poll.question}</td>
                   <td className="polls-summary-cell">{summarizeYoutube(poll.deep_dive_youtube_url ?? "")}</td>
                   <td className="polls-summary-cell">
                     {summarizeDeepDiveBlogPost(poll.deep_dive_blog_post_id ?? "", blogPosts)}
                   </td>
                   <td>{pollStatusLabel(poll)}</td>
-                  <td>
+                  <td className="polls-quality-cell">
                     <select
-                      aria-label="Poll quality"
+                      aria-label="Poll Quality"
                       className={`polls-quality-select polls-quality-select-${poll.quality ?? 1}`}
                       value={poll.quality ?? 1}
                       onChange={(event) => void updatePollQuality(poll.id, Number.parseInt(event.target.value, 10))}
@@ -868,7 +852,7 @@ export function AdminPollsManager() {
                           href={buildPublicPollViewPath(poll)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label="Open poll on home page"
+                          aria-label="Open Poll on Home Page"
                           title="View Poll"
                         >
                           <OpenIcon />
@@ -877,7 +861,7 @@ export function AdminPollsManager() {
                       <Link
                         className="btn btn-icon btn-sm"
                         href={`/admin/polls/${poll.id}/edit`}
-                        aria-label="Edit poll"
+                        aria-label="Edit Poll"
                         title="Edit"
                       >
                         <EditIcon />
@@ -887,7 +871,7 @@ export function AdminPollsManager() {
                         onClick={() => requestDeletePolls([poll.id])}
                         type="button"
                         disabled={isDeleting}
-                        aria-label="Delete poll"
+                        aria-label="Delete Poll"
                         title="Delete"
                       >
                         <DeleteIcon />

@@ -208,7 +208,7 @@ export function ScoringSection({
         }}
         search={
 <label className="field alphire-filter-search">
-          <span>Score name or criteria</span>
+          <span>Score Name or Criteria</span>
           <input
             type="search"
             value={scoringRuleQuery}
@@ -219,7 +219,7 @@ export function ScoringSection({
         }
       >
 <label className="field">
-          <span>Min points</span>
+          <span>Min Points</span>
           <input
             min="0"
             type="number"
@@ -229,7 +229,7 @@ export function ScoringSection({
           />
         </label>
 <label className="field">
-          <span>Max points</span>
+          <span>Max Points</span>
           <input
             min="0"
             type="number"
@@ -271,7 +271,7 @@ export function ScoringSection({
                 <td className="crud-actions-cell">
                   <div className="table-actions">
                     <button
-                      aria-label="Edit scoring rule"
+                      aria-label="Edit Scoring Rule"
                       className="btn btn-icon btn-sm"
                       disabled={isSaving}
                       onClick={() => {
@@ -284,7 +284,7 @@ export function ScoringSection({
                       <EditIcon />
                     </button>
                     <button
-                      aria-label="Delete scoring rule"
+                      aria-label="Delete Scoring Rule"
                       className="btn btn-icon btn-sm btn-danger"
                       disabled={isSaving}
                       onClick={() => void deleteScoringRule(scoringRule)}

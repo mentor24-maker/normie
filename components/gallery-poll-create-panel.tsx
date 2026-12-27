@@ -236,7 +236,7 @@ export function GalleryPollCreatePanel({
         href={imagePath}
         rel="noopener noreferrer"
         target="_blank"
-        title="Open full-size image"
+        title="Open Full-Size Image"
       >
         <div className="admin-gallery-popup-image">
           <Image alt={fileName} fill sizes="320px" src={previewSrc} />
@@ -307,7 +307,7 @@ export function GalleryPollCreatePanel({
                       aria-label={`Option ${index + 1}`}
                     />
                     <button
-                      aria-label={`Remove option ${index + 1}`}
+                      aria-label={`Remove Option ${index + 1}`}
                       className="btn btn-icon btn-sm btn-danger"
                       disabled={draft.poll_options.length <= 2}
                       onClick={() => removeOption(option.id)}

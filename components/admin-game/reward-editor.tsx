@@ -342,7 +342,7 @@ export function RewardEditor({
               value={draft.achievementSublevelName ?? ""}
               onChange={(event) => onChange({ ...draft, achievementSublevelName: event.target.value })}
             >
-              <option value="">Select sublevel</option>
+              <option value="">Select Sublevel</option>
               {sublevels.map((sublevel) => (
                 <option key={`${sublevel.order}-${sublevel.name}`} value={sublevel.name}>
                   {sublevel.order}. {sublevel.name}
@@ -444,7 +444,7 @@ export function RewardEditor({
                     value={draft.featureKey ?? ""}
                     onChange={(event) => onChange({ ...draft, featureKey: event.target.value })}
                   >
-                    <option value="">Select feature</option>
+                    <option value="">Select Feature</option>
                     {progressiveFeatures.map((feature) => (
                       <option key={feature.id} value={feature.featureKey}>
                         {feature.name}

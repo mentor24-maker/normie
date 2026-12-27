@@ -183,7 +183,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
                     />
                     {question.options.length > SURVEY_OPTION_MIN ? (
                       <button
-                        aria-label={`Remove option ${optionIndex + 1}`}
+                        aria-label={`Remove Option ${optionIndex + 1}`}
                         className="btn btn-icon btn-danger"
                         onClick={() => removeOption(question.id, option.id)}
                         title="Remove"

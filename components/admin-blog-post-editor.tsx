@@ -152,7 +152,7 @@ export function AdminBlogPostEditor({
             onClick={onSave}
             type="button"
           >
-            {isSaving ? "Saving..." : "Save post"}
+            {isSaving ? "Saving..." : "Save Post"}
           </button>
         </div>
       </div>
@@ -222,7 +222,7 @@ export function AdminBlogPostEditor({
             ) : null}
           </label>
           <label className="field">
-            <span>Publish date</span>
+            <span>Publish Date</span>
             <input
               type="datetime-local"
               value={toDatetimeLocalValue(draft.publishedAt)}
@@ -251,7 +251,7 @@ export function AdminBlogPostEditor({
             </select>
           </label>
           <div className="field">
-            <span>Featured image</span>
+            <span>Featured Image</span>
             <div className="admin-blog-image-field">
               <input aria-label="Featured Image" readOnly value={draft.featuredImageUrl} />
               <button className="btn" onClick={() => void openGallery("featured")} type="button">
@@ -280,12 +280,12 @@ export function AdminBlogPostEditor({
           </fieldset>
 
           <label className="field">
-            <span>Primary topic (URL)</span>
+            <span>Primary Topic (URL)</span>
             <select
               value={draft.primaryTopicId ?? ""}
               onChange={(event) => onChange({ ...draft, primaryTopicId: event.target.value || null })}
             >
-              <option value="">Select primary topic</option>
+              <option value="">Select Primary Topic</option>
               {draft.topicIds.map((topicId) => {
                 const topic = topics.find((candidate) => candidate.id === topicId);
                 return topic ? (
@@ -312,12 +312,12 @@ export function AdminBlogPostEditor({
           </fieldset>
 
           <label className="field">
-            <span>Primary category</span>
+            <span>Primary Category</span>
             <select
               value={draft.primaryCategoryId ?? ""}
               onChange={(event) => onChange({ ...draft, primaryCategoryId: event.target.value || null })}
             >
-              <option value="">Select primary category</option>
+              <option value="">Select Primary Category</option>
               {draft.categoryIds.map((categoryId) => {
                 const category = categories.find((candidate) => candidate.id === categoryId);
                 return category ? (
@@ -340,7 +340,7 @@ export function AdminBlogPostEditor({
           </fieldset>
 
           <fieldset className="admin-blog-fieldset">
-            <legend>Related posts</legend>
+            <legend>Related Posts</legend>
             {relatedCandidates.map((post) => (
               <label className="admin-blog-check" key={post.id}>
                 <input
@@ -354,13 +354,13 @@ export function AdminBlogPostEditor({
           </fieldset>
 
           <details className="admin-blog-seo-panel">
-            <summary>SEO & social</summary>
+            <summary>SEO & Social</summary>
             <label className="field">
-              <span>Meta title</span>
+              <span>Meta Title</span>
               <input value={draft.metaTitle} onChange={(event) => onChange({ ...draft, metaTitle: event.target.value })} />
             </label>
             <label className="field">
-              <span>Meta description</span>
+              <span>Meta Description</span>
               <textarea
                 rows={2}
                 value={draft.metaDescription}
@@ -368,11 +368,11 @@ export function AdminBlogPostEditor({
               />
             </label>
             <label className="field">
-              <span>OG title</span>
+              <span>OG Title</span>
               <input value={draft.ogTitle} onChange={(event) => onChange({ ...draft, ogTitle: event.target.value })} />
             </label>
             <label className="field">
-              <span>OG description</span>
+              <span>OG Description</span>
               <textarea
                 rows={2}
                 value={draft.ogDescription}
@@ -380,7 +380,7 @@ export function AdminBlogPostEditor({
               />
             </label>
             <div className="field">
-              <span>OG image</span>
+              <span>OG Image</span>
               <div className="admin-blog-image-field">
                 <input aria-label="OG Image" readOnly value={draft.ogImageUrl} />
                 <button className="btn" onClick={() => void openGallery("og")} type="button">
@@ -389,7 +389,7 @@ export function AdminBlogPostEditor({
               </div>
             </div>
             <label className="field">
-              <span>Twitter card</span>
+              <span>Twitter Card</span>
               <select
                 value={draft.twitterCardType}
                 onChange={(event) =>

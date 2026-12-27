@@ -17,7 +17,7 @@ export function ScoringRuleEditor({
     <div className="builder-product-editor admin-game-editor">
       <div className="builder-product-editor-grid admin-game-editor-grid">
         <label className="field">
-          <span>Score name</span>
+          <span>Score Name</span>
           <input
             type="text"
             value={draft.scoreName ?? ""}
@@ -43,7 +43,7 @@ export function ScoringRuleEditor({
           />
         </label>
         <label className="field admin-game-wide-field">
-          <span>Specific criteria</span>
+          <span>Specific Criteria</span>
           <textarea
             value={draft.specificCriteria ?? ""}
             onChange={(event) => onChange({ ...draft, specificCriteria: event.target.value })}

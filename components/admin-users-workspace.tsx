@@ -443,7 +443,7 @@ export function AdminUsersWorkspace({
 
     const action = `invite:${source?.id || selectedUserId || `email-${payload.email.trim().toLowerCase()}`}`;
     setIsInviting(true);
-    reporter.begin(action, "invite:email-");
+    reporter.begin(action, source ? undefined : "invite:email-");
 
     try {
       const response = await fetch("/api/admin/team/invite", {
@@ -576,7 +576,7 @@ export function AdminUsersWorkspace({
             </label>
           ) : null}
           <label className="field">
-            <span>Full name</span>
+            <span>Full Name</span>
             <input
               type="text"
               value={form.fullName}
@@ -645,11 +645,11 @@ export function AdminUsersWorkspace({
                     disabled={isLoadingTesterPolls}
                   >
                     <option value="">
-                      {isLoadingTesterPolls ? "Loading polls..." : "Select a poll"}
+                      {isLoadingTesterPolls ? "Loading polls..." : "Select a Poll"}
                     </option>
                     {form.testerPollId &&
                     !testerPollOptions.some((poll) => poll.id === form.testerPollId) ? (
-                      <option value={form.testerPollId}>Current assignment</option>
+                      <option value={form.testerPollId}>Current Assignment</option>
                     ) : null}
                     {testerPollOptions.map((poll) => (
                       <option key={poll.id} value={poll.id}>
@@ -743,7 +743,7 @@ export function AdminUsersWorkspace({
             <label className="field">
               <span>Role</span>
               <select value={filterRole} onChange={(event) => setFilterRole(event.target.value)}>
-                <option value="">All roles</option>
+                <option value="">All Roles</option>
                 {TEAM_USER_ROLES.map((role) => (
                   <option key={role} value={role}>
                     {role}
@@ -755,7 +755,7 @@ export function AdminUsersWorkspace({
 <label className="field">
             <span>Status</span>
             <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>
-              <option value="">All statuses</option>
+              <option value="">All Statuses</option>
               {(directoryKind === "team" ? TEAM_USER_STATUSES : PUBLIC_USER_STATUSES).map((status) => (
                 <option key={status} value={status}>
                   {status}
@@ -869,7 +869,7 @@ export function AdminUsersWorkspace({
                         className="btn btn-icon btn-sm"
                         onClick={() => setSelectedUserId(user.id)}
                         type="button"
-                        aria-label="Edit user"
+                        aria-label="Edit User"
                         title="Edit"
                       >
                         <EditIcon />
@@ -880,8 +880,8 @@ export function AdminUsersWorkspace({
                           onClick={() => void handleInvite(user)}
                           type="button"
                           disabled={isInviting}
-                          aria-label="Resend invite"
-                          title="Resend invite"
+                          aria-label="Resend Invite"
+                          title="Resend Invite"
                         >
                           <ResendIcon />
                         </button>
@@ -891,7 +891,7 @@ export function AdminUsersWorkspace({
                         onClick={() => void handleDelete(user)}
                         type="button"
                         disabled={isDeleting}
-                        aria-label="Delete user"
+                        aria-label="Delete User"
                         title="Delete"
                       >
                         <DeleteIcon />

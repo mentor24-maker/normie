@@ -18,9 +18,26 @@ What was fixed:
 - Three Blog buttons said "Add topic", "Add category" and "Add tag"; they are
   now in Title Case.
 
+After the review sent it back, a second round fixed what it found:
+- Every button, tab, column heading, filter word, box label and icon button name
+  on the admin screens is now in Title Case ("New Post", "Primary Topic",
+  "Full Name", the Poll Settings labels, "Edit Poll", "Remove Option 1"...), and
+  a test now reads every word, not only the first.
+- Deleting polls opens the same question box as everything else, naming the poll,
+  instead of a panel at the top of the page.
+- Pressing Resend on one invited team member no longer wipes the red error of a
+  different refused invite; a test draws the real Team screen to prove it.
+- On the Polls list at 1440 wide, the fixed Actions column no longer covers the
+  Quality picker.
+- 60 style rules for admin-named classes that no screen uses any more were
+  deleted from the older style files.
+
+The screens were opened in a real browser this time, against the local test
+database with made-up rows: every admin screen at 1440 and 1024 wide. The home
+page, a poll, a blog post, the blog list, the shop and the portal were placed
+side by side with the site as it was before this series and match.
+
 `docs/ALPHIRE_UX.md` has a table of rule sections 1 to 10: met, or an exception,
 and what checks it. Nothing on the public site, the portal or the page builder
-changed. The old styles were not deleted: telling which are dead needs a
-page-by-page check of the builder, portal and public pages, so it is left for
-its own ticket. The screens were not re-opened in a browser here, and the
-document says so.
+changed. The unused styles that are not named for the admin are listed in the
+pull request for a ticket of their own.

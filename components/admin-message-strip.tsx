@@ -63,7 +63,7 @@ function DisplacedErrors({ errors, dispatch }: Readonly<{ errors: DisplacedError
           <button
             type="button"
             className="admin-message-strip-close"
-            aria-label="Close message"
+            aria-label="Close Message"
             onClick={() => dispatch({ type: "dismiss-displaced", id: entry.id })}
           >
             ×
@@ -99,7 +99,7 @@ function StripLine({ kind, text, id, dispatch }: Readonly<{ kind: string; text: 
         <button
           type="button"
           className="admin-message-strip-close"
-          aria-label="Close message"
+          aria-label="Close Message"
           onClick={() => dispatch({ type: "dismiss", id })}
         >
           ×

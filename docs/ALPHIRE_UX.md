@@ -137,7 +137,7 @@ checked by reading the code and the styles, with no test behind it.
 
 | Rule | State | What checks it |
 |---|---|---|
-| 1.1 to 1.3 Title Case for buttons, headings, tabs, column headings, labels | Met. The walk found `Add topic`, `Add category` and `Add tag` in lower case on the Blog; now `Add Topic`, `Add Category`, `Add Tag` | `admin-tables.test.ts` (column headings); Read for the rest. The Blog's tab words (`posts`, `topics`, `categories`, `tags`) are still lower case: listed below |
+| 1.1 to 1.3 Title Case for buttons, headings, tabs, column headings, labels | Met. Every button, tab, column heading, filter word, box label and icon button name on the admin screens is written in Title Case, short words (`a`, `the`, `of`, `to`, `from`, `with`, and the like) lower case unless first or last. The first walk found `Add topic`, `Add category` and `Add tag`; the review found `New post`, `Primary topic`, `Full name`, the Poll Settings labels, the icon button names (`Edit poll`, `Delete post`, `Remove option 1`) and the Blog's tab words; all are fixed. Words a person typed (a poll question, a name) and running text are not labels | `admin-tables.test.ts` ("writes every word of every admin table heading in Title Case" and "writes every label, button, filter word and icon name on the admin screens in Title Case"): both read every word and every static label in the admin and Gallery files. A walk of all 11 screens in Chrome at 1440 and 1024 read the real button, heading, label, `aria-label` and `title` text and found none left |
 | 1.4 A check that counts labels fails when it finds far too few | Met | `alphire-ux.test.ts` ("finds the admin's buttons", "finds the boxes on the content screens") |
 | 2.1 No literal colour or size in a rule | Met in `14-alphire-admin.css`; the older files keep literals (exception below) | `alphire-ux.test.ts` ("writes no colour, font size, corner or gap of its own outside the values") |
 | 2.2, 2.3 Same names, same shared values | Met | `alphire-ux.test.ts` (recorded values and fingerprint; every look name has a value) |
@@ -155,12 +155,12 @@ checked by reading the code and the styles, with no test behind it.
 | 5.1 to 5.3 Tabs | Not adopted: the Blog's views, the poll pod tabs and the Login/Register switch are `btn` with `is-active`; the Gallery's switch is untouched. Listed for a ticket of its own (section 5 was never part of this series) | Read |
 | 6.1 A permanent label on every box | Met | `alphire-ux.test.ts` ("gives every box a permanent label") |
 | 6.2 to 6.5 Label place, alignment, box width, box style | Met | `alphire-ux.test.ts` ("turns the form rules on for every admin screen except the builder") |
-| 6.6 Nothing overlaps or is pushed out | Met at 1024 and above by the sweeps recorded in the 8.10 row; not re-swept in a browser in this ticket (see the PR) | Read |
+| 6.6 Nothing overlaps or is pushed out | Met at 1440 and 1024: every screen was opened in Chrome (see "Walked in a browser" below); none scrolls sideways and none has two titles. One thing seen and fixed: on Polls at 1440 the fixed Actions column covered part of each Quality box, because one very long question word forced the table wider than its frame; the Question column now breaks inside a long word, and the Quality column keeps the room its longest choice needs. At 1024 the Polls table is wider than its frame and scrolls inside its wrap, so at the start of the scroll the fixed Actions column covers the Status and Quality columns until the wrap is scrolled; that is the rule's own sticky Actions column (8.5) and it stays | Read; the sweeps in the 8.10 row |
 | 6.7 Checkbox left of its label, one per line | Met | Read |
 | 6.8 A label wraps one simple control | Exception: the Gallery's NOT box (below) | Read |
 | 6.9 Every filter can be cleared | Met | `alphire-ux.test.ts` ("lets every filter be cleared") |
 | 6.10 Label wrapping setting | Not built anywhere yet (the rulebook says so) | None |
-| 7.1 One message in one strip; an error stays until its × | Met | `admin-messages.test.ts`, `admin-message-screens.test.ts` |
+| 7.1 One message in one strip; an error stays until its × | Met. Fixed in this ticket: pressing Resend on one invited team member no longer wipes the red error of a different, refused invite typed in the form (only an invite typed in the form clears the earlier typed-invite errors) | `admin-messages.test.ts`, `admin-message-screens.test.ts` (including "Team: Resend on one member leaves another person's refused invite on the page", which draws the real Team screen) |
 | 7.1 The strip pushes the content down while it shows | Known difference: it sits in normal flow as the rule says, so a message at the very top of a page moves what is under it by the strip's height (about 52 px, seen in Chrome only). Floating it over the page would break 7.1, so it stays | Read |
 | 7.2 After a Save, a small card that fades | Met, with the exception below about scrolling | `admin-messages.test.ts` |
 | 7.3 An error names its thing | Met for saves and deletes on every admin screen. The Game screen's refusals now read `Could not save reward "Gold": <why>` (they did not before; the older row said met) | `admin-message-screens.test.ts` for Blog and Team; Read for Game |
@@ -176,10 +176,10 @@ checked by reading the code and the styles, with no test behind it.
 | 8.8 A new list takes the shape of the one beside it | Met | Read |
 | 8.9 No `style=""` on a table | Met | `admin-tables.test.ts` ("writes no style attribute on a table") |
 | 8.10 A filter bar is one row | Met | `alphire-ux.test.ts` ("keeps every filter bar on one row") |
-| 9.1 to 9.3 Dialogs | Met. Clicking the dark area now closes on a full click that began there (it closed on the press before, so the keyboard's place went to the page); a press that begins inside the box and ends outside no longer closes it | `admin-dialogs.test.ts` |
+| 9.1 to 9.3 Dialogs | Met. Clicking the dark area now closes on a full click that began there (it closed on the press before, so the keyboard's place went to the page); a press that begins inside the box and ends outside no longer closes it. Deleting polls on the Polls screen was a panel at the top of the page, with no dialog role and no ×; it is now the shared dialog, naming the poll (`Delete poll "…"?`, or `Delete 3 Polls?`), with its "delete player answers and reactions" choice inside it | `admin-dialogs.test.ts`; Read for the Polls dialog |
 | 10.1 One icon family, stroke width 1 | Met | Read (`components/admin-icons.tsx`) |
 | 10.2 `!important` is a smell | Met in `14-alphire-admin.css`; the older files keep theirs (`.cursorrules` records why) | Read |
-| 10.3 A 40-character word survives | Met in table cells (`overflow-wrap: anywhere`) | Read; no test writes a 40-character word |
+| 10.3 A 40-character word survives | Met in table cells (a word wraps at the cell's edge; the Polls Question column breaks anywhere so a pasted link cannot widen the table). Seen in Chrome with a 120-character question word on Polls at 1440 and 1024 | Read; no test writes a 40-character word |
 | 10.4 Layout never lives only in a breakpoint | Met | Read |
 | 10.5 to 10.8 Open and close, real buttons, container styles, marked focus | Met | Read; `alphire-ux.test.ts` for the buttons |
 | 10.9 A page of links is a grid of tiles | Met on Home | Read |
@@ -187,9 +187,21 @@ checked by reading the code and the styles, with no test behind it.
 
 **Left for tickets of their own:**
 
-- The Blog's four tab words are lower case and the tabs are `btn`, not the section 5 tab (5.2, 1.1).
-- The older style files `01-base.css` to `13-admin.css` hold literals and some styles the admin no longer uses. Which are dead cannot be told from the admin alone: the builder, the portal and the public pages share those files, so removing them needs its own page-by-page check against `main`.
-- The screens were not re-opened in a browser in this ticket: it ran with no local Supabase stack for Normie and no browser driver, so the table above rests on the tests and on the sweeps recorded earlier in this file.
+- The Blog's tabs are `btn`, not the section 5 tab (5.2). Their words are now Title Case.
+- Styles that no code uses and that are not named `admin-…` (the public site, portal and builder parts of the older style files). The admin-named ones were deleted in this ticket (see "Unused styles" below); the rest are listed by name in the pull request, for a ticket of their own that checks them page by page.
+- The older style files `01-base.css` to `13-admin.css` still hold literals (see Exceptions).
+
+## Walked in a browser
+
+Done in this ticket, against Normie's local Supabase stack (the `supabase start` stack `CLAUDE.md` describes) with made-up rows only, never the live database, using headless Chrome driven by a script.
+
+- **Screens:** Home, Polls, Poll Settings, Builder, Gallery, Shop, Game, Blog, Crypto, Users and Team, signed in as the local admin, at 1440 and 1024 wide. Each has one `<h1>` and no sideways page scroll, and no button, heading, label or icon name is left in sentence case.
+- **Dialogs, errors and empty lists:** the refused-invite, refused-topic and Resend cases are drawn by the real screens in `admin-message-screens.test.ts`; the empty lists and the dialogs were opened in Chrome by the review of this ticket.
+- **The public site, portal and builder against `main` from before this series** (commit `6171d5c`, run side by side on the same local data). The local database was given made-up Home, Portal and Shop builder pages, and the public pages were read with a stand-in that can read the tables. For each of Home (with a poll), a poll opened by id, a blog post, the blog list, the Shop, the Portal, About, Contact, Privacy and Terms, at both widths, the computed style of every element (colour, size, spacing, corners, display, width and height) was compared. They match, except where the page itself changed between two loads (the Home page picks a random poll, so a load that drew the poll and a load that had not yet drawn it differ in the nodes they hold; the same two states appeared on both builds and each state matched its twin). The Builder screen opens with the made-up pages listed.
+
+## Unused styles
+
+A class counts as unused when no file under `app`, `components`, `lib` or `src` mentions its name (a name built in pieces was checked for). Every rule whose selectors named such an `admin-…` class (or a `polls-filter-…` one only the Polls bar used) was deleted from the older style files, 60 rules in all, after checking that the builder, the portal and the public pages do not use it. `admin-save-button` stays: `.cursorrules` names it as the canonical alias. Classes with other names (`site-shell-…`, `blog-related-…`, `builder-…`, `player-…`, `poll-deep-dive-…`) were not touched here.
 
 ## Buttons that draw themselves (3.11)
 
