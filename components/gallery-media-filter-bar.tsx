@@ -28,6 +28,8 @@ type GalleryMediaFilterBarProps = {
   categoryOptions: string[];
   onChange: (updater: (current: GalleryMediaFilters) => GalleryMediaFilters) => void;
   onClear: () => void;
+  /** True while a group action runs: Clear would wipe the ticks it is about to hand back. */
+  clearDisabled?: boolean;
   bulkEditActive?: boolean;
   bulkTargets?: GalleryMediaBulkTargets;
   onBulkTargetsChange?: (updater: (current: GalleryMediaBulkTargets) => GalleryMediaBulkTargets) => void;
@@ -140,6 +142,7 @@ export function GalleryMediaFilterBar({
   categoryOptions,
   onChange,
   onClear,
+  clearDisabled = false,
   bulkEditActive = false,
   bulkTargets,
   onBulkTargetsChange,
@@ -422,7 +425,7 @@ export function GalleryMediaFilterBar({
             </div>
           ) : null}
           <div className="admin-gallery-filter-clear-slot">
-            <button className="secondary-button btn" onClick={onClear} type="button">
+            <button className="secondary-button btn" disabled={clearDisabled} onClick={onClear} type="button">
               Clear
             </button>
           </div>
@@ -568,7 +571,7 @@ export function GalleryMediaFilterBar({
     filters.sort !== DEFAULT_GALLERY_MEDIA_FILTERS.sort,
     (Object.values(filters.not) as boolean[]).some(Boolean)
   ].filter(Boolean).length;
-  const canClear = activeCount > 0 || activeFilters || selectedCount > 0;
+  const canClear = !clearDisabled && (activeCount > 0 || activeFilters || selectedCount > 0);
 
   if (onePanelRow) {
     return (

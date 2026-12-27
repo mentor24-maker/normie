@@ -34,3 +34,19 @@ Send-back fixes after review:
   were not associated, instead of being dropped silently.
 - A failed category update no longer leaves a red line after a try that works.
 - An older list answer can no longer replace a newer one after a group action.
+
+Second round of send-back fixes:
+
+- Saving one file's details in its popup now names the file ("Updated aspect of
+  "a.png"."), the same for media type and media category.
+- A category that could not be set after Associate is now shown under each file it
+  is about, so a later Associate of other files no longer wipes it.
+- Taking the last tick away by hand now frees the polls the old selection used, so a
+  new selection is not wrongly told "No polls left".
+- While a group action runs, Clear and every card's Associate button are locked too,
+  and one card's Associate can no longer unlock the ticks of a running group.
+- If the list cannot be reloaded after an action (a lost connection), the files
+  already on the page stay instead of looking deleted. The page builder's picker is
+  unchanged.
+- In the Associate popup, an older "all polls" answer can no longer replace the
+  list of the category just chosen.

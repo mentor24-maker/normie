@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAdminReporter } from "@/components/admin-message-strip";
 import { readAdminJson } from "@/lib/admin-fetch";
 import {
@@ -74,6 +74,7 @@ export function GalleryPollAssociateMenu({
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isAssociatingAll, setIsAssociatingAll] = useState(false);
+  const latestPollLoadRef = useRef(0);
   const { catalog: pollCategoryCatalog } = usePollCategoryCatalog();
   const pickerCategories = useMemo(
     () => sortPollCategoryNames(pollCategoryCatalog.map((category) => category.name)),
@@ -97,6 +98,9 @@ export function GalleryPollAssociateMenu({
   }, [polls]);
 
   async function loadPolls(nextQuestion: string, nextCategory: string) {
+    // An older answer arriving after a newer one must not replace it.
+    const loadId = latestPollLoadRef.current + 1;
+    latestPollLoadRef.current = loadId;
     setIsLoading(true);
     reporter.begin("associate:polls");
 
@@ -124,12 +128,22 @@ export function GalleryPollAssociateMenu({
         throw new Error(data.error ?? "Failed to load polls.");
       }
 
+      if (loadId !== latestPollLoadRef.current) {
+        return;
+      }
+
       setPolls(data.polls ?? []);
     } catch (loadError) {
+      if (loadId !== latestPollLoadRef.current) {
+        return;
+      }
+
       reporter.fail("associate:polls", loadError instanceof Error ? loadError.message : "Failed to load polls.");
       setPolls([]);
     } finally {
-      setIsLoading(false);
+      if (loadId === latestPollLoadRef.current) {
+        setIsLoading(false);
+      }
     }
   }
 
@@ -209,7 +223,6 @@ export function GalleryPollAssociateMenu({
     const category = categoryFilter.trim();
 
     reporter.begin("associate");
-    reporter.begin("associate:category");
 
     if (!category) {
       reporter.fail("associate", "Choose a category before associating all selected files.");
@@ -266,23 +279,29 @@ export function GalleryPollAssociateMenu({
       }
 
       if (associated.length > 0) {
+        // A category that could not be set is filed under the file it is about, like every other error here.
         try {
           const { failures } = await bulkUpdateGalleryMediaMetadata(associated, { media_category: category });
 
           for (const refusal of splitGalleryBulkFailures(associated, failures)) {
-            const target = refusal.storageName ?? "a file";
-            reporter.fail(
-              `associate:${refusal.storageName ?? "category"}`,
-              `Associated ${target}, but could not set its category to ${category}: ${refusal.message}`
-            );
+            const targets = refusal.storageName ? [refusal.storageName] : associated;
+
+            for (const target of targets) {
+              reporter.fail(
+                `associate:${target}`,
+                `Associated ${target}, but could not set its category to ${category}: ${refusal.message}`
+              );
+            }
           }
         } catch (categoryError) {
-          reporter.fail(
-            "associate:category",
-            `Associated ${describeGalleryFiles(associated)}, but could not set their category to ${category}: ${
-              categoryError instanceof Error ? categoryError.message : "Failed to update gallery media."
-            }`
-          );
+          const text = categoryError instanceof Error ? categoryError.message : "Failed to update gallery media.";
+
+          for (const target of associated) {
+            reporter.fail(
+              `associate:${target}`,
+              `Associated ${target}, but could not set its category to ${category}: ${text}`
+            );
+          }
         }
 
         const extraPolls = freePolls.length - pairCount;

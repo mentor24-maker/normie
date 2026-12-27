@@ -20,6 +20,10 @@ type Server = {
   refuseAssociate: Set<string>;
   /** Group edits fail with no per-file answer, as when the server itself is down. */
   editBroken: boolean;
+  /** The library list cannot be loaded (a lost connection). */
+  listBroken: boolean;
+  /** When set, the "all categories" poll list waits for this before answering. */
+  holdAllPolls: Promise<void> | null;
   /** The library answers this many files at most per page (the rest load on demand). */
   pageSize: number;
   /** Files still in the library. */
@@ -52,6 +56,8 @@ function installServer(pollCount = 3): void {
     refuseDelete: new Set(),
     refuseAssociate: new Set(),
     editBroken: false,
+    listBroken: false,
+    holdAllPolls: null,
     pageSize: 50,
     present: new Set(FILES),
     polls: pollsFor(pollCount),
@@ -71,6 +77,13 @@ function installServer(pollCount = 3): void {
       }
 
       if (url.startsWith("/api/admin/polls/picker")) {
+        if (!url.includes("category=") && server.holdAllPolls) {
+          await server.holdAllPolls;
+          return json({
+            polls: [{ id: "poll-other", category: "Other", question: "Other?", order_index: 1, image_url: "" }]
+          });
+        }
+
         return json({ polls: server.polls });
       }
 
@@ -110,6 +123,10 @@ function installServer(pollCount = 3): void {
       }
 
       if (url.startsWith("/api/admin/media")) {
+        if (server.listBroken) {
+          return json({ error: "The connection was lost." }, 500);
+        }
+
         const params = new URL(url, "http://localhost").searchParams;
         const offset = Number(params.get("offset") ?? 0);
         const limit = Math.min(Number(params.get("limit") ?? server.pageSize), server.pageSize);
@@ -120,7 +137,8 @@ function installServer(pollCount = 3): void {
           directory: "gallery",
           kind: "image",
           extension: ".png",
-          storageName: name
+          storageName: name,
+          mediaCategory: "Cats"
         }));
         return json({ media, total: all.length });
       }
@@ -477,8 +495,10 @@ describe("the Gallery's group actions say what happened to each file", () => {
     await click(actionButton("Associate"));
     await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
     await click(buttonNamed("Associate All (2)"));
-    expect(errorsOnPage()).toHaveLength(1);
-    expect(errorsOnPage()[0]).toContain("could not set their category to Pets");
+    expect(errorsOnPage()).toEqual([
+      "Associated a.png, but could not set its category to Pets: The server is down.",
+      "Associated b.png, but could not set its category to Pets: The server is down."
+    ]);
 
     server.editBroken = false;
     await click(tick("a.png"));
@@ -487,5 +507,163 @@ describe("the Gallery's group actions say what happened to each file", () => {
     await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
     await click(buttonNamed("Associate All (2)"));
     expect(errorsOnPage()).toEqual([]);
+  });
+
+  it("detail popup: each saved change names the file", async () => {
+    await openGallery();
+    await click(buttonNamed("a.png"));
+    const field = (label: string) =>
+      Array.from(document.body.querySelectorAll<HTMLLabelElement>(".admin-gallery-detail-modal label"))
+        .find((entry) => entry.textContent?.startsWith(label))!
+        .querySelector("select")!;
+
+    for (const [label, message] of [
+      ["Aspect", 'Updated aspect of "a.png".'],
+      ["Media Type", 'Updated media type of "a.png".'],
+      ["Media Category", 'Updated media category of "a.png".']
+    ] as const) {
+      const select = field(label);
+      await choose(select, Array.from(select.options).find((entry) => entry.value !== select.value)!.value);
+      expect(stripText()).toContain(message);
+    }
+  });
+
+  it("associate: a category error stays on its own files when a later try with other files works", async () => {
+    await openGallery();
+    server.editBroken = true;
+    await click(tick("a.png"));
+    await click(tick("b.png"));
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+    await click(buttonNamed("Associate All (2)"));
+    expect(errorsOnPage()).toHaveLength(2);
+
+    server.editBroken = false;
+    await click(tick("c.png"));
+    await click(tick("b.png"));
+    await click(tick("a.png"));
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+    await click(buttonNamed("Associate All (3)"));
+    // Trying a.png and b.png again clears their own lines; nothing else was lost on the way.
+    expect(errorsOnPage()).toEqual([]);
+
+    // A try with only c.png-like new files must not wipe lines of files it does not touch.
+    server.editBroken = true;
+    await click(tick("a.png"));
+    await click(tick("b.png"));
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+    await click(buttonNamed("Associate All (2)"));
+    expect(errorsOnPage()).toHaveLength(2);
+
+    server.editBroken = false;
+    await click(tick("c.png"));
+    await click(actionButton("Associate"));
+    await click(container.querySelector(".admin-gallery-associate-option"));
+    await click(buttonNamed("Save Association"));
+    expect(errorsOnPage()).toHaveLength(2);
+  });
+
+  it("associate: polls used by an earlier selection are free again once the last tick is removed by hand", async () => {
+    await openGallery(2);
+    server.refuseAssociate = new Set(["a.png"]);
+    await click(tick("a.png"));
+    await click(tick("b.png"));
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+    await click(buttonNamed("Associate All (2)"));
+    expect(linksMade()).toEqual(["a.png=poll-1", "b.png=poll-2"]);
+    expect(ticked()).toEqual(["a.png"]);
+
+    // Remove the last tick by hand: a new selection starts from a clean slate.
+    await click(tick("a.png"));
+    expect(ticked()).toEqual([]);
+    server.refuseAssociate = new Set();
+    server.calls.length = 0;
+    await click(tick("b.png"));
+    await click(tick("c.png"));
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+    await click(buttonNamed("Associate All (2)"));
+    expect(linksMade()).toEqual(["b.png=poll-1", "c.png=poll-2"]);
+    // a.png's own refusal stays until a.png is tried again.
+    expect(errorsOnPage()).toEqual(["Could not associate a.png: The poll is full."]);
+  });
+
+  it("group actions: Clear and each card's Associate are locked while the group runs", async () => {
+    await openGallery();
+    await tickAll();
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const original = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init?: RequestInit) => {
+        if (String(input) === "/api/admin/gallery/associate") {
+          await held;
+        }
+        return original(input, init);
+      })
+    );
+
+    await act(async () => {
+      buttonNamed("Associate All (3)")!.click();
+    });
+    await settle();
+
+    const clears = Array.from(container.querySelectorAll("button")).filter((button) => button.textContent?.trim() === "Clear");
+    expect(clears.length).toBeGreaterThan(0);
+    expect(clears.every((button) => button.disabled)).toBe(true);
+    const cardAssociates = Array.from(container.querySelectorAll("article button")).filter(
+      (button) => button.textContent?.trim() === "Associate"
+    ) as HTMLButtonElement[];
+    expect(cardAssociates).toHaveLength(3);
+    expect(cardAssociates.every((button) => button.disabled)).toBe(true);
+
+    await act(async () => {
+      release();
+    });
+    await settle();
+    expect(ticked()).toEqual([]);
+    expect(cardAssociates.every((button) => !button.disabled)).toBe(true);
+  });
+
+  it("a lost connection on the reload after an action keeps the files already shown", async () => {
+    await openGallery();
+    await click(tick("a.png"));
+    const aspect = container.querySelector<HTMLSelectElement>('select[aria-label="Aspect"]')!;
+    await choose(aspect, Array.from(aspect.options).find((entry) => entry.value !== "")!.value);
+    server.listBroken = true;
+    await click(actionButton("Edit"));
+
+    expect(stripText()).toContain('Updated metadata for "a.png".');
+    expect(container.querySelectorAll("article")).toHaveLength(3);
+    expect(container.textContent).not.toContain("No media found yet.");
+  });
+
+  it("associate: an older all-polls answer never replaces the chosen category's list", async () => {
+    await openGallery();
+    let release: () => void = () => undefined;
+    server.holdAllPolls = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await click(tick("a.png"));
+    await click(tick("b.png"));
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+    await act(async () => {
+      release();
+    });
+    await settle();
+
+    const options = Array.from(container.querySelectorAll(".admin-gallery-associate-option")).map((option) => option.textContent ?? "");
+    expect(options).toHaveLength(3);
+    expect(options.some((text) => text.includes("Other?"))).toBe(false);
   });
 });

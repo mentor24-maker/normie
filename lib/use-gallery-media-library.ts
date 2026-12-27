@@ -23,7 +23,10 @@ export function useGalleryMediaLibrary(options?: {
   syncOnFirstLoad?: boolean;
   /** When set (e.g. bulk edit), list queries use these filters instead of live category/type/aspect. */
   listQueryFilters?: GalleryMediaFilters | null;
+  /** A failed reload of the same query keeps the files already shown (a lost connection must not look like a deletion). */
+  keepListOnSameQueryError?: boolean;
 }) {
+  const keepListOnSameQueryError = options?.keepListOnSameQueryError ?? false;
   const enabled = options?.enabled ?? true;
   const [media, setMedia] = useState<AdminMediaItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -34,6 +37,7 @@ export function useGalleryMediaLibrary(options?: {
   const mediaRef = useRef<AdminMediaItem[]>([]);
   const hasSyncedIndexRef = useRef(false);
   const latestLoadRef = useRef(0);
+  const loadedQueryKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     mediaRef.current = media;
@@ -60,6 +64,7 @@ export function useGalleryMediaLibrary(options?: {
       const offset = loadOptions?.append ? mediaRef.current.length : 0;
       const query = galleryFiltersToQueryParams(activeFilters, { offset });
       const search = buildGalleryMediaSearchParams(query, { sync: loadOptions?.sync });
+      const queryKey = buildGalleryMediaSearchParams(galleryFiltersToQueryParams(activeFilters, { offset: 0 })).toString();
 
       const loadId = latestLoadRef.current + 1;
       latestLoadRef.current = loadId;
@@ -83,6 +88,9 @@ export function useGalleryMediaLibrary(options?: {
         }
 
         const nextMedia = data.media ?? [];
+        if (!loadOptions?.append) {
+          loadedQueryKeyRef.current = queryKey;
+        }
         setMedia(loadOptions?.append ? (current) => [...current, ...nextMedia] : nextMedia);
         setTotal(data.total ?? nextMedia.length);
       } catch (loadError) {
@@ -91,7 +99,7 @@ export function useGalleryMediaLibrary(options?: {
         }
 
         setLoadError(loadError instanceof Error ? loadError.message : "Failed to load media library.");
-        if (!loadOptions?.append) {
+        if (!loadOptions?.append && !(keepListOnSameQueryError && queryKey === loadedQueryKeyRef.current)) {
           setMedia([]);
           setTotal(0);
         }
@@ -104,6 +112,7 @@ export function useGalleryMediaLibrary(options?: {
     [
       debouncedFilename,
       enabled,
+      keepListOnSameQueryError,
       filters.aspect,
       filters.extension,
       filters.kind,

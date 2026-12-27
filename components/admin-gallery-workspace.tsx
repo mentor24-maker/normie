@@ -76,6 +76,7 @@ export function AdminGalleryWorkspace() {
   const [isBulkEditing, setIsBulkEditing] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [isBulkAssociating, setIsBulkAssociating] = useState(false);
+  const [isSingleAssociating, setIsSingleAssociating] = useState(false);
   const associateWrapRef = useRef<HTMLDivElement | null>(null);
   const bulkAssociateWrapRef = useRef<HTMLDivElement | null>(null);
   const generateWrapRef = useRef<HTMLDivElement | null>(null);
@@ -121,6 +122,7 @@ export function AdminGalleryWorkspace() {
     loadError
   } = useGalleryMediaLibrary({
     syncOnFirstLoad: true,
+    keepListOnSameQueryError: true,
     listQueryFilters: listFiltersSnapshot
   });
 
@@ -179,7 +181,7 @@ export function AdminGalleryWorkspace() {
     setSelectedStorageNames(next);
   }
 
-  const selectionBusy = isResolvingBulkSelection || isBulkEditing || isBulkDeleting || isBulkAssociating;
+  const selectionBusy = isResolvingBulkSelection || isBulkEditing || isBulkDeleting || isBulkAssociating || isSingleAssociating;
 
   /** After a group action: the files it could not do stay ticked, and every other tick goes. */
   function keepOnlyTicked(stillTicked: string[]) {
@@ -213,6 +215,7 @@ export function AdminGalleryWorkspace() {
         next.delete(storageName);
 
         if (next.size === 0) {
+          linkedPollIdsRef.current = new Set();
           setListFiltersSnapshot(null);
           setBulkTargets(EMPTY_GALLERY_MEDIA_BULK_TARGETS);
         }
@@ -390,6 +393,10 @@ export function AdminGalleryWorkspace() {
   }
 
   function handleClearFilters() {
+    if (selectionBusy) {
+      return;
+    }
+
     clearBulkSelection();
     clearFilters();
   }
@@ -543,6 +550,7 @@ export function AdminGalleryWorkspace() {
         >
           <button
             className="btn"
+            disabled={selectionBusy}
             onClick={() => {
               setGenerateTarget(null);
               setBulkAssociateOpen(false);
@@ -558,7 +566,7 @@ export function AdminGalleryWorkspace() {
                 setAssociateStorageName(null);
                 void loadMedia();
               }}
-              onBusyChange={setIsBulkAssociating}
+              onBusyChange={setIsSingleAssociating}
               onClose={() => setAssociateStorageName(null)}
               storageNames={[storageName]}
             />
@@ -733,6 +741,7 @@ export function AdminGalleryWorkspace() {
           onChange={setFilters}
           onCheckAllChange={(checked) => void handleCheckAllChange(checked)}
           onClear={handleClearFilters}
+          clearDisabled={selectionBusy}
           selectedCount={selectedCount}
           selectedStorageNamesInOrder={selectedStorageNamesInOrder}
           showFiltersHeading
