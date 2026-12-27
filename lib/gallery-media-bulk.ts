@@ -94,6 +94,37 @@ export async function fetchAllGalleryMediaMatching(
   return collected;
 }
 
+/** One file the server refused, with the server's words about it. `storageName` is null when the line names no chosen file. */
+export type GalleryBulkRefusal = {
+  storageName: string | null;
+  message: string;
+};
+
+/**
+ * Reads the server's `failures` lines ("<file>: <why>") back into one refusal
+ * per file, so each can be said on its own. A line is matched to the longest
+ * chosen file name it starts with.
+ */
+export function splitGalleryBulkFailures(storageNames: string[], failures: string[]): GalleryBulkRefusal[] {
+  const byLength = [...storageNames].sort((a, b) => b.length - a.length);
+
+  return failures.map((line) => {
+    const owner = byLength.find((name) => line.startsWith(`${name}: `));
+
+    return owner
+      ? { storageName: owner, message: line.slice(owner.length + 2).trim() }
+      : { storageName: null, message: line.trim() };
+  });
+}
+
+/** Names the files an action touched, five at most: `"a.png", "b.png" and 3 more`. */
+export function describeGalleryFiles(names: string[]): string {
+  const shown = names.slice(0, 5).map((name) => `"${name}"`);
+  const hidden = names.length - shown.length;
+
+  return shown.join(", ") + (hidden > 0 ? `${shown.length > 0 ? " and " : ""}${hidden} more` : "");
+}
+
 export async function bulkUpdateGalleryMediaMetadata(
   storageNames: string[],
   patch: {
@@ -102,13 +133,13 @@ export async function bulkUpdateGalleryMediaMetadata(
     aspect?: GalleryMediaAspect;
     badge?: boolean;
   }
-): Promise<{ updated: number }> {
+): Promise<{ updated: number; failures: string[] }> {
   const response = await fetch("/api/admin/media/bulk", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ storageNames, ...patch })
   });
-  const data = await readAdminJson<{ error?: string; updated?: number }>(
+  const data = await readAdminJson<{ error?: string; updated?: number; failures?: string[] }>(
     response,
     "Failed to bulk update gallery media."
   );
@@ -117,16 +148,21 @@ export async function bulkUpdateGalleryMediaMetadata(
     throw new Error(data.error ?? "Failed to bulk update gallery media.");
   }
 
-  return { updated: data.updated ?? storageNames.length };
+  const failures = data.failures ?? [];
+
+  return { updated: data.updated ?? storageNames.length - failures.length, failures };
 }
 
-export async function bulkDeleteGalleryMedia(storageNames: string[]): Promise<{ deleted: number }> {
+/** A partial delete is not an error: the files the server kept come back as `failures`. */
+export async function bulkDeleteGalleryMedia(
+  storageNames: string[]
+): Promise<{ deleted: number; failures: string[] }> {
   const response = await fetch("/api/admin/media/bulk", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ storageNames })
   });
-  const data = await readAdminJson<{ error?: string; deleted?: number; warning?: string }>(
+  const data = await readAdminJson<{ error?: string; deleted?: number; warning?: string; failures?: string[] }>(
     response,
     "Failed to delete gallery media."
   );
@@ -135,9 +171,7 @@ export async function bulkDeleteGalleryMedia(storageNames: string[]): Promise<{ 
     throw new Error(data.error ?? "Failed to delete gallery media.");
   }
 
-  if (data.warning) {
-    throw new Error(data.warning);
-  }
+  const failures = data.failures ?? (data.warning ? [data.warning] : []);
 
-  return { deleted: data.deleted ?? storageNames.length };
+  return { deleted: data.deleted ?? storageNames.length - failures.length, failures };
 }

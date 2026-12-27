@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
+import { useAdminReporter } from "@/components/admin-message-strip";
 import { readAdminJson } from "@/lib/admin-fetch";
-import { bulkUpdateGalleryMediaMetadata } from "@/lib/gallery-media-bulk";
+import {
+  bulkUpdateGalleryMediaMetadata,
+  describeGalleryFiles,
+  splitGalleryBulkFailures
+} from "@/lib/gallery-media-bulk";
 import { sortPollCategoryNames } from "@/lib/load-poll-category-catalog";
 import { usePollCategoryCatalog } from "@/lib/use-poll-category-catalog";
 
@@ -16,9 +21,11 @@ type PollPickerRow = {
 
 type GalleryPollAssociateMenuProps = {
   storageNames: string[];
-  onAssociated: (message: string) => void;
-  onError: (message: string) => void;
+  /** Done (in full or in part). Gets the files that were not associated, so they stay ticked. */
+  onAssociated: (stillTicked: string[]) => void;
   onClose: () => void;
+  /** True while a group of files is being associated, so the screen can lock its ticks. */
+  onBusyChange?: (busy: boolean) => void;
 };
 
 async function associateStorageWithPoll(storageName: string, pollId: string): Promise<PollPickerRow> {
@@ -49,9 +56,10 @@ async function associateStorageWithPoll(storageName: string, pollId: string): Pr
 export function GalleryPollAssociateMenu({
   storageNames,
   onAssociated,
-  onError,
-  onClose
+  onClose,
+  onBusyChange
 }: GalleryPollAssociateMenuProps) {
+  const reporter = useAdminReporter("gallery");
   const listId = useId();
   const isBulk = storageNames.length > 1;
   const [questionFilter, setQuestionFilter] = useState("");
@@ -85,6 +93,7 @@ export function GalleryPollAssociateMenu({
 
   async function loadPolls(nextQuestion: string, nextCategory: string) {
     setIsLoading(true);
+    reporter.begin("associate:polls");
 
     try {
       const params = new URLSearchParams();
@@ -112,7 +121,7 @@ export function GalleryPollAssociateMenu({
 
       setPolls(data.polls ?? []);
     } catch (loadError) {
-      onError(loadError instanceof Error ? loadError.message : "Failed to load polls.");
+      reporter.fail("associate:polls", loadError instanceof Error ? loadError.message : "Failed to load polls.");
       setPolls([]);
     } finally {
       setIsLoading(false);
@@ -167,15 +176,22 @@ export function GalleryPollAssociateMenu({
       return;
     }
 
+    const action = `associate:${storageName}`;
+
     setIsSaving(true);
+    reporter.begin(action);
 
     try {
       await associateStorageWithPoll(storageName, selectedPoll.id);
-      onAssociated(`Associated ${storageName} with “${selectedPoll.question}”.`);
+      reporter.success(action, `Associated ${storageName} with “${selectedPoll.question}”.`);
+      onAssociated([]);
       onClose();
     } catch (associateError) {
-      onError(
-        associateError instanceof Error ? associateError.message : "Failed to associate gallery media with poll."
+      reporter.fail(
+        action,
+        `Could not associate ${storageName}: ${
+          associateError instanceof Error ? associateError.message : "Failed to associate gallery media with poll."
+        }`
       );
     } finally {
       setIsSaving(false);
@@ -185,73 +201,87 @@ export function GalleryPollAssociateMenu({
   async function associateAllWithCategory() {
     const category = categoryFilter.trim();
 
+    reporter.begin("associate");
+
     if (!category) {
-      onError("Choose a category before associating all selected files.");
+      reporter.fail("associate", "Choose a category before associating all selected files.");
       return;
     }
 
     if (polls.length === 0) {
-      onError(`No polls found in ${category}.`);
+      reporter.fail("associate", `No polls found in ${category}.`);
       return;
     }
 
+    // Trying again clears what each chosen file said the last time.
+    for (const storageName of storageNames) {
+      reporter.begin(`associate:${storageName}`);
+    }
+
     setIsAssociatingAll(true);
+    onBusyChange?.(true);
 
     try {
       const pairCount = Math.min(storageNames.length, polls.length);
-      const failures: string[] = [];
+      const associated: string[] = [];
+      const stillTicked: string[] = [];
 
       for (let index = 0; index < pairCount; index += 1) {
         const storageName = storageNames[index];
-        const poll = polls[index];
 
         try {
-          await associateStorageWithPoll(storageName, poll.id);
+          await associateStorageWithPoll(storageName, polls[index].id);
+          associated.push(storageName);
         } catch (error) {
-          failures.push(
-            `${storageName}: ${error instanceof Error ? error.message : "Association failed."}`
+          stillTicked.push(storageName);
+          reporter.fail(
+            `associate:${storageName}`,
+            `Could not associate ${storageName}: ${error instanceof Error ? error.message : "Association failed."}`
           );
         }
       }
 
-      await bulkUpdateGalleryMediaMetadata(storageNames, { media_category: category });
-
-      if (pairCount === 0) {
-        throw new Error("No files or polls available to associate.");
+      // Files with no poll left to take them are named, and stay ticked.
+      for (const storageName of storageNames.slice(pairCount)) {
+        stillTicked.push(storageName);
+        reporter.fail(
+          `associate:${storageName}`,
+          `Could not associate ${storageName}: there is no poll left in ${category} for it.`
+        );
       }
 
-      if (failures.length === pairCount) {
-        throw new Error(failures[0] ?? "Failed to associate gallery media with polls.");
+      if (associated.length > 0) {
+        try {
+          const { failures } = await bulkUpdateGalleryMediaMetadata(associated, { media_category: category });
+
+          for (const refusal of splitGalleryBulkFailures(associated, failures)) {
+            const target = refusal.storageName ?? "a file";
+            reporter.fail(
+              `associate:${refusal.storageName ?? "category"}`,
+              `Associated ${target}, but could not set its category to ${category}: ${refusal.message}`
+            );
+          }
+        } catch (categoryError) {
+          reporter.fail(
+            "associate:category",
+            `Associated ${describeGalleryFiles(associated)}, but could not set their category to ${category}: ${
+              categoryError instanceof Error ? categoryError.message : "Failed to update gallery media."
+            }`
+          );
+        }
+
+        const extraPolls = polls.length - pairCount;
+        reporter.success(
+          "associate",
+          `Associated ${describeGalleryFiles(associated)} with ${category} polls${
+            extraPolls > 0 ? `; ${extraPolls} poll${extraPolls === 1 ? "" : "s"} had no file assigned` : ""
+          }.`
+        );
+        onAssociated(stillTicked);
       }
-
-      const extraFiles = storageNames.length - pairCount;
-      const extraPolls = polls.length - pairCount;
-      const parts = [
-        `Associated ${pairCount - failures.length} file${pairCount - failures.length === 1 ? "" : "s"} with ${category} polls`
-      ];
-
-      if (extraFiles > 0) {
-        parts.push(`${extraFiles} extra file${extraFiles === 1 ? "" : "s"} had no matching poll`);
-      }
-
-      if (extraPolls > 0) {
-        parts.push(`${extraPolls} poll${extraPolls === 1 ? "" : "s"} had no file assigned`);
-      }
-
-      if (failures.length > 0) {
-        parts.push(`${failures.length} failed`);
-      }
-
-      onAssociated(`${parts.join("; ")}.`);
-      onClose();
-    } catch (associateError) {
-      onError(
-        associateError instanceof Error
-          ? associateError.message
-          : "Failed to associate selected gallery media."
-      );
     } finally {
       setIsAssociatingAll(false);
+      onBusyChange?.(false);
     }
   }
 

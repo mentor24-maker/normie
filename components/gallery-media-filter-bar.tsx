@@ -39,8 +39,8 @@ type GalleryMediaFilterBarProps = {
   onBulkEdit?: () => void;
   onBulkDelete?: () => void;
   onBulkAssociateToggle?: () => void;
-  onBulkAssociated?: (message: string) => void;
-  onBulkAssociateError?: (message: string) => void;
+  onBulkAssociated?: (stillTicked: string[]) => void;
+  onBulkAssociateBusyChange?: (busy: boolean) => void;
   bulkAssociateOpen?: boolean;
   bulkAssociateDisabled?: boolean;
   bulkAssociateWrapRef?: RefObject<HTMLDivElement | null>;
@@ -149,7 +149,7 @@ export function GalleryMediaFilterBar({
   onBulkDelete,
   onBulkAssociateToggle,
   onBulkAssociated,
-  onBulkAssociateError,
+  onBulkAssociateBusyChange,
   bulkAssociateOpen = false,
   bulkAssociateDisabled = false,
   bulkAssociateWrapRef,
@@ -439,11 +439,11 @@ export function GalleryMediaFilterBar({
               >
                 Associate
               </button>
-              {bulkAssociateOpen && onBulkAssociated && onBulkAssociateError ? (
+              {bulkAssociateOpen && onBulkAssociated ? (
                 <GalleryPollAssociateMenu
                   onAssociated={onBulkAssociated}
                   onClose={onBulkAssociateToggle}
-                  onError={onBulkAssociateError}
+                  onBusyChange={onBulkAssociateBusyChange}
                   storageNames={selectedStorageNamesInOrder}
                 />
               ) : null}
@@ -518,11 +518,11 @@ export function GalleryMediaFilterBar({
               >
                 Associate
               </button>
-              {bulkAssociateOpen && onBulkAssociated && onBulkAssociateError ? (
+              {bulkAssociateOpen && onBulkAssociated ? (
                 <GalleryPollAssociateMenu
                   onAssociated={onBulkAssociated}
                   onClose={onBulkAssociateToggle}
-                  onError={onBulkAssociateError}
+                  onBusyChange={onBulkAssociateBusyChange}
                   storageNames={selectedStorageNamesInOrder}
                 />
               ) : null}

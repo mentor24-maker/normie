@@ -1,0 +1,315 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AdminGalleryWorkspace } from "@/components/admin-gallery-workspace";
+import { AdminMessageProvider } from "@/components/admin-message-strip";
+import { clearPollCategoryCatalogCache } from "@/lib/poll-category-catalog-client";
+
+/**
+ * The real Gallery screen, drawn with the real strip, every network call faked
+ * and the files and polls made up. Each action is refused for some of three
+ * files, then tried again and works; what is left on the page is checked.
+ */
+
+const FILES = ["a.png", "b.png", "c.png"];
+
+type Server = {
+  refuseEdit: Set<string>;
+  refuseDelete: Set<string>;
+  refuseAssociate: Set<string>;
+  /** Files still in the library. */
+  present: Set<string>;
+  polls: { id: string; category: string; question: string; order_index: number; image_url: string }[];
+  calls: { method: string; url: string; body: unknown }[];
+};
+
+let container: HTMLDivElement;
+let root: Root;
+let server: Server;
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+function pollsFor(count: number): Server["polls"] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `poll-${index + 1}`,
+    category: "Pets",
+    question: `Question ${index + 1}?`,
+    order_index: index + 1,
+    image_url: ""
+  }));
+}
+
+function installServer(pollCount = 3): void {
+  server = {
+    refuseEdit: new Set(),
+    refuseDelete: new Set(),
+    refuseAssociate: new Set(),
+    present: new Set(FILES),
+    polls: pollsFor(pollCount),
+    calls: []
+  };
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+      server.calls.push({ method, url, body });
+
+      if (url.startsWith("/api/polls/categories")) {
+        return json({ data: { categories: [{ name: "Pets", slug: "pets" }] } });
+      }
+
+      if (url.startsWith("/api/admin/polls/picker")) {
+        return json({ polls: server.polls });
+      }
+
+      if (url === "/api/admin/gallery/associate") {
+        return server.refuseAssociate.has(body.storageName)
+          ? json({ error: "The poll is full." }, 500)
+          : json({ poll: server.polls[0] });
+      }
+
+      if (url === "/api/admin/media/bulk") {
+        const names = (body.storageNames as string[]) ?? [];
+        const refused = names.filter((name) => (method === "DELETE" ? server.refuseDelete : server.refuseEdit).has(name));
+        const worked = names.filter((name) => !refused.includes(name));
+        const failures = refused.map((name) => `${name}: Storage said no.`);
+
+        if (method === "DELETE") {
+          worked.forEach((name) => server.present.delete(name));
+          return json({
+            deleted: worked.length,
+            ...(failures.length > 0 ? { warning: `${failures.length} of ${names.length} deletes failed.`, failures } : {})
+          });
+        }
+
+        return json({
+          updated: worked.length,
+          ...(failures.length > 0 ? { warning: `${failures.length} of ${names.length} updates failed.`, failures } : {})
+        });
+      }
+
+      if (url.startsWith("/api/admin/media")) {
+        const media = FILES.filter((name) => server.present.has(name)).map((name) => ({
+          name,
+          path: `/gallery/${name}`,
+          directory: "gallery",
+          kind: "image",
+          extension: ".png",
+          storageName: name
+        }));
+        return json({ media, total: media.length });
+      }
+
+      return json({});
+    })
+  );
+}
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.localStorage.clear();
+  clearPollCategoryCatalogCache();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function settle(): Promise<void> {
+  await act(async () => {
+    for (let turn = 0; turn < 12; turn += 1) {
+      await Promise.resolve();
+    }
+  });
+}
+
+async function click(element: Element | null): Promise<void> {
+  expect(element).not.toBeNull();
+  await act(async () => {
+    (element as HTMLElement).click();
+  });
+  await settle();
+}
+
+async function choose(select: HTMLSelectElement | null, value: string): Promise<void> {
+  expect(select).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!;
+    setter.call(select, value);
+    select!.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await settle();
+}
+
+function buttonNamed(text: string, within: ParentNode = container): HTMLButtonElement | null {
+  return Array.from(within.querySelectorAll("button")).find((button) => button.textContent?.trim() === text) ?? null;
+}
+
+function actionButton(text: string): HTMLButtonElement | null {
+  return buttonNamed(text, container.querySelector(".admin-gallery-filter-actions-column") ?? container);
+}
+
+function tick(name: string): HTMLInputElement {
+  return container.querySelector<HTMLInputElement>(`input[aria-label="Select ${name}"]`)!;
+}
+
+function ticked(): string[] {
+  return FILES.filter((name) => tick(name)?.checked);
+}
+
+function errorsOnPage(): string[] {
+  return [
+    ...Array.from(container.querySelectorAll(".admin-message-strip-error .admin-message-strip-text")),
+    ...Array.from(container.querySelectorAll(".admin-result-displaced-text"))
+  ]
+    .map((element) => element.textContent ?? "")
+    .sort();
+}
+
+function stripText(): string {
+  return container.querySelector(".admin-message-strip")?.textContent ?? "";
+}
+
+async function openGallery(pollCount = 3): Promise<void> {
+  installServer(pollCount);
+  await act(async () => {
+    root.render(createElement(AdminMessageProvider, null, createElement(AdminGalleryWorkspace)));
+  });
+  await settle();
+  expect(container.querySelectorAll('article input[type="checkbox"]')).toHaveLength(3);
+}
+
+async function tickAll(): Promise<void> {
+  for (const name of FILES) {
+    await click(tick(name));
+  }
+  expect(ticked()).toEqual(FILES);
+}
+
+describe("the Gallery's group actions say what happened to each file", () => {
+  it("edit: two of three refused, each named alone and left ticked; the second try works and leaves no red line", async () => {
+    await openGallery();
+    server.refuseEdit = new Set(["b.png", "c.png"]);
+    await tickAll();
+    const aspect = container.querySelector<HTMLSelectElement>('select[aria-label="Aspect"]')!;
+    const option = Array.from(aspect.options).find((entry) => entry.value !== "")!;
+    await choose(aspect, option.value);
+
+    await click(actionButton("Edit"));
+    expect(errorsOnPage()).toEqual([
+      'Could not update file "b.png": Storage said no.',
+      'Could not update file "c.png": Storage said no.'
+    ]);
+    expect(stripText()).toContain('Updated metadata for "a.png".');
+    expect(ticked()).toEqual(["b.png", "c.png"]);
+
+    server.refuseEdit = new Set();
+    await click(actionButton("Edit"));
+    expect(errorsOnPage()).toEqual([]);
+    expect(stripText()).toContain('Updated metadata for "b.png", "c.png".');
+    expect(ticked()).toEqual([]);
+  });
+
+  it("delete: one of three refused is named alone and stays ticked; the second try works and leaves no red line", async () => {
+    await openGallery();
+    server.refuseDelete = new Set(["c.png"]);
+    await tickAll();
+
+    await click(actionButton("Delete"));
+    await click(buttonNamed("Delete Files", document.body));
+    expect(errorsOnPage()).toEqual(['Could not delete file "c.png": Storage said no.']);
+    expect(stripText()).toContain('Deleted "a.png", "b.png" from the gallery.');
+    expect(Array.from(container.querySelectorAll("article")).map((card) => card.getAttribute("data-gallery-storage-name"))).toEqual(["c.png"]);
+    expect(tick("c.png").checked).toBe(true);
+
+    server.refuseDelete = new Set();
+    await click(actionButton("Delete"));
+    await click(buttonNamed("Delete File", document.body));
+    expect(errorsOnPage()).toEqual([]);
+    expect(stripText()).toContain('Deleted "c.png" from the gallery.');
+    expect(container.querySelectorAll("article")).toHaveLength(0);
+  });
+
+  it("associate: refused files and files with no poll are named and stay ticked, the popup closes, and a second try leaves no red line", async () => {
+    // Two polls for three files: c.png has no poll. a.png is refused by the server.
+    await openGallery(2);
+    server.refuseAssociate = new Set(["a.png"]);
+    await tickAll();
+
+    await click(actionButton("Associate"));
+    const category = container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]')!;
+    await choose(category, "Pets");
+    await click(buttonNamed("Associate All (3)"));
+
+    expect(errorsOnPage()).toEqual([
+      "Could not associate a.png: The poll is full.",
+      "Could not associate c.png: there is no poll left in Pets for it."
+    ]);
+    expect(stripText()).toContain('Associated "b.png" with Pets polls.');
+    expect(ticked()).toEqual(["a.png", "c.png"]);
+    // A part success closes the popup.
+    expect(container.querySelector(".admin-gallery-associate-menu")).toBeNull();
+
+    // Second try with only the two left: a.png is accepted now, and each has a poll.
+    server.refuseAssociate = new Set();
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+    await click(buttonNamed("Associate All (2)"));
+    expect(errorsOnPage()).toEqual([]);
+    expect(stripText()).toContain('Associated "a.png", "c.png" with Pets polls.');
+    expect(ticked()).toEqual([]);
+    expect(container.querySelector(".admin-gallery-associate-menu")).toBeNull();
+  });
+
+  it("associate: the ticks are locked while it runs and the popup stays open when every file is refused", async () => {
+    await openGallery();
+    server.refuseAssociate = new Set(FILES);
+    await tickAll();
+    await click(actionButton("Associate"));
+    await choose(container.querySelector<HTMLSelectElement>('.admin-gallery-associate-menu select[aria-label="Filter polls by category"]'), "Pets");
+
+    // Hold the server's answer so the action is still running.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const original = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init?: RequestInit) => {
+        if (String(input) === "/api/admin/gallery/associate") {
+          await held;
+        }
+        return original(input, init);
+      })
+    );
+
+    await act(async () => {
+      buttonNamed("Associate All (3)")!.click();
+    });
+    await settle();
+    expect(tick("a.png").disabled).toBe(true);
+    expect(ticked()).toEqual(FILES);
+
+    await act(async () => {
+      release();
+    });
+    await settle();
+    expect(tick("a.png").disabled).toBe(false);
+    expect(ticked()).toEqual(FILES);
+    expect(errorsOnPage()).toHaveLength(3);
+    expect(container.querySelector(".admin-gallery-associate-menu")).not.toBeNull();
+  });
+});
