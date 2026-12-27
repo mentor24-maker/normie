@@ -221,7 +221,7 @@ export function GalleryMediaFilterBar({
           <span className="admin-gallery-filter-label admin-gallery-filter-poll-label">Poll</span>
           <span className="admin-gallery-filter-checkbox-wrap">
             <input
-              aria-label="Show only gallery files linked to a poll"
+              aria-label="Show Only Gallery Files Linked to a Poll"
               checked={filters.requirePoll}
               disabled={bulkEditActive}
               onChange={(event) =>

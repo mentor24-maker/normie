@@ -1325,7 +1325,7 @@ export function AdminBlogWorkspace() {
       {paintTarget ? (
         <div className="admin-blog-paint-overlay" onClick={() => setPaintTarget(null)} role="presentation">
           <div
-            aria-label={`${paintTarget.label} selector`}
+            aria-label={`${paintTarget.label} Selector`}
             aria-modal="true"
             className="admin-blog-paint-modal"
             onClick={(event) => event.stopPropagation()}

@@ -133,7 +133,7 @@ export function AdminBlogTaxonomyList({
     const confirmed = await confirm({
       title: `Delete ${selectedCount} selected ${noun}?`,
       message: names.length > 0 ? `${names.join(", ")}. This cannot be undone.` : "This cannot be undone.",
-      confirmLabel: `Delete ${selectedCount === 1 ? label : `${label}s`}`,
+      confirmLabel: `Delete ${(selectedCount === 1 ? label : `${label}s`).replace(/^./, (first) => first.toUpperCase())}`,
       tone: "danger"
     });
 

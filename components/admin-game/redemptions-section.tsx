@@ -679,7 +679,7 @@ export function RedemptionsSection({
                   >
                     <td>
                       <input
-                        aria-label={`Select reward ${reward.name}`}
+                        aria-label={`Select Reward ${reward.name}`}
                         checked={selectedRewardIds.includes(reward.id)}
                         disabled={isSaving}
                         onChange={(event) => toggleRewardSelection(reward.id, event.target.checked)}

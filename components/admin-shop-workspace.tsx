@@ -150,7 +150,7 @@ function ProductImageCell({
 
   return (
     <button
-      aria-label={`View full image for ${productName}`}
+      aria-label={`View Full Image for ${productName}`}
       className="admin-product-thumb-button"
       onClick={() => onPreview({ url: normalizedUrl, alt: productName })}
       type="button"
@@ -179,7 +179,7 @@ function AdminImagePreviewModal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={`${preview.alt} preview`}
+        aria-label={`${preview.alt} Preview`}
       >
         <div className="admin-image-preview-header">
           <strong>{preview.alt}</strong>

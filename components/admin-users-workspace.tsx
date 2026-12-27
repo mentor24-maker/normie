@@ -566,7 +566,7 @@ export function AdminUsersWorkspace({
           </label>
           {directoryKind === "team" || selectedUserId === "" ? (
             <label className="field">
-              <span>{selectedUserId ? "New password (optional)" : "Password"}</span>
+              <span>{selectedUserId ? "New Password (Optional)" : "Password"}</span>
               <input
                 type="password"
                 value={form.password}

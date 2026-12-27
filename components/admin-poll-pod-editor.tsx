@@ -68,10 +68,10 @@ function AnswerAbRow({
     <div className="admin-poll-ab-row">
       {columnA}
       <button
-        aria-label="Copy button A value to button B"
+        aria-label="Copy Button A Value to Button B"
         className="btn btn-icon"
         onClick={onCopyBFromA}
-        title="Copy button A value to button B"
+        title="Copy Button A Value to Button B"
         type="button"
       >
         &gt;&gt;
@@ -307,7 +307,7 @@ export function PollPodLayoutFields({
         value={layout.headerDropShadowColor}
       />
       <label className="field">
-        <span>Shadow opacity (%)</span>
+        <span>Shadow Opacity (%)</span>
         <input
           max={100}
           min={0}

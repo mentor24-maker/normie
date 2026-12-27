@@ -182,10 +182,10 @@ export function AdminPollSettingsForm() {
             </select>
           </label>
           <button className="btn" onClick={() => applyClone("layout")} type="button">
-            Copy layout &gt;&gt;
+            Copy Layout &gt;&gt;
           </button>
           <button className="btn" onClick={() => applyClone("all")} type="button">
-            Copy all &gt;&gt;
+            Copy All &gt;&gt;
           </button>
         </div>
 

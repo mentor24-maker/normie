@@ -87,7 +87,7 @@ export function RewardStyleColumn({
       <h3>{title}</h3>
       <div className="admin-game-reward-disc-live-preview">
         <RewardDiscPreview
-          ariaLabel={`${title} preview`}
+          ariaLabel={`${title} Preview`}
           className={previewClassName}
           isEarned
           visual={previewVisual}
@@ -165,7 +165,7 @@ export function RewardStyleColumn({
       ) : null}
       <BuilderSettingRow fullWidth label="Background">
         <input
-          aria-label={`${title} background color`}
+          aria-label={`${title} Background Color`}
           type="color"
           value={normalizeBuilderHexColor(values.visualColor, DEFAULT_BADGE_BACKGROUND_COLOR)}
           onChange={(event) => onChange({ ...values, visualColor: event.target.value })}

@@ -41,3 +41,7 @@ side by side with the site as it was before this series and match.
 and what checks it. Nothing on the public site, the portal or the page builder
 changed. The unused styles that are not named for the admin are listed in the
 pull request for a ticket of their own.
+
+### Second send-back: the last Title Case words
+
+The second review found a few more admin words still in lower case: `Copy layout >>`, `Copy all >>`, `Shadow opacity (%)`, `Copy button A value to button B`, `New password (optional)`, the red button in the delete-topics question, and several names that end in a filled-in part (`Select reward ...`, `View full image for ...`, `Prompt for question ...`). All are now in Title Case, and a few more of the same kind found by the stricter check (preview, selector and background colour names, the Gallery's linked-to-a-poll checkbox). A new test reads what the first check skipped, and it failed on every one of these before they were fixed. The rule table in `docs/ALPHIRE_UX.md` now says so, and no longer claims the first browser walk proved the rule.

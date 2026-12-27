@@ -123,6 +123,53 @@ describe("admin tables", () => {
     expect(found).toEqual([]);
   });
 
+  // Placeholder hints and one status sentence: running text, not a label or button.
+  const HINTS_AND_STATUS_LINES = new Set([
+    "No holder data loaded",
+    "Explain how voting works",
+    "Promotion or announcement copy",
+    "Leave blank to keep current password",
+    "At least 8 characters"
+  ]);
+
+  it("also catches the words the first Title Case check skips: arrows, percent signs, long labels, either side of a choice, backtick names and confirm buttons", () => {
+    const files = [
+      ...readdirSync(path.join(ROOT, "components")).filter((name) => /^(admin-.+|gallery-.+)\.tsx$/.test(name)).map((name) => `components/${name}`),
+      ...readdirSync(path.join(ROOT, "components/admin-game")).filter((name) => name.endsWith(".tsx")).map((name) => `components/admin-game/${name}`)
+    ];
+    const found: string[] = [];
+    for (const file of files) {
+      const source = read(file);
+      const texts = [
+        ...[...source.matchAll(/\b(?:aria-label|title|label|confirmLabel)="([^"{}]+)"/g)].map((match) => match[1]),
+        ...[...source.matchAll(/confirmLabel:\s*"([^"]+)"/g)].map((match) => match[1]),
+        ...[...source.matchAll(/\?\s*"([^"]+)"\s*:\s*"([^"]+)"/g)].flatMap((match) => [match[1], match[2]]),
+        ...[...source.matchAll(/\b(?:aria-label|title|label|confirmLabel)[=:]\s*\{?\s*`([^`]+)`/g)].map((match) =>
+          match[1].replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, "Name")
+        ),
+        ...[...source.matchAll(/>\s*([A-Za-z][^<>{}\n]*?)\s*<\//g)].map((match) => match[1]),
+        ...[...source.matchAll(/>\s*\n\s*([A-Z][^<>{}\n]*?)\s*\n\s*<\//g)].map((match) => match[1])
+      ].map((text) => text.replace(/&gt;/g, ">"));
+      for (const text of texts) {
+        const trimmed = text.trim();
+        if (
+          HINTS_AND_STATUS_LINES.has(trimmed) ||
+          trimmed.length === 0 ||
+          trimmed.length > 80 ||
+          !/^[A-Z][A-Za-z0-9 '&\-–/+()%>]*$/.test(trimmed) ||
+          /[.:;!?]$/.test(trimmed) ||
+          !trimmed.includes(" ")
+        ) {
+          continue;
+        }
+        for (const problem of titleCaseProblems(trimmed)) {
+          found.push(`${file}: "${trimmed}" (${problem})`);
+        }
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
   it("draws one table look: fixed heading, left-aligned, in a scrolling wrap", () => {
     const css = tablesCss();
     expect(css).toContain("var(--table-head-bg)");

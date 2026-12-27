@@ -145,12 +145,12 @@ describe("removing topics: only the refused ones are named, and a retry clears t
     await click(boxes()[0]);
     await click(boxes()[1]);
     await click(buttonNamed("Delete Selected (2)"));
-    await click(buttonNamed("Delete topics"));
+    await click(buttonNamed("Delete Topics"));
     expect(errorsOnPage()).toEqual(['Could not delete topic "Beta": In use.']);
     expect(boxes().map((box) => box.checked)).toEqual([false, true]);
 
     await click(buttonNamed("Delete Selected (1)"));
-    await click(buttonNamed("Delete topic"));
+    await click(buttonNamed("Delete Topic"));
     expect(errorsOnPage()).toEqual([]);
     expect(container.textContent).toContain('Topic "Beta" deleted.');
   });
@@ -369,7 +369,7 @@ describe("removing topics when one connection drops", () => {
     await click(boxes()[0]);
     await click(boxes()[1]);
     await click(buttonNamed("Delete Selected (2)"));
-    await click(buttonNamed("Delete topics"));
+    await click(buttonNamed("Delete Topics"));
     expect(errorsOnPage()).toEqual(['Could not delete topic "Beta": Failed to fetch']);
     expect(boxes().map((box) => box.checked)).toEqual([false, true]);
     expect(onChanged).toHaveBeenCalled();
