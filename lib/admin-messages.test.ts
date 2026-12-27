@@ -328,12 +328,10 @@ function adminScreenFiles(): string[] {
 
 // The strip itself draws the words when no strip is above it. The page builder
 // and the sign-in screen are not under the admin frame's strip.
-// The Gallery keeps its own notices until NO-24 moves it onto the strip.
 const OWN_RESULT_ALLOWED = new Set([
   "admin-message-strip.tsx",
   "admin-builder-editor.tsx",
-  "admin-login-screen.tsx",
-  "admin-gallery-workspace.tsx"
+  "admin-login-screen.tsx"
 ]);
 
 describe("every admin screen reports through the one strip", () => {

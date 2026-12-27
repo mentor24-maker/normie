@@ -41,6 +41,9 @@ type GalleryMediaFilterBarProps = {
   onBulkAssociateToggle?: () => void;
   onBulkAssociated?: (stillTicked: string[]) => void;
   onBulkAssociateBusyChange?: (busy: boolean) => void;
+  /** Polls already given to a file earlier in this selection; a retry skips them. */
+  linkedPollIds?: ReadonlySet<string>;
+  onPollsLinked?: (pollIds: string[]) => void;
   bulkAssociateOpen?: boolean;
   bulkAssociateDisabled?: boolean;
   bulkAssociateWrapRef?: RefObject<HTMLDivElement | null>;
@@ -150,6 +153,8 @@ export function GalleryMediaFilterBar({
   onBulkAssociateToggle,
   onBulkAssociated,
   onBulkAssociateBusyChange,
+  linkedPollIds,
+  onPollsLinked,
   bulkAssociateOpen = false,
   bulkAssociateDisabled = false,
   bulkAssociateWrapRef,
@@ -444,6 +449,8 @@ export function GalleryMediaFilterBar({
                   onAssociated={onBulkAssociated}
                   onClose={onBulkAssociateToggle}
                   onBusyChange={onBulkAssociateBusyChange}
+                  linkedPollIds={linkedPollIds}
+                  onPollsLinked={onPollsLinked}
                   storageNames={selectedStorageNamesInOrder}
                 />
               ) : null}
@@ -523,6 +530,8 @@ export function GalleryMediaFilterBar({
                   onAssociated={onBulkAssociated}
                   onClose={onBulkAssociateToggle}
                   onBusyChange={onBulkAssociateBusyChange}
+                  linkedPollIds={linkedPollIds}
+                  onPollsLinked={onPollsLinked}
                   storageNames={selectedStorageNamesInOrder}
                 />
               ) : null}

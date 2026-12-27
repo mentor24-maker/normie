@@ -341,9 +341,5 @@ export async function deleteGalleryMediaFiles(
     }
   }
 
-  if (deleted === 0) {
-    throw new Error(failures[0] ?? "No gallery media could be deleted.");
-  }
-
   return { deleted, failures };
 }

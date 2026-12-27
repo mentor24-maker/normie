@@ -26,6 +26,9 @@ type GalleryPollAssociateMenuProps = {
   onClose: () => void;
   /** True while a group of files is being associated, so the screen can lock its ticks. */
   onBusyChange?: (busy: boolean) => void;
+  /** Polls already given to a file earlier in this selection. A retry never gives them out again. */
+  linkedPollIds?: ReadonlySet<string>;
+  onPollsLinked?: (pollIds: string[]) => void;
 };
 
 async function associateStorageWithPoll(storageName: string, pollId: string): Promise<PollPickerRow> {
@@ -57,7 +60,9 @@ export function GalleryPollAssociateMenu({
   storageNames,
   onAssociated,
   onClose,
-  onBusyChange
+  onBusyChange,
+  linkedPollIds,
+  onPollsLinked
 }: GalleryPollAssociateMenuProps) {
   const reporter = useAdminReporter("gallery");
   const listId = useId();
@@ -179,13 +184,14 @@ export function GalleryPollAssociateMenu({
     const action = `associate:${storageName}`;
 
     setIsSaving(true);
+    onBusyChange?.(true);
     reporter.begin(action);
 
     try {
       await associateStorageWithPoll(storageName, selectedPoll.id);
       reporter.success(action, `Associated ${storageName} with “${selectedPoll.question}”.`);
+      // The screen that opened this popup closes it; closing here too would toggle a bar's popup open again.
       onAssociated([]);
-      onClose();
     } catch (associateError) {
       reporter.fail(
         action,
@@ -195,6 +201,7 @@ export function GalleryPollAssociateMenu({
       );
     } finally {
       setIsSaving(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -202,14 +209,21 @@ export function GalleryPollAssociateMenu({
     const category = categoryFilter.trim();
 
     reporter.begin("associate");
+    reporter.begin("associate:category");
 
     if (!category) {
       reporter.fail("associate", "Choose a category before associating all selected files.");
       return;
     }
 
-    if (polls.length === 0) {
-      reporter.fail("associate", `No polls found in ${category}.`);
+    // Polls a file got in an earlier try are not given to another file now.
+    const freePolls = polls.filter((poll) => !linkedPollIds?.has(poll.id));
+
+    if (freePolls.length === 0) {
+      reporter.fail(
+        "associate",
+        polls.length === 0 ? `No polls found in ${category}.` : `No polls left in ${category}: each already went to a file.`
+      );
       return;
     }
 
@@ -222,7 +236,7 @@ export function GalleryPollAssociateMenu({
     onBusyChange?.(true);
 
     try {
-      const pairCount = Math.min(storageNames.length, polls.length);
+      const pairCount = Math.min(storageNames.length, freePolls.length);
       const associated: string[] = [];
       const stillTicked: string[] = [];
 
@@ -230,8 +244,9 @@ export function GalleryPollAssociateMenu({
         const storageName = storageNames[index];
 
         try {
-          await associateStorageWithPoll(storageName, polls[index].id);
+          await associateStorageWithPoll(storageName, freePolls[index].id);
           associated.push(storageName);
+          onPollsLinked?.([freePolls[index].id]);
         } catch (error) {
           stillTicked.push(storageName);
           reporter.fail(
@@ -270,7 +285,7 @@ export function GalleryPollAssociateMenu({
           );
         }
 
-        const extraPolls = polls.length - pairCount;
+        const extraPolls = freePolls.length - pairCount;
         reporter.success(
           "associate",
           `Associated ${describeGalleryFiles(associated)} with ${category} polls${

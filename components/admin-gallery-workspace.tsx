@@ -134,13 +134,16 @@ export function AdminGalleryWorkspace() {
     [media]
   );
 
-  const selectedStorageNamesInOrder = useMemo(
-    () =>
-      media
-        .map((item) => storageNameForItem(item))
-        .filter((name) => selectedStorageNames.has(name)),
-    [media, selectedStorageNames]
-  );
+  // Every ticked file: the loaded ones in page order, then any ticked by Check All that are not loaded yet.
+  const selectedStorageNamesInOrder = useMemo(() => {
+    const loaded = media.map((item) => storageNameForItem(item)).filter((name) => selectedStorageNames.has(name));
+    const loadedSet = new Set(loaded);
+
+    return [...loaded, ...[...selectedStorageNames].filter((name) => !loadedSet.has(name))];
+  }, [media, selectedStorageNames]);
+
+  // Polls already given to a file earlier in this selection, so a retry never takes one back.
+  const linkedPollIdsRef = useRef<Set<string>>(new Set());
 
   function buildListFiltersSnapshot(): GalleryMediaFilters {
     return {
@@ -150,6 +153,7 @@ export function AdminGalleryWorkspace() {
   }
 
   function clearBulkSelection() {
+    linkedPollIdsRef.current = new Set();
     setSelectedStorageNames(new Set());
     setListFiltersSnapshot(null);
     setBulkTargets(EMPTY_GALLERY_MEDIA_BULK_TARGETS);
@@ -283,6 +287,7 @@ export function AdminGalleryWorkspace() {
 
     setIsBulkDeleting(true);
     reporter.begin("bulk-delete");
+    reporter.begin("bulk-delete:files");
     for (const storageName of chosen) {
       reporter.begin(`bulk-delete:${storageName}`);
     }
@@ -312,7 +317,12 @@ export function AdminGalleryWorkspace() {
         reporter.success("bulk-delete", `Deleted ${describeGalleryFiles(deleted)} from the gallery.`);
       }
     } catch (deleteError) {
-      reporter.fail("bulk-delete", deleteError instanceof Error ? deleteError.message : "Failed to delete gallery media.");
+      // Nothing was answered for the files, so each one carries the error and stays ticked.
+      const text = deleteError instanceof Error ? deleteError.message : "Failed to delete gallery media.";
+
+      for (const storageName of chosen) {
+        reporter.fail(`bulk-delete:${storageName}`, `Could not delete file "${storageName}": ${text}`);
+      }
     } finally {
       setIsBulkDeleting(false);
     }
@@ -336,6 +346,7 @@ export function AdminGalleryWorkspace() {
     const chosen = [...selectedStorageNames];
 
     setIsBulkEditing(true);
+    reporter.begin("bulk-edit:files");
     for (const storageName of chosen) {
       reporter.begin(`bulk-edit:${storageName}`);
     }
@@ -366,7 +377,11 @@ export function AdminGalleryWorkspace() {
         reporter.success("bulk-edit", `Updated metadata for ${describeGalleryFiles(updated)}.`);
       }
     } catch (bulkError) {
-      reporter.fail("bulk-edit", bulkError instanceof Error ? bulkError.message : "Failed to bulk update gallery media.");
+      const text = bulkError instanceof Error ? bulkError.message : "Failed to bulk update gallery media.";
+
+      for (const storageName of chosen) {
+        reporter.fail(`bulk-edit:${storageName}`, `Could not update file "${storageName}": ${text}`);
+      }
     } finally {
       setIsBulkEditing(false);
     }
@@ -543,6 +558,7 @@ export function AdminGalleryWorkspace() {
                 setAssociateStorageName(null);
                 void loadMedia();
               }}
+              onBusyChange={setIsBulkAssociating}
               onClose={() => setAssociateStorageName(null)}
               storageNames={[storageName]}
             />
@@ -726,6 +742,8 @@ export function AdminGalleryWorkspace() {
             void loadMedia();
           }}
           onBulkAssociateBusyChange={setIsBulkAssociating}
+          linkedPollIds={linkedPollIdsRef.current}
+          onPollsLinked={(ids) => ids.forEach((id) => linkedPollIdsRef.current.add(id))}
         />
 
         {viewMode === "list" ? (

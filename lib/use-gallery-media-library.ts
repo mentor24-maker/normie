@@ -33,6 +33,7 @@ export function useGalleryMediaLibrary(options?: {
   const [debouncedFilename, setDebouncedFilename] = useState("");
   const mediaRef = useRef<AdminMediaItem[]>([]);
   const hasSyncedIndexRef = useRef(false);
+  const latestLoadRef = useRef(0);
 
   useEffect(() => {
     mediaRef.current = media;
@@ -60,6 +61,8 @@ export function useGalleryMediaLibrary(options?: {
       const query = galleryFiltersToQueryParams(activeFilters, { offset });
       const search = buildGalleryMediaSearchParams(query, { sync: loadOptions?.sync });
 
+      const loadId = latestLoadRef.current + 1;
+      latestLoadRef.current = loadId;
       setIsLoading(true);
       setLoadError(null);
 
@@ -74,17 +77,28 @@ export function useGalleryMediaLibrary(options?: {
           throw new Error(data.error ?? "Failed to load media library.");
         }
 
+        // An older answer arriving after a newer load must not replace it.
+        if (loadId !== latestLoadRef.current) {
+          return;
+        }
+
         const nextMedia = data.media ?? [];
         setMedia(loadOptions?.append ? (current) => [...current, ...nextMedia] : nextMedia);
         setTotal(data.total ?? nextMedia.length);
       } catch (loadError) {
+        if (loadId !== latestLoadRef.current) {
+          return;
+        }
+
         setLoadError(loadError instanceof Error ? loadError.message : "Failed to load media library.");
         if (!loadOptions?.append) {
           setMedia([]);
           setTotal(0);
         }
       } finally {
-        setIsLoading(false);
+        if (loadId === latestLoadRef.current) {
+          setIsLoading(false);
+        }
       }
     },
     [
