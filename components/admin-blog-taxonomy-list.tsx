@@ -37,6 +37,10 @@ function partitionRoundRobin<T>(list: T[], columnCount: number): T[][] {
   return columns;
 }
 
+function pluralOf(label: string): string {
+  return label.endsWith("y") ? `${label.slice(0, -1)}ies` : `${label}s`;
+}
+
 function apiPath(resource: AdminBlogTaxonomyResource, id: string) {
   return `/api/admin/blog/${resource}/${id}`;
 }
@@ -57,7 +61,10 @@ export function AdminBlogTaxonomyList({
   const [editDraft, setEditDraft] = useState({ name: "", slug: "" });
   const [isBusy, setIsBusy] = useState(false);
 
-  const selectedCount = selectedIds.size;
+  const plural = pluralOf(label);
+  // A topic deleted behind the page's back (a lost reply) leaves the list; it is no longer counted or sent.
+  const presentSelectedIds = [...selectedIds].filter((id) => items.some((item) => item.id === id));
+  const selectedCount = presentSelectedIds.length;
   const columnGroups = columns > 1 ? partitionRoundRobin(items, columns) : [items];
 
   function toggleSelected(id: string, checked: boolean) {
@@ -126,14 +133,14 @@ export function AdminBlogTaxonomyList({
       return;
     }
 
-    const noun = selectedCount === 1 ? label : `${label}s`;
-    const names = [...selectedIds]
+    const noun = selectedCount === 1 ? label : `${plural}`;
+    const names = presentSelectedIds
       .map((id) => items.find((item) => item.id === id)?.name)
       .filter((name): name is string => Boolean(name));
     const confirmed = await confirm({
       title: `Delete ${selectedCount} selected ${noun}?`,
       message: names.length > 0 ? `${names.join(", ")}. This cannot be undone.` : "This cannot be undone.",
-      confirmLabel: `Delete ${selectedCount === 1 ? label : `${label}s`}`,
+      confirmLabel: `Delete ${(selectedCount === 1 ? label : plural).replace(/^./, (first) => first.toUpperCase())}`,
       tone: "danger"
     });
 
@@ -142,7 +149,7 @@ export function AdminBlogTaxonomyList({
     }
 
     setIsBusy(true);
-    const ids = [...selectedIds];
+    const ids = [...presentSelectedIds];
     const doneAction = `deleted:${[...ids].sort().join(",")}`;
     const deletedNames = ids
       .map((id) => items.find((item) => item.id === id)?.name)
@@ -157,7 +164,18 @@ export function AdminBlogTaxonomyList({
     try {
       const results = await Promise.all(
         ids.map(async (id) => {
-          const response = await fetch(apiPath(resource, id), { method: "DELETE" });
+          let response: Response;
+
+          try {
+            response = await fetch(apiPath(resource, id), { method: "DELETE" });
+          } catch (networkError) {
+            // A dropped connection fails only this item; the others are still counted.
+            return {
+              id,
+              ok: false,
+              error: networkError instanceof Error ? networkError.message : `Failed to delete ${label}.`
+            };
+          }
 
           try {
             const payload = await parseAdminJsonResponse<{ error?: string }>(
@@ -205,8 +223,8 @@ export function AdminBlogTaxonomyList({
             ? `${capitalLabel} "${deletedNames[0]}" deleted.`
             : `${capitalLabel} deleted.`
           : deletedNames.length === results.length
-            ? `${results.length} ${label}s deleted: ${deletedNames.map((name) => `"${name}"`).join(", ")}.`
-            : `${results.length} ${label}s deleted.`,
+            ? `${results.length} ${plural} deleted: ${deletedNames.map((name) => `"${name}"`).join(", ")}.`
+            : `${results.length} ${plural} deleted.`,
         doneAction
       );
       await onChanged();
@@ -215,10 +233,11 @@ export function AdminBlogTaxonomyList({
         for (const id of ids) {
           const name = items.find((item) => item.id === id)?.name;
           onError(
-            `Could not delete ${name ? `${label} "${name}"` : `a ${label}`}: ${deleteError instanceof Error ? deleteError.message : `Failed to delete ${label}s.`}`,
+            `Could not delete ${name ? `${label} "${name}"` : `a ${label}`}: ${deleteError instanceof Error ? deleteError.message : `Failed to delete ${plural}.`}`,
             `delete:${id}`
           );
         }
+        await onChanged();
       }
     } finally {
       setIsBusy(false);
@@ -292,11 +311,11 @@ export function AdminBlogTaxonomyList({
   }
 
   if (items.length === 0 && loadFailed) {
-    return <p className="admin-blog-taxonomy-empty">The {label}s could not be loaded, so they are not shown: see the note above.</p>;
+    return <p className="admin-blog-taxonomy-empty">The {plural} could not be loaded, so they are not shown: see the note above.</p>;
   }
 
   if (items.length === 0) {
-    return <p className="admin-blog-taxonomy-empty">No {label}s yet: the {label}s you add will be listed here.</p>;
+    return <p className="admin-blog-taxonomy-empty">No {plural} yet: the {plural} you add will be listed here.</p>;
   }
 
   return (
@@ -321,7 +340,7 @@ export function AdminBlogTaxonomyList({
           onClick={() => void bulkDelete()}
           type="button"
         >
-          {selectedCount > 0 ? `Delete selected (${selectedCount})` : "Delete selected"}
+          {selectedCount > 0 ? `Delete Selected (${selectedCount})` : "Delete Selected"}
         </button>
       </div>
     </div>

@@ -140,11 +140,24 @@ describe("the shared confirm dialog", () => {
     });
     await open();
     await act(async () => {
-      container.querySelector(".admin-dialog-overlay")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      const overlay = container.querySelector(".admin-dialog-overlay")!;
+      overlay.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      overlay.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(answers).toEqual([false, false, false, false]);
     expect(state()).toBe("here");
     expect(dialog()).toBeNull();
+  });
+
+  it("stays open when a press starts inside the box and is let go on the dark area", async () => {
+    await open();
+    await act(async () => {
+      const overlay = container.querySelector(".admin-dialog-overlay")!;
+      container.querySelector(".admin-dialog")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      overlay.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(answers).toEqual([]);
+    expect(dialog()).not.toBeNull();
   });
 
   it("starts on Cancel, keeps Tab inside, and gives focus back to the opener", async () => {

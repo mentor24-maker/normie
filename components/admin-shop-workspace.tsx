@@ -150,7 +150,7 @@ function ProductImageCell({
 
   return (
     <button
-      aria-label={`View full image for ${productName}`}
+      aria-label={`View Full Image for ${productName}`}
       className="admin-product-thumb-button"
       onClick={() => onPreview({ url: normalizedUrl, alt: productName })}
       type="button"
@@ -179,7 +179,7 @@ function AdminImagePreviewModal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={`${preview.alt} preview`}
+        aria-label={`${preview.alt} Preview`}
       >
         <div className="admin-image-preview-header">
           <strong>{preview.alt}</strong>
@@ -237,7 +237,7 @@ function ProductEditor({
     <div className="builder-product-editor">
       <div className="builder-product-editor-grid">
         <label className="field">
-          <span>Product name</span>
+          <span>Product Name</span>
           <input
             type="text"
             value={draft.name ?? ""}
@@ -246,7 +246,7 @@ function ProductEditor({
           />
         </label>
         <label className="field">
-          <span>Product type</span>
+          <span>Product Type</span>
           <select
             value={draft.productType ?? "merch"}
             onChange={(event) =>
@@ -522,7 +522,7 @@ export function AdminShopWorkspace() {
                 setFilterType(event.target.value as "" | BuilderProductRecord["productType"])
               }
             >
-              <option value="">All types</option>
+              <option value="">All Types</option>
               {PRODUCT_TYPES.map((type) => (
                 <option key={type.value} value={type.value}>
                   {type.label}
@@ -575,7 +575,7 @@ export function AdminShopWorkspace() {
                         disabled={isSaving}
                         onClick={() => startEditing(product)}
                         type="button"
-                        aria-label="Edit product"
+                        aria-label="Edit Product"
                         title="Edit"
                       >
                         <EditIcon />
@@ -585,7 +585,7 @@ export function AdminShopWorkspace() {
                         disabled={isSaving}
                         onClick={() => void deleteProduct(product)}
                         type="button"
-                        aria-label="Delete product"
+                        aria-label="Delete Product"
                         title="Delete"
                       >
                         <DeleteIcon />

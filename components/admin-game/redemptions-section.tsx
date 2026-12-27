@@ -13,7 +13,7 @@ import type { GameLevel, GameProgressiveFeature, GameReward, GameRewardStatus, G
 
 import { normalizeBuilderHexColor } from "@/lib/builder-hex-color";
 
-import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection } from "./helpers";
+import { REWARD_TABLE_COLUMNS, REWARD_TABLE_COLUMN_COUNT, buildBulkRewardColorMetadata, buildBulkRewardSingleSizeMetadata, compareRewards, createRewardDraft, getRewardTierValue, isRewardTierBulkAction, rewardToDraft, rewardToPayload, rewardTypeLabel, statusLabel, DEFAULT_BADGE_BACKGROUND_COLOR, type RewardBulkAction, type RewardDraft, type RewardSortKey, type SortDirection, couldNotMessage } from "./helpers";
 import { AdminSortableHeading } from "./table-sort-button";
 import { RewardEditor, RewardVisualSummary } from "./reward-editor";
 import { CloneIcon, DeleteIcon, EditIcon } from "@/components/admin-icons";
@@ -122,7 +122,7 @@ export function RedemptionsSection({
       newRewardId.renew();
     } catch (saveError) {
       const saveMessage = saveError instanceof Error ? saveError.message : "Failed to save reward.";
-      reporter.fail(action, saveMessage);
+      reporter.fail(action, `Could not save reward "${rewardDraft.name ?? ""}": ${saveMessage}`);
     } finally {
       setIsSaving(false);
     }
@@ -156,7 +156,7 @@ export function RedemptionsSection({
       newRewardId.renew();
     } catch (cloneError) {
       const cloneMessage = cloneError instanceof Error ? cloneError.message : "Failed to clone reward.";
-      reporter.fail(action, cloneMessage);
+      reporter.fail(action, `Could not clone reward "${reward.name}": ${cloneMessage}`);
     } finally {
       setIsSaving(false);
     }
@@ -358,7 +358,7 @@ export function RedemptionsSection({
       setRewards((current) => current.filter((item) => item.id !== reward.id));
       reporter.success(action, `Deleted reward "${reward.name}".`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete reward.");
+      reporter.fail(action, couldNotMessage("delete", `reward "${reward.name}"`, deleteError, "Failed to delete reward."));
     } finally {
       setIsSaving(false);
     }
@@ -488,7 +488,7 @@ export function RedemptionsSection({
               value={rewardTypeFilter}
               onChange={(event) => setRewardTypeFilter(event.target.value as "" | GameRewardType)}
             >
-              <option value="">All types</option>
+              <option value="">All Types</option>
               {GAME_REWARD_TYPES.map((type) => (
                 <option key={type} value={type}>{rewardTypeLabel(type)}</option>
               ))}
@@ -500,7 +500,7 @@ export function RedemptionsSection({
               value={rewardStatusFilter}
               onChange={(event) => setRewardStatusFilter(event.target.value as "" | GameRewardStatus)}
             >
-              <option value="">All statuses</option>
+              <option value="">All Statuses</option>
               {GAME_REWARD_STATUSES.map((status) => (
                 <option key={status} value={status}>{statusLabel(status)}</option>
               ))}
@@ -512,7 +512,7 @@ export function RedemptionsSection({
               value={rewardLevelFilter}
               onChange={(event) => setRewardLevelFilter(event.target.value)}
             >
-              <option value="">All levels</option>
+              <option value="">All Levels</option>
               {rewardLevelOptions.map((level) => (
                 <option key={level} value={level}>{level}</option>
               ))}
@@ -524,7 +524,7 @@ export function RedemptionsSection({
               value={rewardGradeFilter}
               onChange={(event) => setRewardGradeFilter(event.target.value)}
             >
-              <option value="">All grades</option>
+              <option value="">All Grades</option>
               {rewardGradeOptions.map((grade) => (
                 <option key={grade} value={grade}>{grade}</option>
               ))}
@@ -536,7 +536,7 @@ export function RedemptionsSection({
               value={rewardClassFilter}
               onChange={(event) => setRewardClassFilter(event.target.value)}
             >
-              <option value="">All classes</option>
+              <option value="">All Classes</option>
               {rewardClassOptions.map((classValue) => (
                 <option key={classValue} value={classValue}>{classValue}</option>
               ))}
@@ -556,7 +556,7 @@ export function RedemptionsSection({
           </p>
           <div className="admin-game-reward-bulk-actions">
             <select
-              aria-label="Bulk edit selected rewards"
+              aria-label="Bulk Edit Selected Rewards"
               disabled={isSaving}
               value={rewardBulkAction}
               onChange={(event) => setRewardBulkAction(event.target.value as RewardBulkAction)}
@@ -581,7 +581,7 @@ export function RedemptionsSection({
             {rewardBulkAction === "pollSize" ? (
               <>
                 <input
-                  aria-label="Bulk poll-level disk size"
+                  aria-label="Bulk Poll-Level Disk Size"
                   className="admin-game-reward-bulk-size-input"
                   disabled={isSaving || selectedRewardIds.length === 0}
                   onChange={(event) => setBulkPollVisualSize(event.target.value)}
@@ -602,7 +602,7 @@ export function RedemptionsSection({
             {rewardBulkAction === "levelSize" ? (
               <>
                 <input
-                  aria-label="Bulk level-level disk size"
+                  aria-label="Bulk Level-Level Disk Size"
                   className="admin-game-reward-bulk-size-input"
                   disabled={isSaving || selectedRewardIds.length === 0}
                   onChange={(event) => setBulkLevelVisualSize(event.target.value)}
@@ -623,7 +623,7 @@ export function RedemptionsSection({
             {rewardBulkAction === "color" ? (
               <>
                 <input
-                  aria-label="Bulk disk color"
+                  aria-label="Bulk Disk Color"
                   className="admin-game-reward-bulk-color-input"
                   disabled={isSaving || selectedRewardIds.length === 0}
                   onChange={(event) => setBulkRewardVisualColor(event.target.value)}
@@ -649,7 +649,7 @@ export function RedemptionsSection({
                 <th>
                   <label className="admin-game-table-checkbox-label">
                     <input
-                      aria-label="Check all rewards"
+                      aria-label="Check All Rewards"
                       checked={sortedRewards.length > 0 && sortedRewards.every((reward) => selectedRewardIds.includes(reward.id))}
                       disabled={isSaving || sortedRewards.length === 0}
                       onChange={(event) => toggleAllVisibleRewards(event.target.checked)}
@@ -679,7 +679,7 @@ export function RedemptionsSection({
                   >
                     <td>
                       <input
-                        aria-label={`Select reward ${reward.name}`}
+                        aria-label={`Select Reward ${reward.name}`}
                         checked={selectedRewardIds.includes(reward.id)}
                         disabled={isSaving}
                         onChange={(event) => toggleRewardSelection(reward.id, event.target.checked)}
@@ -700,7 +700,7 @@ export function RedemptionsSection({
                     <td className="crud-actions-cell">
                       <div className="table-actions">
                         <button
-                          aria-label="Edit reward"
+                          aria-label="Edit Reward"
                           className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => {
@@ -713,7 +713,7 @@ export function RedemptionsSection({
                           <EditIcon />
                         </button>
                         <button
-                          aria-label="Clone reward"
+                          aria-label="Clone Reward"
                           className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => void cloneReward(reward)}
@@ -723,7 +723,7 @@ export function RedemptionsSection({
                           <CloneIcon />
                         </button>
                         <button
-                          aria-label="Delete reward"
+                          aria-label="Delete Reward"
                           className="btn btn-icon btn-sm btn-danger"
                           disabled={isSaving}
                           onClick={() => void deleteReward(reward)}

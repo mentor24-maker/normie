@@ -835,11 +835,7 @@ h2 {
   color: #ffffff;
 }
 
-.admin-polls-delete-dialog {
-  border: 2px solid rgba(153, 31, 31, 0.18);
-}
-
-.admin-polls-delete-option {
+.admin-dialog .admin-polls-delete-option {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -852,8 +848,9 @@ h2 {
   height: 18px;
 }
 
-.admin-polls-delete-dialog .admin-actions {
-  margin-top: 16px;
+.admin-dialog .admin-polls-delete-option + .admin-field-help {
+  display: block;
+  margin-top: 6px;
 }
 
 .poll-reaction-corner-controls {
@@ -1104,5 +1101,4 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   .route-loading-dots span {
     animation: none;
-  }
-}
+  }}

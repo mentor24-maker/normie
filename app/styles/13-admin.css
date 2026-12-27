@@ -80,23 +80,12 @@
   transform: translateY(-1px);
 }
 
-.admin-blog-mini-button.secondary-button {
-  min-height: 42px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  font-size: 0.82rem;
-}
-
 .admin-blog-settings-form input,
 .admin-blog-settings-form select,
 .admin-blog-settings-form textarea,
 .admin-blog-pod-settings-row input,
 .admin-blog-pod-settings-row select {
   min-width: 0;
-}
-
-.admin-blog-settings-wide {
-  grid-column: 1 / -1;
 }
 
 .admin-blog-paint-overlay {
@@ -248,22 +237,6 @@
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid rgba(9, 16, 24, 0.08);
-}
-
-.admin-blog-taxonomy-delete-button {
-  border-color: transparent;
-}
-
-.admin-blog-taxonomy-delete-button:not(:disabled):hover {
-  background: var(--crud-delete-icon-hover-bg);
-  color: var(--crud-delete-icon);
-  border-color: var(--crud-delete-icon-border);
-}
-
-.admin-blog-taxonomy-delete-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
 }
 
 .admin-blog-taxonomy-empty {
@@ -447,9 +420,6 @@
 }
 
 @media (max-width: 900px) {
-  .admin-blog-posts-filter-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   .admin-blog-editor-layout {
     grid-template-columns: 1fr;
@@ -465,20 +435,15 @@
 
   .blog-index-filters {
     gap: 10px;
-  }
-}
+  }}
 
 @media (max-width: 900px) {
   .blog-post-layout {
     grid-template-columns: 1fr;
     gap: 32px;
-  }
-}
+  }}
 
 @media (max-width: 640px) {
-  .admin-blog-settings-form {
-    grid-template-columns: 1fr;
-  }
 
   .admin-blog-settings-metrics,
   .admin-blog-pod-settings-row {
@@ -487,5 +452,4 @@
 
   .blog-card-grid {
     grid-template-columns: 1fr;
-  }
-}
+  }}

@@ -3,6 +3,7 @@ import { act, createElement, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminBlogTaxonomyList } from "@/components/admin-blog-taxonomy-list";
+import { AdminBlogWorkspace } from "@/components/admin-blog-workspace";
 import { AdminMessageProvider, AdminResult, useAdminReporter } from "@/components/admin-message-strip";
 import { AdminShopWorkspace } from "@/components/admin-shop-workspace";
 import { AdminUsersWorkspace } from "@/components/admin-users-workspace";
@@ -143,13 +144,13 @@ describe("removing topics: only the refused ones are named, and a retry clears t
     const boxes = () => Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
     await click(boxes()[0]);
     await click(boxes()[1]);
-    await click(buttonNamed("Delete selected (2)"));
-    await click(buttonNamed("Delete topics"));
+    await click(buttonNamed("Delete Selected (2)"));
+    await click(buttonNamed("Delete Topics"));
     expect(errorsOnPage()).toEqual(['Could not delete topic "Beta": In use.']);
     expect(boxes().map((box) => box.checked)).toEqual([false, true]);
 
-    await click(buttonNamed("Delete selected (1)"));
-    await click(buttonNamed("Delete topic"));
+    await click(buttonNamed("Delete Selected (1)"));
+    await click(buttonNamed("Delete Topic"));
     expect(errorsOnPage()).toEqual([]);
     expect(container.textContent).toContain('Topic "Beta" deleted.');
   });
@@ -214,5 +215,284 @@ describe("a second new item never wipes the first one's unread error", () => {
     expect(posts).toBe(2);
     expect(errorsOnPage()).toEqual(refused);
     expect(container.textContent).toContain('Saved product "Classic Mug".');
+  });
+});
+
+describe("a name corrected after a refusal leaves no old red line (Blog, Team)", () => {
+  it("Blog: a topic refused as Alpha, then added as Beta, leaves no error", async () => {
+    let posts = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          posts += 1;
+          return posts === 1 ? json({ error: "That topic name is reserved." }, 409) : json({ topic: { id: "t2", name: "Beta", slug: "beta" } });
+        }
+        return url.includes("/blog/bootstrap") ? json({ posts: [], topics: [], categories: [], tags: [], users: [], user: { role: "admin" } }) : json({});
+      })
+    );
+
+    await act(async () => {
+      root.render(createElement(AdminMessageProvider, null, createElement(AdminBlogWorkspace)));
+    });
+    await settle();
+    await click(buttonNamed("Topics"));
+    const name = () => container.querySelector<HTMLInputElement>(".admin-blog-taxonomy-panel input");
+    await type(name(), "Alpha");
+    await click(buttonNamed("Add Topic"));
+    expect(errorsOnPage()).toEqual(['Could not save topic "Alpha": That topic name is reserved.']);
+
+    await type(name(), "Beta");
+    await click(buttonNamed("Add Topic"));
+    expect(posts).toBe(2);
+    expect(errorsOnPage()).toEqual([]);
+    expect(container.textContent).toContain('Topic "Beta" saved.');
+  });
+
+  it("Team: an invite refused for one email, then sent to the corrected email, leaves no error", async () => {
+    let posts = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST" && url.includes("/invite")) {
+          posts += 1;
+          return posts === 1 ? json({ error: "That address bounced." }, 400) : json({ message: "Invitation sent to right@x.test." });
+        }
+        return json({ users: [], team: [] });
+      })
+    );
+
+    await act(async () => {
+      root.render(
+        createElement(
+          AdminMessageProvider,
+          null,
+          createElement(AdminUsersWorkspace, { apiPath: "/api/admin/team", directoryKind: "team", pageTitle: "Team" })
+        )
+      );
+    });
+    await settle();
+    const email = () => container.querySelector<HTMLInputElement>('input[placeholder="team@normie.one"]');
+    await type(email(), "wrong@x.test");
+    await click(buttonNamed("Invite Team Member"));
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+
+    await type(email(), "right@x.test");
+    await click(buttonNamed("Invite Team Member"));
+    expect(posts).toBe(2);
+    expect(errorsOnPage()).toEqual([]);
+  });
+});
+
+describe("Team: Resend on one member leaves another person's refused invite on the page", () => {
+  it("keeps the red error for a typed invite when Resend succeeds for a listed member", async () => {
+    const member = {
+      id: "m1",
+      email: "pending@x.test",
+      fullName: "Pending Person",
+      role: "editor",
+      status: "invited",
+      notes: "",
+      createdAt: "2026-12-20T00:00:00Z",
+      updatedAt: "2026-12-20T00:00:00Z",
+      lastSignInAt: "",
+      emailConfirmedAt: ""
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST" && url.includes("/invite")) {
+          const body = JSON.parse(String(init.body)) as { email: string };
+          return body.email === "wrong@x.test"
+            ? json({ error: "That address bounced." }, 400)
+            : json({ message: "Invitation sent to pending@x.test." });
+        }
+        return json({ users: [member] });
+      })
+    );
+
+    await act(async () => {
+      root.render(
+        createElement(
+          AdminMessageProvider,
+          null,
+          createElement(AdminUsersWorkspace, { apiPath: "/api/admin/team", directoryKind: "team", pageTitle: "Team" })
+        )
+      );
+    });
+    await settle();
+    await type(container.querySelector<HTMLInputElement>('input[placeholder="team@normie.one"]'), "wrong@x.test");
+    await click(buttonNamed("Invite Team Member"));
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+
+    await click(container.querySelector('button[aria-label="Resend invite"]'));
+    expect(container.textContent).toContain("Invitation sent to pending@x.test.");
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+  });
+});
+
+describe("removing topics when one connection drops", () => {
+  it("names only the topic whose connection dropped, keeps it ticked and reads the list again", async () => {
+    const onChanged = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/b")) {
+          throw new TypeError("Failed to fetch");
+        }
+        return json({});
+      })
+    );
+    function Harness(): ReactNode {
+      const reporter = useAdminReporter("blog");
+      return createElement(
+        "div",
+        null,
+        createElement(AdminResult, { reporter }),
+        createElement(AdminBlogTaxonomyList, {
+          items: [
+            { id: "a", name: "Alpha", slug: "alpha" },
+            { id: "b", name: "Beta", slug: "beta" }
+          ],
+          label: "topic",
+          resource: "topics",
+          onChanged,
+          onError: (text: string, action: string) => (text ? reporter.fail(`topics:${action}`, text) : reporter.begin(`topics:${action}`)),
+          onMessage: (text: string, action: string) => reporter.success(`topics:${action}`, text)
+        })
+      );
+    }
+    await act(async () => {
+      root.render(createElement(AdminMessageProvider, null, createElement(Harness)));
+    });
+    const boxes = () => Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    await click(boxes()[0]);
+    await click(boxes()[1]);
+    await click(buttonNamed("Delete Selected (2)"));
+    await click(buttonNamed("Delete Topics"));
+    expect(errorsOnPage()).toEqual(['Could not delete topic "Beta": Failed to fetch']);
+    expect(boxes().map((box) => box.checked)).toEqual([false, true]);
+    expect(onChanged).toHaveBeenCalled();
+  });
+});
+
+describe("Team: inviting while another member is selected keeps a refused invite's error", () => {
+  it("keeps the red error for a typed invite when Edit is pressed on a member and Invite Team Member is used", async () => {
+    const member = {
+      id: "m1",
+      email: "pending@x.test",
+      fullName: "Pending Person",
+      role: "editor",
+      status: "invited",
+      notes: "",
+      createdAt: "2026-12-20T00:00:00Z",
+      updatedAt: "2026-12-20T00:00:00Z",
+      lastSignInAt: "",
+      emailConfirmedAt: ""
+    };
+    let invites = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST" && url.includes("/invite")) {
+          invites += 1;
+          return invites === 1
+            ? json({ error: "That address bounced." }, 400)
+            : json({ user: member, message: "Invitation sent to pending@x.test." });
+        }
+        return json({ users: [member] });
+      })
+    );
+
+    await act(async () => {
+      root.render(
+        createElement(
+          AdminMessageProvider,
+          null,
+          createElement(AdminUsersWorkspace, { apiPath: "/api/admin/team", directoryKind: "team", pageTitle: "Team" })
+        )
+      );
+    });
+    await settle();
+    await type(container.querySelector<HTMLInputElement>('input[placeholder="team@normie.one"]'), "wrong@x.test");
+    await click(buttonNamed("Invite Team Member"));
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+
+    await click(container.querySelector('button[aria-label="Edit User"]'));
+    await click(buttonNamed("Invite Team Member"));
+    expect(invites).toBe(2);
+    expect(container.textContent).toContain("Invitation sent to pending@x.test.");
+    expect(errorsOnPage()).toEqual(["Could not invite wrong@x.test: That address bounced."]);
+  });
+});
+
+describe("removing topics after a lost reply", () => {
+  it("counts and sends only the topics still in the list", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "DELETE") {
+          calls.push(url);
+        }
+        return json({});
+      })
+    );
+    const alpha = { id: "a", name: "Alpha", slug: "alpha" };
+    const beta = { id: "b", name: "Beta", slug: "beta" };
+    const draw = (items: { id: string; name: string; slug: string }[]) =>
+      createElement(AdminBlogTaxonomyList, {
+        items,
+        label: "topic",
+        resource: "topics",
+        onChanged: () => undefined,
+        onError: () => undefined,
+        onMessage: () => undefined
+      });
+    await act(async () => {
+      root.render(draw([alpha, beta]));
+    });
+    const boxes = () => Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    await click(boxes()[1]);
+    expect(buttonNamed("Delete Selected (1)")).not.toBeNull();
+
+    // The server deleted Beta but the reply was lost: the list is read again without it.
+    await act(async () => {
+      root.render(draw([alpha]));
+    });
+    expect(buttonNamed("Delete Selected")).not.toBeNull();
+    expect(buttonNamed("Delete Selected")?.disabled).toBe(true);
+    expect(buttonNamed("Delete Selected (1)")).toBeNull();
+
+    await click(boxes()[0]);
+    await click(buttonNamed("Delete Selected (1)"));
+    await click(buttonNamed("Delete Topic"));
+    expect(calls).toEqual(["/api/admin/blog/topics/a"]);
+  });
+
+  it("says categories, not categorys, for two selected categories", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({})));
+    await act(async () => {
+      root.render(
+        createElement(AdminBlogTaxonomyList, {
+          items: [
+            { id: "a", name: "Alpha", slug: "alpha" },
+            { id: "b", name: "Beta", slug: "beta" }
+          ],
+          label: "category",
+          resource: "categories",
+          onChanged: () => undefined,
+          onError: () => undefined,
+          onMessage: () => undefined
+        })
+      );
+    });
+    for (const box of Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))) {
+      await click(box);
+    }
+    await click(buttonNamed("Delete Selected (2)"));
+    expect(document.body.textContent).toContain("Delete 2 selected categories?");
+    expect(buttonNamed("Delete Categories")).not.toBeNull();
+    expect(document.body.textContent).not.toContain("categorys");
   });
 });

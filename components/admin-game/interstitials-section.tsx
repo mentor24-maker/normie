@@ -24,7 +24,8 @@ import {
   formatInterstitialStatus,
   formatInterstitialType,
   interstitialToDraft,
-  type InterstitialDraft
+  type InterstitialDraft,
+  couldNotMessage
 } from "./helpers";
 import { InterstitialEditor } from "./interstitial-editor";
 import { DeleteIcon, EditIcon } from "@/components/admin-icons";
@@ -123,7 +124,7 @@ export function InterstitialsSection({
       setInterstitialDraft(createInterstitialDraft());
       newInterstitialId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save interstitial.");
+      reporter.fail(action, couldNotMessage("save", `interstitial "${interstitialDraft.name}"`, saveError, "Failed to save interstitial."));
     } finally {
       setIsSaving(false);
     }
@@ -154,7 +155,7 @@ export function InterstitialsSection({
       }
       reporter.success(action, `Deleted interstitial "${interstitial.name}".`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete interstitial.");
+      reporter.fail(action, couldNotMessage("delete", `interstitial "${interstitial.name}"`, deleteError, "Failed to delete interstitial."));
     } finally {
       setIsSaving(false);
     }
@@ -212,7 +213,7 @@ export function InterstitialsSection({
                 <td className="crud-actions-cell">
                   <div className="crud-actions">
                     <button
-                      aria-label="Edit interstitial"
+                      aria-label="Edit Interstitial"
                       className="btn btn-icon btn-sm"
                       disabled={isSaving}
                       onClick={() => {
@@ -225,7 +226,7 @@ export function InterstitialsSection({
                       <EditIcon />
                     </button>
                     <button
-                      aria-label="Delete interstitial"
+                      aria-label="Delete Interstitial"
                       className="btn btn-icon btn-sm btn-danger"
                       disabled={isSaving}
                       onClick={() => void deleteInterstitial(interstitial)}

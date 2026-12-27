@@ -63,7 +63,7 @@ function DisplacedErrors({ errors, dispatch }: Readonly<{ errors: DisplacedError
           <button
             type="button"
             className="admin-message-strip-close"
-            aria-label="Close message"
+            aria-label="Close Message"
             onClick={() => dispatch({ type: "dismiss-displaced", id: entry.id })}
           >
             ×
@@ -99,7 +99,7 @@ function StripLine({ kind, text, id, dispatch }: Readonly<{ kind: string; text: 
         <button
           type="button"
           className="admin-message-strip-close"
-          aria-label="Close message"
+          aria-label="Close Message"
           onClick={() => dispatch({ type: "dismiss", id })}
         >
           ×
@@ -113,7 +113,8 @@ function StripLine({ kind, text, id, dispatch }: Readonly<{ kind: string; text: 
 export type AdminReporter = {
   readonly scope: string;
   /** An action is starting, or being tried again: what that same action on that same thing said before goes. */
-  begin: (action?: string | null) => void;
+  /** `family` also clears the errors of earlier tries of this form under another typed name, such as `topic:`. */
+  begin: (action?: string | null, family?: string) => void;
   /** One result, reported once as its own event, carrying its own action name. */
   success: (action: string | null | undefined, text: string) => void;
   fail: (action: string | null | undefined, text: string) => void;
@@ -131,9 +132,9 @@ export function useAdminReporter(scope: string): AdminReporter {
   const [inPlace, setInPlace] = useState({ message: "", error: "" });
 
   const begin = useCallback(
-    (action?: string | null) => {
+    (action?: string | null, family?: string) => {
       if (dispatch) {
-        dispatch({ type: "restart", key: resultKey(scope, action) });
+        dispatch({ type: "restart", key: resultKey(scope, action), family: family ? resultKey(scope, family) : undefined });
       } else {
         setInPlace({ message: "", error: "" });
       }

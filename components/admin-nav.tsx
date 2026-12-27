@@ -25,7 +25,7 @@ export function AdminNav(): React.JSX.Element {
   const pathname = usePathname() ?? "";
 
   return (
-    <nav className="alphire-admin-nav" aria-label="Admin navigation">
+    <nav className="alphire-admin-nav" aria-label="Admin Navigation">
       {ADMIN_NAV_LINKS.map((link) => (
         <Link
           aria-current={isAdminNavLinkOpen(pathname, link.href) ? "page" : undefined}

@@ -41,7 +41,7 @@ export function LevelEventEditor({
       <div className="admin-game-editor-header">
         <strong>{draft.id ? "Edit Event" : "New Event"}</strong>
         <button
-          aria-label="Close event editor"
+          aria-label="Close Event Editor"
           className="btn btn-icon"
           disabled={isSaving}
           onClick={onCancel}

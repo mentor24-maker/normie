@@ -58,7 +58,8 @@ import {
   type LevelEventSortKey,
   type LevelUpRuleDraft,
   type ProgressiveFeatureDraft,
-  type SortDirection
+  type SortDirection,
+  couldNotMessage
 } from "./helpers";
 import { AdminSortableHeading } from "./table-sort-button";
 import { LevelUpRuleEditor, ProgressiveFeatureEditor } from "./level-editors";
@@ -194,7 +195,7 @@ export function LevelUpSection({
       setLevelUpRuleDraft(createLevelUpRuleDraft(gameLevels, scoringRules));
       newLevelUpRuleId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save level up rule.");
+      reporter.fail(action, couldNotMessage("save", `level up rule for ${formatGameLevelName(levelUpRuleDraft.levelName ?? "")}: ${levelUpRuleDraft.sublevelName ?? ""}`, saveError, "Failed to save level up rule."));
     } finally {
       setIsSaving(false);
     }
@@ -243,7 +244,7 @@ export function LevelUpSection({
       setProgressiveFeatureDraft(createProgressiveFeatureDraft(gameLevels));
       newProgressiveFeatureId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save progressive feature.");
+      reporter.fail(action, couldNotMessage("save", `progressive feature "${progressiveFeatureDraft.name ?? ""}"`, saveError, "Failed to save progressive feature."));
     } finally {
       setIsSaving(false);
     }
@@ -293,7 +294,7 @@ export function LevelUpSection({
       setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
       newLevelEventId.renew();
     } catch (saveError) {
-      reporter.fail(action, saveError instanceof Error ? saveError.message : "Failed to save event.");
+      reporter.fail(action, couldNotMessage("save", `event "${payload.eventName ?? ""}"`, saveError, "Failed to save event."));
     } finally {
       setIsSaving(false);
     }
@@ -319,7 +320,7 @@ export function LevelUpSection({
       setLevelUpRules((current) => current.filter((item) => item.id !== rule.id));
       reporter.success(action, `Deleted level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}.`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete level up rule.");
+      reporter.fail(action, couldNotMessage("delete", `level up rule for ${formatGameLevelName(rule.levelName)}: ${rule.sublevelName}`, deleteError, "Failed to delete level up rule."));
     } finally {
       setIsSaving(false);
     }
@@ -343,7 +344,7 @@ export function LevelUpSection({
       setProgressiveFeatures((current) => current.filter((item) => item.id !== feature.id));
       reporter.success(action, `Deleted progressive feature "${feature.name}".`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete progressive feature.");
+      reporter.fail(action, couldNotMessage("delete", `progressive feature "${feature.name}"`, deleteError, "Failed to delete progressive feature."));
     } finally {
       setIsSaving(false);
     }
@@ -387,7 +388,7 @@ export function LevelUpSection({
       setLevelEventDraft(createLevelEventDraft(gameLevels, eventModules));
       newLevelEventId.renew();
     } catch (cloneError) {
-      reporter.fail(action, cloneError instanceof Error ? cloneError.message : "Failed to clone event.");
+      reporter.fail(action, couldNotMessage("clone", `event "${event.eventName}"`, cloneError, "Failed to clone event."));
     } finally {
       setIsSaving(false);
     }
@@ -437,9 +438,7 @@ export function LevelUpSection({
           : `"${event.eventName}" is hidden from players (still editable here as Draft).`
       );
     } catch (toggleError) {
-      reporter.fail(action, 
-        toggleError instanceof Error ? toggleError.message : "Failed to update event visibility."
-      );
+      reporter.fail(action, couldNotMessage("update", `the visibility of event "${event.eventName}"`, toggleError, "Failed to update event visibility."));
     } finally {
       setIsSaving(false);
     }
@@ -463,7 +462,7 @@ export function LevelUpSection({
       setLevelEvents((current) => current.filter((item) => item.id !== event.id));
       reporter.success(action, `Deleted event "${event.eventName}".`);
     } catch (deleteError) {
-      reporter.fail(action, deleteError instanceof Error ? deleteError.message : "Failed to delete event.");
+      reporter.fail(action, couldNotMessage("delete", `event "${event.eventName}"`, deleteError, "Failed to delete event."));
     } finally {
       setIsSaving(false);
     }
@@ -676,7 +675,7 @@ export function LevelUpSection({
                   <td className="crud-actions-cell">
                     <div className="table-actions">
                       <button
-                        aria-label="Edit level up rule"
+                        aria-label="Edit Level Up Rule"
                         className="btn btn-icon btn-sm"
                         disabled={isSaving}
                         onClick={() => {
@@ -689,7 +688,7 @@ export function LevelUpSection({
                         <EditIcon />
                       </button>
                       <button
-                        aria-label="Delete level up rule"
+                        aria-label="Delete Level Up Rule"
                         className="btn btn-icon btn-sm btn-danger"
                         disabled={isSaving}
                         onClick={() => void deleteLevelUpRule(rule)}
@@ -726,11 +725,11 @@ export function LevelUpSection({
           />
         ) : null}
         <button
-          aria-label="Add level up rule"
+          aria-label="Add Level Up Rule"
           className="btn btn-icon admin-game-add-after-list"
           disabled={isSaving || gameLevels.length === 0 || scoringRules.length === 0}
           onClick={startNewLevelUpRule}
-          title="Add level up rule"
+          title="Add Level Up Rule"
           type="button"
         >
           <AddIcon />
@@ -790,7 +789,7 @@ export function LevelUpSection({
                   <td className="crud-actions-cell">
                     <div className="table-actions">
                       <button
-                        aria-label="Edit progressive feature"
+                        aria-label="Edit Progressive Feature"
                         className="btn btn-icon btn-sm"
                         disabled={isSaving}
                         onClick={() => {
@@ -803,7 +802,7 @@ export function LevelUpSection({
                         <EditIcon />
                       </button>
                       <button
-                        aria-label="Delete progressive feature"
+                        aria-label="Delete Progressive Feature"
                         className="btn btn-icon btn-sm btn-danger"
                         disabled={isSaving}
                         onClick={() => void deleteProgressiveFeature(feature)}
@@ -837,11 +836,11 @@ export function LevelUpSection({
           />
         ) : null}
         <button
-          aria-label="Add progressive feature"
+          aria-label="Add Progressive Feature"
           className="btn btn-icon admin-game-add-after-list"
           disabled={isSaving || gameLevels.length === 0}
           onClick={startNewProgressiveFeature}
-          title="Add progressive feature"
+          title="Add Progressive Feature"
           type="button"
         >
           <AddIcon />
@@ -898,7 +897,7 @@ export function LevelUpSection({
               value={levelEventGradeFilter}
               onChange={(event) => setLevelEventGradeFilter(event.target.value)}
             >
-              <option value="">All grades</option>
+              <option value="">All Grades</option>
               {levelEventGradeOptions.map((grade) => (
                 <option key={grade} value={grade}>
                   {grade}
@@ -912,7 +911,7 @@ export function LevelUpSection({
               value={levelEventLevelFilter}
               onChange={(event) => setLevelEventLevelFilter(event.target.value)}
             >
-              <option value="">All levels</option>
+              <option value="">All Levels</option>
               {levelEventLevelOptions.map((level) => (
                 <option key={level} value={level}>
                   {level}
@@ -926,18 +925,18 @@ export function LevelUpSection({
               value={levelEventStatusFilter}
               onChange={(event) => setLevelEventStatusFilter(event.target.value as "" | "active" | "draft")}
             >
-              <option value="">All statuses</option>
+              <option value="">All Statuses</option>
               <option value="active">Active</option>
               <option value="draft">Draft</option>
             </select>
           </label>
 <label className="field">
-            <span>Module category</span>
+            <span>Module Category</span>
             <select
               value={levelEventModuleCategoryFilter}
               onChange={(event) => setLevelEventModuleCategoryFilter(event.target.value)}
             >
-              <option value="">All categories</option>
+              <option value="">All Categories</option>
               {levelEventModuleCategoryOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -987,8 +986,8 @@ export function LevelUpSection({
                         <button
                           aria-label={
                             event.isActive
-                              ? "Hide event from players"
-                              : "Show event to players"
+                              ? "Hide Event from Players"
+                              : "Show Event to Players"
                           }
                           className="btn btn-icon btn-sm"
                           disabled={isSaving}
@@ -999,7 +998,7 @@ export function LevelUpSection({
                           {event.isActive ? <HideIcon /> : <ViewIcon />}
                         </button>
                         <button
-                          aria-label="Edit level event"
+                          aria-label="Edit Level Event"
                           className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => {
@@ -1012,7 +1011,7 @@ export function LevelUpSection({
                           <EditIcon />
                         </button>
                         <button
-                          aria-label="Clone event"
+                          aria-label="Clone Event"
                           className="btn btn-icon btn-sm"
                           disabled={isSaving}
                           onClick={() => void cloneLevelEvent(event)}
@@ -1022,7 +1021,7 @@ export function LevelUpSection({
                           <CloneIcon />
                         </button>
                         <button
-                          aria-label="Delete level event"
+                          aria-label="Delete Level Event"
                           className="btn btn-icon btn-sm btn-danger"
                           disabled={isSaving}
                           onClick={() => void deleteLevelEvent(event)}
@@ -1067,11 +1066,11 @@ export function LevelUpSection({
           </table>
         </div>
         <button
-          aria-label="Add event"
+          aria-label="Add Event"
           className="btn btn-icon admin-game-add-after-list"
           disabled={isSaving || gameLevels.length === 0 || eventModules.length === 0}
           onClick={startNewLevelEvent}
-          title="Add event"
+          title="Add Event"
           type="button"
         >
           <AddIcon />

@@ -51,7 +51,7 @@ export function AdminImportDiagnostics({ diagnostics, onDismiss }: AdminImportDi
             className="polls-icon-button admin-import-diagnostics-icon-button btn btn-icon btn-sm"
             onClick={() => void copyDiagnostics()}
             type="button"
-            aria-label={copied ? "Copied diagnostics" : "Copy diagnostics"}
+            aria-label={copied ? "Copied Diagnostics" : "Copy Diagnostics"}
             title={copied ? "Copied" : "Copy"}
           >
             <CopyIcon />
@@ -60,7 +60,7 @@ export function AdminImportDiagnostics({ diagnostics, onDismiss }: AdminImportDi
             className="polls-icon-button admin-import-diagnostics-icon-button btn btn-icon btn-sm"
             onClick={onDismiss}
             type="button"
-            aria-label="Close diagnostics"
+            aria-label="Close Diagnostics"
             title="Close"
           >
             <CloseIcon />

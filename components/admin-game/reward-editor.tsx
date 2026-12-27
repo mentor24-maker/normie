@@ -87,7 +87,7 @@ export function RewardStyleColumn({
       <h3>{title}</h3>
       <div className="admin-game-reward-disc-live-preview">
         <RewardDiscPreview
-          ariaLabel={`${title} preview`}
+          ariaLabel={`${title} Preview`}
           className={previewClassName}
           isEarned
           visual={previewVisual}
@@ -165,7 +165,7 @@ export function RewardStyleColumn({
       ) : null}
       <BuilderSettingRow fullWidth label="Background">
         <input
-          aria-label={`${title} background color`}
+          aria-label={`${title} Background Color`}
           type="color"
           value={normalizeBuilderHexColor(values.visualColor, DEFAULT_BADGE_BACKGROUND_COLOR)}
           onChange={(event) => onChange({ ...values, visualColor: event.target.value })}
@@ -342,7 +342,7 @@ export function RewardEditor({
               value={draft.achievementSublevelName ?? ""}
               onChange={(event) => onChange({ ...draft, achievementSublevelName: event.target.value })}
             >
-              <option value="">Select sublevel</option>
+              <option value="">Select Sublevel</option>
               {sublevels.map((sublevel) => (
                 <option key={`${sublevel.order}-${sublevel.name}`} value={sublevel.name}>
                   {sublevel.order}. {sublevel.name}
@@ -444,7 +444,7 @@ export function RewardEditor({
                     value={draft.featureKey ?? ""}
                     onChange={(event) => onChange({ ...draft, featureKey: event.target.value })}
                   >
-                    <option value="">Select feature</option>
+                    <option value="">Select Feature</option>
                     {progressiveFeatures.map((feature) => (
                       <option key={feature.id} value={feature.featureKey}>
                         {feature.name}

@@ -157,7 +157,7 @@ export function AdminLoginScreen() {
         <form className="import-form" onSubmit={handleSubmit}>
           {mode === "register" ? (
             <label className="field">
-              <span>Full name</span>
+              <span>Full Name</span>
               <input
                 autoComplete="name"
                 type="text"
@@ -191,7 +191,7 @@ export function AdminLoginScreen() {
           </label>
           {mode === "register" ? (
             <label className="field">
-              <span>Confirm password</span>
+              <span>Confirm Password</span>
               <input
                 autoComplete="new-password"
                 name="confirm-password"
@@ -218,7 +218,7 @@ export function AdminLoginScreen() {
           ) : null}
           {error ? <div className="notice error admin-notice">{error}</div> : null}
         </form>
-        <div className="admin-login-footer" aria-label="Legal links">
+        <div className="admin-login-footer" aria-label="Legal Links">
           <Link className="site-shell-footer-link" href="/privacy">
             Privacy Policy
           </Link>

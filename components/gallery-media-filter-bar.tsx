@@ -86,7 +86,7 @@ function GalleryFilterLabelRow({
         <label className="admin-gallery-filter-not">
           <span>NOT:</span>
           <input
-            aria-label={`Exclude ${label} filter matches`}
+            aria-label={`Exclude ${label} Filter Matches`}
             checked={notActive}
             disabled={notDisabled}
             onChange={(event) =>
@@ -221,7 +221,7 @@ export function GalleryMediaFilterBar({
           <span className="admin-gallery-filter-label admin-gallery-filter-poll-label">Poll</span>
           <span className="admin-gallery-filter-checkbox-wrap">
             <input
-              aria-label="Show only gallery files linked to a poll"
+              aria-label="Show Only Gallery Files Linked to a Poll"
               checked={filters.requirePoll}
               disabled={bulkEditActive}
               onChange={(event) =>
@@ -241,7 +241,7 @@ export function GalleryMediaFilterBar({
             <span className="admin-gallery-filter-check-all-control">
               <input
                 ref={checkAllRef}
-                aria-label="Check all filtered media"
+                aria-label="Check All Filtered Media"
                 checked={checkAllChecked}
                 disabled={checkAllDisabled}
                 onChange={(event) => onCheckAllChange(event.target.checked)}
@@ -416,7 +416,7 @@ export function GalleryMediaFilterBar({
                 title={
                   selectedCount > 0
                     ? `Delete ${selectedCount} selected file${selectedCount === 1 ? "" : "s"}`
-                    : "Select files to delete"
+                    : "Select Files to Delete"
                 }
                 type="button"
               >
@@ -441,7 +441,7 @@ export function GalleryMediaFilterBar({
                 title={
                   selectedCount > 0
                     ? `Associate ${selectedCount} selected file${selectedCount === 1 ? "" : "s"} with polls`
-                    : "Select files to associate"
+                    : "Select Files to Associate"
                 }
                 type="button"
               >
@@ -468,7 +468,7 @@ export function GalleryMediaFilterBar({
                 bulkEditActive
                   ? selectedCount > 0
                     ? `Apply to ${selectedCount} selected file${selectedCount === 1 ? "" : "s"}`
-                    : "Select files to edit"
+                    : "Select Files to Edit"
                   : "Check files, set Category, Type, or Aspect, then Edit"
               }
               type="button"
@@ -502,7 +502,7 @@ export function GalleryMediaFilterBar({
                 title={
                   selectedCount > 0
                     ? `Delete ${selectedCount} selected file${selectedCount === 1 ? "" : "s"}`
-                    : "Select files to delete"
+                    : "Select Files to Delete"
                 }
                 type="button"
               >
@@ -522,7 +522,7 @@ export function GalleryMediaFilterBar({
                 title={
                   selectedCount > 0
                     ? `Associate ${selectedCount} selected file${selectedCount === 1 ? "" : "s"} with polls`
-                    : "Select files to associate"
+                    : "Select Files to Associate"
                 }
                 type="button"
               >
@@ -549,7 +549,7 @@ export function GalleryMediaFilterBar({
                 bulkEditActive
                   ? selectedCount > 0
                     ? `Apply to ${selectedCount} selected file${selectedCount === 1 ? "" : "s"}`
-                    : "Select files to edit"
+                    : "Select Files to Edit"
                   : "Check files, set Category, Type, or Aspect, then Edit"
               }
               type="button"

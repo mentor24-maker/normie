@@ -133,33 +133,33 @@ export function GameLevelEditor({
                     className="admin-game-drag-handle"
                     draggable
                     onDragStart={(event) => handleSublevelDragStart(event, index)}
-                    title="Drag to reorder"
+                    title="Drag to Reorder"
                   >
                     ⋮⋮
                   </span>
                   <button
-                    aria-label="Move sublevel up"
+                    aria-label="Move Sublevel Up"
                     className="btn btn-icon"
                     disabled={isSaving || index === 0}
                     onClick={() => moveSublevel(index, -1)}
-                    title="Move up"
+                    title="Move Up"
                     type="button"
                   >
                     <MoveUpIcon />
                   </button>
                   <button
-                    aria-label="Move sublevel down"
+                    aria-label="Move Sublevel Down"
                     className="btn btn-icon"
                     disabled={isSaving || index === sublevels.length - 1}
                     onClick={() => moveSublevel(index, 1)}
-                    title="Move down"
+                    title="Move Down"
                     type="button"
                   >
                     <MoveDownIcon />
                   </button>
                 </div>
                 <label className="field admin-game-inline-field">
-                  <span>Sublevel name</span>
+                  <span>Sublevel Name</span>
                   <input
                     type="text"
                     value={sublevel.name}
@@ -168,7 +168,7 @@ export function GameLevelEditor({
                   />
                 </label>
                 <label className="field admin-game-inline-field">
-                  <span>Sublevel order</span>
+                  <span>Sublevel Order</span>
                   <select
                     value={String(sublevel.order)}
                     onChange={(event) => updateSublevel(index, { order: Number(event.target.value) })}
@@ -179,7 +179,7 @@ export function GameLevelEditor({
                   </select>
                 </label>
                 <button
-                  aria-label="Remove sublevel"
+                  aria-label="Remove Sublevel"
                   className="btn btn-icon btn-danger"
                   disabled={isSaving}
                   onClick={() => removeSublevel(index)}
@@ -194,11 +194,11 @@ export function GameLevelEditor({
               <p className="admin-table-empty admin-game-sublevels-empty">No sublevels added yet.</p>
             ) : null}
             <button
-              aria-label="Add sublevel"
+              aria-label="Add Sublevel"
               className="btn btn-icon admin-game-add-after-list"
               disabled={isSaving}
               onClick={addSublevel}
-              title="Add sublevel"
+              title="Add Sublevel"
               type="button"
             >
               <AddIcon />
@@ -295,7 +295,7 @@ export function LevelUpRuleEditor({
             value={draft.sublevelName ?? ""}
             onChange={(event) => onChange({ ...draft, sublevelName: event.target.value })}
           >
-            <option value="">Select sublevel</option>
+            <option value="">Select Sublevel</option>
             {sublevels
               .slice()
               .sort((left, right) => left.order - right.order)
@@ -316,7 +316,7 @@ export function LevelUpRuleEditor({
         </label>
         <div className="admin-game-wide-field admin-game-sublevels-editor">
           <div className="admin-game-sublevels-header">
-            <span>Graduation criteria</span>
+            <span>Graduation Criteria</span>
             <button className="btn" disabled={isSaving || scoringRules.length === 0} onClick={addCriterion} type="button">
               Add Criteria
             </button>
@@ -325,7 +325,7 @@ export function LevelUpRuleEditor({
             {criteria.map((criterion, index) => (
               <div className="admin-game-levelup-criterion-row" key={`${criterion.scoringRuleId}-${index}`}>
                 <label className="field admin-game-inline-field">
-                  <span>Scoring item</span>
+                  <span>Scoring Item</span>
                   <select
                     value={criterion.scoringRuleId}
                     onChange={(event) => updateCriterion(index, { scoringRuleId: event.target.value })}
@@ -356,7 +356,7 @@ export function LevelUpRuleEditor({
                   />
                 </label>
                 <button
-                  aria-label="Remove criteria"
+                  aria-label="Remove Criteria"
                   className="btn btn-icon btn-danger"
                   disabled={isSaving}
                   onClick={() => removeCriterion(index)}
@@ -373,11 +373,11 @@ export function LevelUpRuleEditor({
               </p>
             ) : null}
             <button
-              aria-label="Add criteria"
+              aria-label="Add Criteria"
               className="btn btn-icon admin-game-add-after-list"
               disabled={isSaving || scoringRules.length === 0}
               onClick={addCriterion}
-              title="Add criteria"
+              title="Add Criteria"
               type="button"
             >
               <AddIcon />
@@ -466,7 +466,7 @@ export function ProgressiveFeatureEditor({
             value={draft.unlockSublevelName ?? ""}
             onChange={(event) => onChange({ ...draft, unlockSublevelName: event.target.value })}
           >
-            <option value="">Select sublevel</option>
+            <option value="">Select Sublevel</option>
             {sublevels.map((sublevel) => (
               <option key={`${sublevel.order}-${sublevel.name}`} value={sublevel.name}>
                 {sublevel.order}. {sublevel.name}

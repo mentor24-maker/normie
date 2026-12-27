@@ -265,7 +265,7 @@ export function BlogRichTextEditor({
         </button>
         {onOpenVideoGallery ? (
           <>
-            <button onClick={onOpenVideoGallery} title="Video from the gallery" type="button">
+            <button onClick={onOpenVideoGallery} title="Video from the Gallery" type="button">
               Video
             </button>
             <button onClick={insertEmbed} title="YouTube, Vimeo, or X post" type="button">

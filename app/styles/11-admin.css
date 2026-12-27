@@ -81,13 +81,6 @@
   gap: 16px;
 }
 
-.admin-gallery-detail-preview-link {
-  display: grid;
-  gap: 6px;
-  color: inherit;
-  text-decoration: none;
-}
-
 .admin-gallery-detail-preview {
   position: relative;
   aspect-ratio: 16 / 10;
@@ -103,20 +96,6 @@
   object-fit: contain;
 }
 
-.admin-gallery-detail-preview-hint {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--muted);
-  text-align: center;
-}
-
-.admin-gallery-detail-preview-link:hover .admin-gallery-detail-preview-hint,
-.admin-gallery-detail-preview-link:focus-visible .admin-gallery-detail-preview-hint {
-  color: var(--crud-view-ink);
-  text-decoration: underline;
-  text-decoration-color: currentColor;
-}
-
 .admin-gallery-detail-fields {
   display: grid;
   gap: 10px;
@@ -127,10 +106,6 @@
   grid-template-columns: 7.5rem minmax(0, 1fr);
   align-items: start;
   gap: 10px;
-}
-
-.admin-gallery-detail-field-span {
-  grid-template-columns: 7.5rem minmax(0, 1fr);
 }
 
 .admin-gallery-detail-label {
@@ -147,47 +122,6 @@
   line-height: 1.4;
   color: var(--night);
   overflow-wrap: anywhere;
-}
-
-.admin-gallery-detail-url {
-  color: var(--crud-view-ink);
-}
-
-.admin-gallery-detail-url:hover,
-.admin-gallery-detail-url:focus-visible {
-  text-decoration: underline;
-  text-decoration-color: currentColor;
-}
-
-.admin-gallery-detail-field-checkbox .admin-gallery-detail-checkbox-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  font-size: 0.92rem;
-  font-weight: 700;
-}
-
-.admin-gallery-detail-field-checkbox input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-}
-
-.admin-gallery-badge-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 0;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.admin-gallery-badge-toggle input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
 }
 
 .admin-gallery-filters-module {
@@ -504,21 +438,6 @@
   display: grid;
   gap: 0;
   min-width: 0;
-}
-
-.admin-gallery-upload-toggle {
-  white-space: nowrap;
-}
-
-.admin-gallery-upload-toggle-is-open {
-  background: linear-gradient(135deg, #cf3d3d 0%, #991f1f 100%);
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.admin-gallery-upload-toggle-is-open:hover:not(:disabled) {
-  background: linear-gradient(135deg, #e04a4a 0%, #7a1818 100%);
-  color: #ffffff;
 }
 
 .gallery-controls {
@@ -870,10 +789,6 @@ code {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .polls-filter-grid {
-    grid-template-columns: 1fr;
-  }
-
   .builder-section-controls,
   .builder-section-settings,
   .builder-cell-style-settings .builder-button-border-grid,
@@ -1068,8 +983,7 @@ code {
 
   .hero-headline-row h1 {
     max-width: 12ch;
-  }
-}
+  }}
 
 @media (max-width: 560px) {
   html {
@@ -1250,5 +1164,4 @@ code {
 
   .result-row {
     gap: 8px;
-  }
-}
+  }}

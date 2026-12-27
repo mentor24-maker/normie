@@ -590,8 +590,7 @@
 @media (min-width: 900px) {
   .player-token-dexscreener-render #dexscreener-embed {
     padding-bottom: 72%;
-  }
-}
+  }}
 
 .player-token-dexscreener-render #dexscreener-embed iframe {
   position: absolute;
@@ -748,8 +747,7 @@
 
   .player-token-wallet-table-actions {
     justify-content: flex-start;
-  }
-}
+  }}
 
 .player-table {
   min-width: 760px;
@@ -792,24 +790,6 @@
   height: 18px;
 }
 
-.polls-filter-grid {
-  display: grid;
-  grid-template-columns:
-    56px
-    75px
-    minmax(56px, 0.42fr)
-    minmax(192px, 1.56fr)
-    minmax(120px, 1.75fr)
-    64px
-    88px
-    88px
-    88px
-    minmax(120px, 0.72fr);
-  gap: 14px;
-  margin: 18px 0 12px;
-  align-items: end;
-}
-
 .polls-filter-select-all {
   display: flex;
   align-items: flex-end;
@@ -820,10 +800,6 @@
 .polls-filter-select-all input {
   width: 18px;
   height: 18px;
-}
-
-.polls-filter-spacer {
-  min-width: 0;
 }
 
 .admin-polls-bulk-actions-bar {
@@ -838,17 +814,6 @@
 .admin-polls-bulk-actions-bar .secondary-button,
 .admin-polls-bulk-actions-bar .danger-button {
   white-space: nowrap;
-}
-
-.polls-filter-checkbox-field .polls-filter-checkbox-wrap {
-  display: flex;
-  align-items: center;
-  min-height: 42px;
-}
-
-.polls-filter-checkbox-field input {
-  width: 18px;
-  height: 18px;
 }
 
 .polls-filter-field {
@@ -923,8 +888,7 @@
 
   .admin-poll-editor-field-span-3 {
     grid-column: auto;
-  }
-}
+  }}
 
 .polls-inline-input,
 .polls-inline-textarea {

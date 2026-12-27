@@ -68,78 +68,6 @@
   color: #ffffff;
 }
 
-/* After global .secondary-button:hover — same specificity, must come later. */
-.admin-polls-action-bar .submit-button.admin-blog-add-button.admin-polls-create-button {
-  text-decoration: none;
-  background: linear-gradient(135deg, #4ae09a 0%, var(--success) 100%);
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-import-button {
-  background: linear-gradient(135deg, #4ae09a 0%, var(--success) 100%);
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-purge-button {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-settings-button {
-  background: linear-gradient(135deg, #11b7ef 0%, #0a8fc4 100%);
-  color: #ffffff;
-  border-color: transparent;
-  text-decoration: none;
-}
-
-.admin-polls-action-bar .submit-button.admin-blog-add-button.admin-polls-create-button:hover,
-.admin-polls-action-bar .secondary-button.admin-polls-import-button:hover,
-.admin-polls-action-bar .secondary-button.admin-polls-purge-button:hover,
-.admin-polls-action-bar .secondary-button.admin-polls-settings-button:hover {
-  transform: translateY(-3px) scale(1.01);
-}
-
-.admin-polls-action-bar .submit-button.admin-blog-add-button.admin-polls-create-button:hover,
-.admin-polls-action-bar .secondary-button.admin-polls-import-button:hover {
-  background: linear-gradient(135deg, #5ce8a8 0%, #268f58 100%);
-  color: #ffffff;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-import-button.admin-polls-import-button-is-open {
-  background: linear-gradient(135deg, #cf3d3d 0%, #991f1f 100%);
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-import-button.admin-polls-import-button-is-open:hover {
-  background: linear-gradient(135deg, #e04a4a 0%, #7a1818 100%);
-  color: #ffffff;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-purge-button.admin-polls-purge-button-is-open {
-  background: linear-gradient(135deg, #cf3d3d 0%, #991f1f 100%);
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-purge-button.admin-polls-purge-button-is-open:hover {
-  background: linear-gradient(135deg, #e04a4a 0%, #7a1818 100%);
-  color: #ffffff;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-purge-button:hover {
-  background: linear-gradient(135deg, #fbbf24 0%, #ea580c 100%);
-  color: #ffffff;
-}
-
-.admin-polls-action-bar .secondary-button.admin-polls-settings-button:hover {
-  background: linear-gradient(135deg, #22c4f8 0%, #087aa8 100%);
-  color: #ffffff;
-}
-
 .row-delete-button {
   border: 0;
   background: transparent;
@@ -606,14 +534,6 @@
 
 .admin-table-empty {
   color: var(--muted);
-}
-
-.admin-products-filter-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: end;
-  margin-bottom: 16px;
 }
 
 .admin-products-filter-summary {

@@ -75,7 +75,7 @@ export function PollRelatedPickerModal({
         <div className="poll-related-picker-header">
           <div>
             <div className="panel-label">Related Polls</div>
-            <h3 id="poll-related-picker-title">Select polls to relate</h3>
+            <h3 id="poll-related-picker-title">Select Polls to Relate</h3>
           </div>
           <button aria-label="Close" className="btn btn-sm admin-dialog-close" onClick={onClose} type="button">
             <CloseIcon />

@@ -53,7 +53,7 @@ export type StripAction =
   | { type: "publish"; scope: string; key: string; kind: StripKind; text: string }
   | { type: "work"; owner: string; text: string }
   /** An action was started (or tried again): drop what that same action and thing said before. */
-  | { type: "restart"; key: string }
+  | { type: "restart"; key: string; family?: string }
   | { type: "mount"; scope: string }
   /** A form went away: its working line ends; what it already said stays. */
   | { type: "unmount"; scope: string; owner: string }
@@ -127,8 +127,11 @@ export function stripReducer(state: StripState, action: StripAction): StripState
       return { ...state, working: { ...state.working, [action.owner]: text } };
     }
     case "restart": {
-      const dropCurrent = Boolean(state.current && state.current.key === action.key);
-      const displaced = state.displaced.filter((entry) => entry.key !== action.key);
+      // `family` is the start of the keys of one form whose thing is named by what the reader typed:
+      // correcting the name and trying again is the same action, so the old name's error goes too.
+      const sameAction = (key: string): boolean => key === action.key || Boolean(action.family && key.startsWith(action.family));
+      const dropCurrent = Boolean(state.current && sameAction(state.current.key));
+      const displaced = state.displaced.filter((entry) => !sameAction(entry.key));
       if (!dropCurrent && displaced.length === state.displaced.length) {
         return state;
       }

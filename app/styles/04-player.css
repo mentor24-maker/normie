@@ -811,27 +811,6 @@
   border-style: solid;
 }
 
-.admin-game-reward-symbol-field {
-  display: grid;
-  gap: 10px;
-}
-
-.admin-game-reward-symbol-preview-wrap {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.admin-game-reward-symbol-preview {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid rgba(9, 16, 24, 0.12);
-}
-
 .player-portal-level-coin-tooltip {
   position: absolute;
   left: 50%;
@@ -1079,7 +1058,6 @@
   display: flex;
   flex-direction: column;
 }
-
 
 .player-portal-polls .poll-module-panel.action-panel {
   --poll-content-width: 100%;

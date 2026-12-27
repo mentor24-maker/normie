@@ -130,8 +130,8 @@ export function AdminLegacyRemindersImportPanel({
   }
 
   return (
-    <section aria-label="Legacy reminders import" className="panel admin-legacy-reminders-import-panel">
-      <h3 className="admin-legacy-reminders-import-title">Reminders On This Page</h3>
+    <section aria-label="Legacy Reminders Import" className="panel admin-legacy-reminders-import-panel">
+      <h3 className="admin-legacy-reminders-import-title">Reminders on This Page</h3>
       <p className="panel-copy admin-legacy-reminders-import-copy">
         Public reminders live in the <strong>Reminders</strong> module on the home page (not Admin → Game). Expand that
         module in the workspace below — the <strong>Add Reminder</strong> button is at the bottom of its settings. If you
@@ -146,11 +146,11 @@ export function AdminLegacyRemindersImportPanel({
       {status ? (
         <dl className="admin-legacy-reminders-import-stats">
           <div>
-            <dt>Legacy database rows</dt>
+            <dt>Legacy Database Rows</dt>
             <dd>{status.legacyCount}</dd>
           </div>
           <div>
-            <dt>Reminders on home page layout</dt>
+            <dt>Reminders on Home Page Layout</dt>
             <dd>{status.builderRecordCount}</dd>
           </div>
           <div>

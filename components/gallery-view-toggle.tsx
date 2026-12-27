@@ -15,7 +15,7 @@ type GalleryViewToggleProps = {
 /** Gallery / List switch shared by every surface that shows gallery media. */
 export function GalleryViewToggle({ value, onChange }: GalleryViewToggleProps) {
   return (
-    <div aria-label="Gallery layout" className="gallery-view-toggle" role="group">
+    <div aria-label="Gallery Layout" className="gallery-view-toggle" role="group">
       {GALLERY_VIEW_MODES.map((mode) => (
         <button
           aria-pressed={value === mode}

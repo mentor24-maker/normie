@@ -1155,14 +1155,6 @@ a.blog-chip:hover {
   border-radius: 10px;
 }
 
-.admin-blog-posts-filter-bar {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  align-items: end;
-  margin-bottom: 16px;
-}
-
 .admin-blog-post-thumb-cell {
   width: 240px;
   padding: 8px 10px;

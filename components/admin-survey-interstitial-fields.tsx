@@ -161,7 +161,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
             </div>
             <BuilderSettingRow fullWidth label="Prompt">
               <input
-                aria-label={`Prompt for question ${questionIndex + 1}`}
+                aria-label={`Prompt for Question ${questionIndex + 1}`}
                 className="admin-game-reward-field-medium"
                 type="text"
                 value={question.prompt}
@@ -174,7 +174,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
                 <BuilderSettingRow fullWidth key={option.id} label={`Option ${optionIndex + 1}`}>
                   <div className="admin-survey-option-row">
                     <input
-                      aria-label={`Option ${optionIndex + 1} for question ${questionIndex + 1}`}
+                      aria-label={`Option ${optionIndex + 1} for Question ${questionIndex + 1}`}
                       className="admin-game-reward-field-medium"
                       type="text"
                       value={option.label}
@@ -183,7 +183,7 @@ export function AdminSurveyInterstitialFields({ survey, onChange }: AdminSurveyI
                     />
                     {question.options.length > SURVEY_OPTION_MIN ? (
                       <button
-                        aria-label={`Remove option ${optionIndex + 1}`}
+                        aria-label={`Remove Option ${optionIndex + 1}`}
                         className="btn btn-icon btn-danger"
                         onClick={() => removeOption(question.id, option.id)}
                         title="Remove"

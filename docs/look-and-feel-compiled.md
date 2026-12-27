@@ -5,6 +5,8 @@ Sources: project chat transcript (audit through poll settings, blog, header, sho
 
 ---
 
+> **Admin screens (not the builder, portal or public pages):** where a note below is about a form, button, table, notice or dialog on an admin screen, Alphire UX replaced it. See `docs/ALPHIRE_UX.md` for the rule-by-rule table; this file keeps the older notes for the builder, the portal and the public site.
+
 ## Typography & labeling
 
 - **Title Case** for headlines, buttons, and similar UI chrome (e.g. `Save Settings`, not `Save settings`).
