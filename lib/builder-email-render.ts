@@ -240,9 +240,9 @@ const AUTH_EMAIL_FALLBACK_COPY: Record<BuilderEmailFunction, AuthEmailFallbackCo
     buttonLabel: "Reset Password"
   },
   admin_invite: {
-    eyebrow: "Admin invitation",
+    eyebrow: "Team invitation",
     heading: "You have been invited to Normie",
-    bodyHtml: `You have been invited to help run Normie as an admin, using
+    bodyHtml: `You have been invited to help run Normie, using
                   <strong style="color: #18324a;">{{ .Email }}</strong>.
                   Use the button below to accept the invitation and set up your access.`,
     buttonLabel: "Accept Invitation"

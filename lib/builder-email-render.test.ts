@@ -79,6 +79,7 @@ describe("renderBuilderEmailHtml", () => {
     expect(html).toContain("https://normie.one/api/brand/normie-logo");
     expect(html).not.toContain("Thanks for signing up");
     expect(html).not.toContain("Confirm Your Email");
+    expect(html).not.toContain("as an admin");
     expect(html).not.toMatch(/\{\{.*?\}\}/);
   });
 
