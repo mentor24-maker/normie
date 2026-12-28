@@ -59,6 +59,55 @@ describe("renderBuilderEmailHtml", () => {
     expect(html).toContain("https://normie.one/api/brand/normie-logo");
     expect(html).not.toContain("{{ .ConfirmationURL }}");
   });
+
+  const fallbackContext = {
+    confirmationUrl: "https://example.supabase.co/auth/v1/verify?token=abc&type=x",
+    email: "admin@example.com",
+    siteUrl: "https://normie.one"
+  };
+
+  it.each([
+    ["admin_invite", "invited", "Accept Invitation"],
+    ["magic_link", "sign-in link", "Sign In"]
+  ] as const)("renders its own %s fallback when no builder template exists", (fn, phrase, button) => {
+    const html = renderBuilderEmailHtmlWithFallback(null, fallbackContext, fn);
+
+    expect(html).toContain(phrase);
+    expect(html).toContain(button);
+    expect(html).toContain("https://example.supabase.co/auth/v1/verify?token=abc&type=x");
+    expect(html).toContain("admin@example.com");
+    expect(html).toContain("https://normie.one/api/brand/normie-logo");
+    expect(html).not.toContain("Thanks for signing up");
+    expect(html).not.toContain("Confirm Your Email");
+    expect(html).not.toContain("as an admin");
+    expect(html).not.toMatch(/\{\{.*?\}\}/);
+  });
+
+  it("keeps the signup fallback wording", () => {
+    const html = renderBuilderEmailHtmlWithFallback(null, fallbackContext, "signup_confirmation");
+
+    expect(html).toContain("Thanks for signing up");
+    expect(html).toContain("Confirm Your Email");
+  });
+
+  it("prefers a saved template over the built-in email", () => {
+    const section = createEmptySection("single");
+    section.modules = [{ ...createEmptyModule("heading", "main"), text: "Custom Invite Heading" }];
+    const template: BuilderTemplateRecord = {
+      id: "t-2",
+      name: "Invite",
+      templateKind: "email",
+      emailFunction: "admin_invite",
+      pageBackground: createDefaultBackgroundSettings(),
+      layoutSections: [section],
+      createdAt: "",
+      updatedAt: ""
+    };
+    const html = renderBuilderEmailHtmlWithFallback(template, fallbackContext, "admin_invite");
+
+    expect(html).toContain("Custom Invite Heading");
+    expect(html).not.toContain("Accept Invitation");
+  });
 });
 
 describe("applyAuthEmailMergeFields", () => {

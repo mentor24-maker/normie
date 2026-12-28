@@ -223,49 +223,67 @@ const AUTH_EMAIL_SHELL_CLOSE = `
 const AUTH_EMAIL_BUTTON =
   '<a href="{{ .ConfirmationURL }}" style="display: inline-block; padding: 16px 32px; background-color: #4cbb17; background-image: linear-gradient(180deg, #5fd428 0%, #4cbb17 55%, #3a9612 100%); color: #fff700; text-decoration: none; font-family: Arial, Helvetica, sans-serif; font-size: 18px; font-weight: 800; letter-spacing: 0.02em; border-radius: 999px; border: 2px solid #2d7a0e; text-shadow: 1px 1px 0 #000000, 2px 2px 0 #000000, 3px 3px 6px rgba(0, 0, 0, 0.85); white-space: nowrap;">';
 
-function buildAuthEmailFallbackHtml(emailFunction: BuilderEmailFunction): string {
-  if (emailFunction === "password_reset") {
-    return `${AUTH_EMAIL_SHELL_OPEN}
-            <tr>
-              <td style="padding: 8px 40px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-                <p style="margin: 0 0 12px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #5a7a94; font-weight: 700;">
-                  Password reset
-                </p>
-                <h1 style="margin: 0 0 16px; font-size: 26px; line-height: 1.2; color: #18324a; font-weight: 800;">
-                  Reset your password
-                </h1>
-                <p style="margin: 0 0 16px; font-size: 16px; line-height: 1.6; color: #3d5a73;">
-                  We received a request to reset the password for
+type AuthEmailFallbackCopy = {
+  eyebrow: string;
+  heading: string;
+  bodyHtml: string;
+  buttonLabel: string;
+};
+
+const AUTH_EMAIL_FALLBACK_COPY: Record<BuilderEmailFunction, AuthEmailFallbackCopy> = {
+  password_reset: {
+    eyebrow: "Password reset",
+    heading: "Reset your password",
+    bodyHtml: `We received a request to reset the password for
                   <strong style="color: #18324a;">{{ .Email }}</strong>.
-                  Use the button below to choose a new password. If you did not request this, you can ignore this email.
-                </p>
-              </td>
-            </tr>
-            <tr>
-              <td align="center" style="padding: 12px 40px 36px;">
-                ${AUTH_EMAIL_BUTTON}Reset Password</a>
-              </td>
-            </tr>${AUTH_EMAIL_SHELL_CLOSE}`;
+                  Use the button below to choose a new password. If you did not request this, you can ignore this email.`,
+    buttonLabel: "Reset Password"
+  },
+  admin_invite: {
+    eyebrow: "Team invitation",
+    heading: "You have been invited to Normie",
+    bodyHtml: `You have been invited to help run Normie, using
+                  <strong style="color: #18324a;">{{ .Email }}</strong>.
+                  Use the button below to accept the invitation and set up your access.`,
+    buttonLabel: "Accept Invitation"
+  },
+  magic_link: {
+    eyebrow: "Sign-in link",
+    heading: "Your sign-in link",
+    bodyHtml: `Here is the sign-in link you asked for, for
+                  <strong style="color: #18324a;">{{ .Email }}</strong>.
+                  Use the button below to sign in to Normie. If you did not ask for it, you can ignore this email.`,
+    buttonLabel: "Sign In"
+  },
+  signup_confirmation: {
+    eyebrow: "Player signup",
+    heading: "Welcome to Normie",
+    bodyHtml: `Thanks for signing up. Confirm your email address
+                  <strong style="color: #18324a;">{{ .Email }}</strong> to finish creating your player account and start answering polls.`,
+    buttonLabel: "Confirm Your Email"
   }
+};
+
+function buildAuthEmailFallbackHtml(emailFunction: BuilderEmailFunction): string {
+  const copy = AUTH_EMAIL_FALLBACK_COPY[emailFunction] ?? AUTH_EMAIL_FALLBACK_COPY.signup_confirmation;
 
   return `${AUTH_EMAIL_SHELL_OPEN}
             <tr>
               <td style="padding: 8px 40px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
                 <p style="margin: 0 0 12px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #5a7a94; font-weight: 700;">
-                  Player signup
+                  ${copy.eyebrow}
                 </p>
                 <h1 style="margin: 0 0 16px; font-size: 26px; line-height: 1.2; color: #18324a; font-weight: 800;">
-                  Welcome to Normie
+                  ${copy.heading}
                 </h1>
                 <p style="margin: 0 0 16px; font-size: 16px; line-height: 1.6; color: #3d5a73;">
-                  Thanks for signing up. Confirm your email address
-                  <strong style="color: #18324a;">{{ .Email }}</strong> to finish creating your player account and start answering polls.
+                  ${copy.bodyHtml}
                 </p>
               </td>
             </tr>
             <tr>
               <td align="center" style="padding: 12px 40px 36px;">
-                ${AUTH_EMAIL_BUTTON}Confirm Your Email</a>
+                ${AUTH_EMAIL_BUTTON}${copy.buttonLabel}</a>
               </td>
             </tr>${AUTH_EMAIL_SHELL_CLOSE}`;
 }
