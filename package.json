@@ -50,14 +50,14 @@
     "standardwebhooks": "^1.4.2"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.1",
+    "@eslint/eslintrc": "^3.3.7",
     "@types/canvas-confetti": "^1.9.0",
-    "@types/node": "^22.20.0",
-    "@types/papaparse": "^5.3.16",
+    "@types/node": "^22.20.8",
+    "@types/papaparse": "^5.5.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.28.0",
-    "eslint-config-next": "^16.2.10",
+    "eslint-config-next": "^16.5.3",
     "jsdom": "^29.1.1",
     "typescript": "^5.8.3",
     "vitest": "^3.2.1"
