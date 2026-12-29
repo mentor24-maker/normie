@@ -70,8 +70,7 @@
   --ink-warning: #7a5700;
   --ink-error: var(--btn-danger-flat);
   --link-ink: #0e6880;
-  --border-light: #d5e3ee;
-  --border-strong: #b3c8d8;
+  --border-strong: #415265;
   --border-black: #091018;
   --bg-page: #ffffff;
   --bg-surface: #ffffff;
@@ -106,9 +105,9 @@
   --btn-secondary-ink: var(--ink-primary);
   --btn-secondary-border: var(--border-strong);
   --btn-secondary-hover-bg: var(--bg-hover);
-  --btn-secondary-hover-border: var(--ink-secondary);
+  --btn-secondary-hover-border: var(--ink-primary);
   --btn-secondary-disabled-ink: #8a9aab;
-  --btn-secondary-disabled-border: var(--border-light);
+  --btn-secondary-disabled-border: var(--border-strong);
 
   /* Look: messages and tables. */
   --message-success: #1f7a4b;
@@ -140,7 +139,7 @@
   padding: var(--space-3) var(--space-5);
   font-family: var(--font-sans);
   background: var(--bg-surface);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
 }
 
@@ -380,14 +379,14 @@
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
   background: var(--bg-surface);
   color: var(--ink-primary);
 }
 
 .alphire-admin .alphire-admin-tile:hover {
-  border-color: var(--border-strong);
+  border-color: var(--ink-primary);
   background: var(--bg-hover);
 }
 
@@ -636,7 +635,7 @@
   max-width: 100%;
   min-width: 0;
   padding: var(--field-pad-y) var(--field-pad-x);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
   background: var(--bg-input);
   box-shadow: none;
@@ -741,7 +740,7 @@
   width: var(--field-w-number);
   height: var(--btn-height);
   padding: var(--space-1);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
   background: var(--bg-input);
   cursor: pointer;
@@ -968,7 +967,7 @@
     gap: var(--space-3);
     margin-top: var(--space-2);
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1000,7 +999,7 @@
     gap: var(--space-3);
     margin-top: var(--space-2);
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1032,7 +1031,7 @@
     gap: var(--space-3);
     margin-top: var(--space-2);
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1119,7 +1118,7 @@
     align-items: stretch;
     margin: var(--space-2) 0 0;
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1145,7 +1144,7 @@
     align-items: stretch;
     margin: var(--space-2) 0 0;
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1288,7 +1287,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   padding: var(--space-6);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-container);
   background: var(--bg-surface);
   box-shadow: 0 18px 48px color-mix(in srgb, var(--ink-primary) 18%, transparent);
@@ -1353,6 +1352,107 @@
   padding-inline-end: var(--space-8);
 }
 
+/*
+  Dark borders on the older admin styles (NO-29, Alphire UX 2.7).
+  The classes below draw their own pale borders in 01 to 13; under the admin
+  frame they use the one dark border value. The builder, the portal and the
+  public pages never see these rules.
+*/
+.alphire-admin .admin-shell:not(:has(> .alphire-admin-builder)),
+.alphire-admin .admin-login-card,
+.alphire-admin .admin-polls-metric-card,
+.alphire-admin .admin-polls-filter-bar,
+.alphire-admin .admin-poll-upload-pod,
+.alphire-admin .admin-poll-editor-deep-dive,
+.alphire-admin .admin-poll-pod-tab,
+.alphire-admin .admin-survey-question-card,
+.alphire-admin .admin-product-thumb-button,
+.alphire-admin .admin-image-preview-modal,
+.alphire-admin .polls-table-image-thumb,
+.alphire-admin .polls-inline-input,
+.alphire-admin .polls-inline-textarea,
+.alphire-admin .admin-game-tile,
+.alphire-admin .admin-game-drag-handle,
+.alphire-admin .admin-game-reward-style-column,
+.alphire-admin .admin-game-reward-bulk-bar,
+.alphire-admin .gallery-view-toggle,
+.alphire-admin .admin-gallery-metadata-field select,
+.alphire-admin .admin-gallery-popup-panel,
+.alphire-admin .admin-gallery-popup-image,
+.alphire-admin .admin-gallery-associate-field input,
+.alphire-admin .admin-gallery-associate-option,
+.alphire-admin .admin-poll-upload-pod .personality-import-diagnostics,
+.alphire-admin .admin-poll-upload-pod .starcaster-import-diagnostics,
+.alphire-admin .alphire-admin-forms .builder-product-editor:not(.admin-game-reward-editor):not(.admin-game-level-event-editor),
+.alphire-admin .alphire-admin-forms .builder-gallery-card,
+.alphire-admin .alphire-admin-forms .builder-gallery-empty,
+.alphire-admin .admin-gallery-detail-modal,
+.alphire-admin .admin-gallery-detail-preview,
+.alphire-admin .admin-gallery-filters-module,
+.alphire-admin .gallery-upload-card,
+.alphire-admin .admin-blog-post-thumb,
+.alphire-admin .admin-blog-settings-group,
+.alphire-admin .admin-blog-rainbow-button,
+.alphire-admin .admin-blog-paint-modal,
+.alphire-admin .admin-blog-paint-preview,
+.alphire-admin .admin-blog-fieldset,
+.alphire-admin .admin-blog-seo-panel,
+.alphire-admin .blog-rich-text-shell,
+.alphire-admin .blog-rich-text-toolbar button,
+.alphire-admin .admin-crypto-holders-table code.admin-crypto-wallet-address,
+.alphire-admin .admin-crypto-wallet-list code {
+  border-color: var(--border-strong);
+}
+
+.alphire-admin .admin-poll-pod-tab.is-active {
+  border-color: transparent;
+}
+
+.alphire-admin .admin-gallery-associate-option:hover:not(:disabled),
+.alphire-admin .admin-gallery-associate-option:focus-visible:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.alphire-admin .admin-gallery-associate-option.is-selected:not(:disabled),
+.alphire-admin .admin-gallery-associate-option.is-selected:hover:not(:disabled) {
+  border-color: var(--ink-primary);
+}
+
+.alphire-admin .admin-gallery-filters-module.is-bulk-edit {
+  border-color: var(--message-success);
+}
+
+.alphire-admin .admin-game-tile.is-active,
+.alphire-admin .blog-rich-text-toolbar button.is-active {
+  border-color: var(--ink-primary);
+}
+
+.alphire-admin .admin-poll-pod-section,
+.alphire-admin .admin-blog-taxonomy-toolbar {
+  border-top-color: var(--border-strong);
+}
+
+.alphire-admin .admin-blog-taxonomy-row,
+.alphire-admin .blog-rich-text-toolbar,
+.alphire-admin .gallery-media-list th,
+.alphire-admin .gallery-media-list td,
+.alphire-admin .admin-game-inline-editor-row td,
+.alphire-admin .admin-game-reward-style-column .admin-game-reward-disc-live-preview {
+  border-bottom-color: var(--border-strong);
+}
+
+.alphire-admin .admin-crypto-holders-table-foot td {
+  border-top-color: var(--border-strong);
+}
+
+.alphire-admin .gallery-view-toggle button + button {
+  border-left-color: var(--border-strong);
+}
+
+.alphire-admin .alphire-admin-forms .polls-table .admin-game-inline-editor-source-row td {
+  border-bottom-color: transparent;
+}
+
 /* Tables (Alphire UX 8): one look on every admin screen except the builder. */
 .alphire-admin .alphire-admin-forms .admin-section,
 .alphire-admin .alphire-admin-forms .admin-shell,
@@ -1404,7 +1504,7 @@
 
 .alphire-admin .alphire-admin-forms .polls-table td {
   padding-block: var(--table-row-pad-y);
-  border-bottom: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-strong);
   background: var(--bg-surface);
   vertical-align: middle;
   max-width: 36ch;

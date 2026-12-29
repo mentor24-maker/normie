@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
  * To take newer shared values, see docs/ALPHIRE_UX.md.
  */
 const COPIED_FROM = {
-  commit: "d03515eb1773cc85c1942c10d14fb812ac00572a",
+  commit: "645b647abfc026788b9220ad39cb2d42da56ae8b",
   sha256: "b5d72f1ffe20810451225d4c0b723a5ad28a6ef31629f9b9d38c1679c1b67948"
 };
 
@@ -73,7 +73,6 @@ const LOOK_TOKENS = [
   "--ink-warning",
   "--ink-error",
   "--link-ink",
-  "--border-light",
   "--border-strong",
   "--border-black",
   "--bg-page",
@@ -215,6 +214,67 @@ describe("Alphire UX base values in the admin", () => {
       .filter((pair) => !(pair.value >= 4.5))
       .map((pair) => `${pair.ink} on ${pair.background}: ${pair.value.toFixed(2)} to 1`);
     expect(weak, `Text below 4.5 to 1:\n${weak.join("\n")}`).toEqual([]);
+  });
+
+  it("draws every border dark enough to see (4.5 to 1) and never brings back --border-light", () => {
+    const found = declaredTokens(tokenBlock());
+    const resolve = (value: string, depth = 0): string => {
+      const ref = /^var\((--[a-z0-9-]+)\)$/.exec(value.trim());
+      if (!ref || depth > 5) return value.trim().toLowerCase();
+      return resolve(found[ref[1]] ?? "", depth + 1);
+    };
+    const channel = (hex: string, at: number): number => {
+      const v = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex: string): number => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+    const ratio = (a: string, b: string): number => {
+      const [light, dark] = [luminance(resolve(a)), luminance(resolve(b))].sort((x, y) => y - x);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, ""), "--border-light is gone (2.7)").not.toMatch(/--border-light/);
+    const surfaces = ["--bg-page", "--bg-surface", "--bg-input", "--bg-hover"];
+    const borders = ["--border-strong", "--btn-secondary-border", "--btn-secondary-hover-border", "--btn-secondary-disabled-border"];
+    const weak = borders.flatMap((border) =>
+      surfaces
+        .map((surface) => ({ border, surface, value: ratio(found[border], found[surface]) }))
+        .filter((pair) => !(pair.value >= 4.5))
+        .map((pair) => `${pair.border} on ${pair.surface}: ${pair.value.toFixed(2)} to 1`)
+    );
+    expect(weak, `Borders below 4.5 to 1:\n${weak.join("\n")}`).toEqual([]);
+    expect(found["--btn-secondary-disabled-border"]).toBe("var(--border-strong)");
+    expect(found["--btn-secondary-hover-border"]).toBe("var(--ink-primary)");
+  });
+
+  it("gives the older admin classes a dark border under the frame (2.7)", () => {
+    const older = [
+      ".admin-shell:not(:has(> .alphire-admin-builder))", ".admin-login-card", ".admin-polls-metric-card", ".admin-polls-filter-bar", ".admin-poll-upload-pod",
+      ".admin-poll-editor-deep-dive", ".admin-poll-pod-tab", ".admin-poll-pod-section", ".admin-survey-question-card",
+      ".admin-product-thumb-button", ".admin-game-tile", ".admin-game-tile.is-active", ".admin-game-drag-handle",
+      ".admin-blog-settings-group", ".admin-blog-rainbow-button", ".admin-blog-taxonomy-row", ".admin-blog-taxonomy-toolbar",
+      ".blog-rich-text-shell", ".blog-rich-text-toolbar", ".blog-rich-text-toolbar button", ".admin-blog-fieldset", ".admin-blog-seo-panel",
+      ".admin-gallery-detail-modal", ".admin-gallery-detail-preview", ".admin-gallery-filters-module", ".gallery-upload-card",
+      ".admin-blog-paint-modal", ".admin-blog-paint-preview",
+      ".alphire-admin-forms .builder-product-editor:not(.admin-game-reward-editor):not(.admin-game-level-event-editor)",
+      ".alphire-admin-forms .builder-gallery-card", ".alphire-admin-forms .builder-gallery-empty",
+      ".admin-gallery-associate-option", ".admin-gallery-associate-option:hover:not(:disabled)",
+      ".admin-gallery-associate-option:focus-visible:not(:disabled)", ".admin-gallery-associate-option.is-selected:not(:disabled)",
+      ".admin-game-reward-style-column .admin-game-reward-disc-live-preview", ".admin-poll-upload-pod .personality-import-diagnostics", ".admin-poll-upload-pod .starcaster-import-diagnostics",
+      ".admin-gallery-filters-module.is-bulk-edit"
+    ];
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selectors: m[1].split(",").map((s) => s.trim().replace(/\s+/g, " ")),
+      body: m[2]
+    }));
+    const dark = /border(?:-top|-bottom|-left|-right)?(?:-color)?:[^;]*var\(--(?:border-strong|ink-primary|message-success)\)/;
+    const missing = older.filter(
+      (name) => !rules.some((rule) => rule.selectors.includes(`.alphire-admin ${name}`) && dark.test(rule.body))
+    );
+    expect(missing, `No dark border under .alphire-admin for:\n${missing.join("\n")}`).toEqual([]);
+    expect(stripped, "the builder's own page card keeps its look").not.toMatch(/\.alphire-admin \.admin-shell,/);
+    expect(stripped, "the shared crash card (app/error.tsx) is drawn outside the frame").not.toMatch(/\.incident-card/);
+    expect(stripped, "the builder's Reminder card keeps its look").not.toMatch(/admin-game-reminder-criterion-card/);
   });
 
   it("sets the values under the frame class, never in :root", () => {
