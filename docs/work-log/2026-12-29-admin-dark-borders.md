@@ -29,3 +29,5 @@ frame. The green "editing many files" border in Gallery and the dark outline on
 the selected Gallery option are back, and the Game reward editor is joined to its
 row again. Before and after pictures of a form, a table and a dialog are in
 `docs/work-log/images/no-29/`.
+
+Third send-back: the line under the disc picture in the Game reward editor boxes was still pale. It now uses the same dark border as the rest, and the rulebook row notes that the image picker opened from Blog's New Post screen is the builder's own window and keeps the builder's look.

@@ -259,7 +259,7 @@ describe("Alphire UX base values in the admin", () => {
       ".alphire-admin-forms .builder-gallery-card", ".alphire-admin-forms .builder-gallery-empty",
       ".admin-gallery-associate-option", ".admin-gallery-associate-option:hover:not(:disabled)",
       ".admin-gallery-associate-option:focus-visible:not(:disabled)", ".admin-gallery-associate-option.is-selected:not(:disabled)",
-      ".admin-poll-upload-pod .personality-import-diagnostics", ".admin-poll-upload-pod .starcaster-import-diagnostics",
+      ".admin-game-reward-style-column .admin-game-reward-disc-live-preview", ".admin-poll-upload-pod .personality-import-diagnostics", ".admin-poll-upload-pod .starcaster-import-diagnostics",
       ".admin-gallery-filters-module.is-bulk-edit"
     ];
     const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");

@@ -1436,7 +1436,8 @@
 .alphire-admin .blog-rich-text-toolbar,
 .alphire-admin .gallery-media-list th,
 .alphire-admin .gallery-media-list td,
-.alphire-admin .admin-game-inline-editor-row td {
+.alphire-admin .admin-game-inline-editor-row td,
+.alphire-admin .admin-game-reward-style-column .admin-game-reward-disc-live-preview {
   border-bottom-color: var(--border-strong);
 }
 
