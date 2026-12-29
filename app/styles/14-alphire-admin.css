@@ -1520,3 +1520,86 @@
   color: inherit;
   opacity: 1;
 }
+
+/*
+  Dark borders on the older admin styles (NO-29, Alphire UX 2.7).
+  The classes below draw their own pale borders in 01 to 13; under the admin
+  frame they use the one dark border value. The builder, the portal and the
+  public pages never see these rules.
+*/
+.alphire-admin .admin-shell,
+.alphire-admin .incident-card,
+.alphire-admin .admin-login-card,
+.alphire-admin .admin-polls-metric-card,
+.alphire-admin .admin-polls-filter-bar,
+.alphire-admin .admin-poll-upload-pod,
+.alphire-admin .admin-poll-editor-deep-dive,
+.alphire-admin .admin-poll-pod-tab,
+.alphire-admin .admin-survey-question-card,
+.alphire-admin .admin-product-thumb-button,
+.alphire-admin .admin-image-preview-modal,
+.alphire-admin .polls-table-image-thumb,
+.alphire-admin .polls-inline-input,
+.alphire-admin .polls-inline-textarea,
+.alphire-admin .admin-game-tile,
+.alphire-admin .admin-game-drag-handle,
+.alphire-admin .admin-game-reward-style-column,
+.alphire-admin .admin-game-reminder-criterion-card,
+.alphire-admin .admin-game-reward-bulk-bar,
+.alphire-admin .gallery-view-toggle,
+.alphire-admin .admin-gallery-metadata-field select,
+.alphire-admin .admin-gallery-popup-panel,
+.alphire-admin .admin-gallery-popup-image,
+.alphire-admin .admin-gallery-associate-field input,
+.alphire-admin .admin-gallery-associate-option,
+.alphire-admin .admin-gallery-detail-modal,
+.alphire-admin .admin-gallery-detail-preview,
+.alphire-admin .admin-gallery-filters-module,
+.alphire-admin .gallery-upload-card,
+.alphire-admin .admin-blog-post-thumb,
+.alphire-admin .admin-blog-settings-group,
+.alphire-admin .admin-blog-rainbow-button,
+.alphire-admin .admin-blog-paint-modal,
+.alphire-admin .admin-blog-paint-preview,
+.alphire-admin .admin-blog-fieldset,
+.alphire-admin .admin-blog-seo-panel,
+.alphire-admin .blog-rich-text-shell,
+.alphire-admin .blog-rich-text-toolbar button,
+.alphire-admin .admin-crypto-holders-table code.admin-crypto-wallet-address,
+.alphire-admin .admin-crypto-wallet-list code {
+  border-color: var(--border-strong);
+}
+
+.alphire-admin .admin-poll-pod-tab.is-active {
+  border-color: transparent;
+}
+
+.alphire-admin .admin-game-tile.is-active,
+.alphire-admin .blog-rich-text-toolbar button.is-active {
+  border-color: var(--ink-primary);
+}
+
+.alphire-admin .admin-poll-pod-section,
+.alphire-admin .admin-blog-taxonomy-toolbar {
+  border-top-color: var(--border-strong);
+}
+
+.alphire-admin .admin-blog-taxonomy-row,
+.alphire-admin .blog-rich-text-toolbar,
+.alphire-admin .gallery-media-list th,
+.alphire-admin .gallery-media-list td,
+.alphire-admin .admin-game-inline-editor-row td {
+  border-bottom-color: var(--border-strong);
+}
+
+.alphire-admin .admin-crypto-holders-table-foot td {
+  border-top-color: var(--border-strong);
+}
+
+.alphire-admin .gallery-view-toggle button + button {
+  border-left-color: var(--border-strong);
+}
+
+.alphire-admin .admin-game-inline-editor-source-row td {
+  border-bottom-color: transparent;
+}

@@ -246,6 +246,29 @@ describe("Alphire UX base values in the admin", () => {
     expect(found["--btn-secondary-hover-border"]).toBe("var(--ink-primary)");
   });
 
+  it("gives the older admin classes a dark border under the frame (2.7)", () => {
+    const older = [
+      ".incident-card",
+      ".admin-shell", ".admin-login-card", ".admin-polls-metric-card", ".admin-polls-filter-bar", ".admin-poll-upload-pod",
+      ".admin-poll-editor-deep-dive", ".admin-poll-pod-tab", ".admin-poll-pod-section", ".admin-survey-question-card",
+      ".admin-product-thumb-button", ".admin-game-tile", ".admin-game-tile.is-active", ".admin-game-drag-handle",
+      ".admin-blog-settings-group", ".admin-blog-rainbow-button", ".admin-blog-taxonomy-row", ".admin-blog-taxonomy-toolbar",
+      ".blog-rich-text-shell", ".blog-rich-text-toolbar", ".blog-rich-text-toolbar button", ".admin-blog-fieldset", ".admin-blog-seo-panel",
+      ".admin-gallery-detail-modal", ".admin-gallery-detail-preview", ".admin-gallery-filters-module", ".gallery-upload-card",
+      ".admin-blog-paint-modal", ".admin-blog-paint-preview"
+    ];
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selectors: m[1].split(",").map((s) => s.trim().replace(/\s+/g, " ")),
+      body: m[2]
+    }));
+    const dark = /border(?:-top|-bottom|-left|-right)?(?:-color)?:[^;]*var\(--(?:border-strong|ink-primary)\)/;
+    const missing = older.filter(
+      (name) => !rules.some((rule) => rule.selectors.includes(`.alphire-admin ${name}`) && dark.test(rule.body))
+    );
+    expect(missing, `No dark border under .alphire-admin for:\n${missing.join("\n")}`).toEqual([]);
+  });
+
   it("sets the values under the frame class, never in :root", () => {
     expect(tokenBlock()).toMatch(/^\.alphire-admin \{/m);
     expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/:root/);
