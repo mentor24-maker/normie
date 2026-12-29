@@ -248,25 +248,33 @@ describe("Alphire UX base values in the admin", () => {
 
   it("gives the older admin classes a dark border under the frame (2.7)", () => {
     const older = [
-      ".incident-card",
-      ".admin-shell", ".admin-login-card", ".admin-polls-metric-card", ".admin-polls-filter-bar", ".admin-poll-upload-pod",
+      ".admin-shell:not(:has(> .alphire-admin-builder))", ".admin-login-card", ".admin-polls-metric-card", ".admin-polls-filter-bar", ".admin-poll-upload-pod",
       ".admin-poll-editor-deep-dive", ".admin-poll-pod-tab", ".admin-poll-pod-section", ".admin-survey-question-card",
       ".admin-product-thumb-button", ".admin-game-tile", ".admin-game-tile.is-active", ".admin-game-drag-handle",
       ".admin-blog-settings-group", ".admin-blog-rainbow-button", ".admin-blog-taxonomy-row", ".admin-blog-taxonomy-toolbar",
       ".blog-rich-text-shell", ".blog-rich-text-toolbar", ".blog-rich-text-toolbar button", ".admin-blog-fieldset", ".admin-blog-seo-panel",
       ".admin-gallery-detail-modal", ".admin-gallery-detail-preview", ".admin-gallery-filters-module", ".gallery-upload-card",
-      ".admin-blog-paint-modal", ".admin-blog-paint-preview"
+      ".admin-blog-paint-modal", ".admin-blog-paint-preview",
+      ".alphire-admin-forms .builder-product-editor:not(.admin-game-reward-editor):not(.admin-game-level-event-editor)",
+      ".alphire-admin-forms .builder-gallery-card", ".alphire-admin-forms .builder-gallery-empty",
+      ".admin-gallery-associate-option", ".admin-gallery-associate-option:hover:not(:disabled)",
+      ".admin-gallery-associate-option:focus-visible:not(:disabled)", ".admin-gallery-associate-option.is-selected:not(:disabled)",
+      ".admin-poll-upload-pod .personality-import-diagnostics", ".admin-poll-upload-pod .starcaster-import-diagnostics",
+      ".admin-gallery-filters-module.is-bulk-edit"
     ];
     const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const rules = [...stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
       selectors: m[1].split(",").map((s) => s.trim().replace(/\s+/g, " ")),
       body: m[2]
     }));
-    const dark = /border(?:-top|-bottom|-left|-right)?(?:-color)?:[^;]*var\(--(?:border-strong|ink-primary)\)/;
+    const dark = /border(?:-top|-bottom|-left|-right)?(?:-color)?:[^;]*var\(--(?:border-strong|ink-primary|message-success)\)/;
     const missing = older.filter(
       (name) => !rules.some((rule) => rule.selectors.includes(`.alphire-admin ${name}`) && dark.test(rule.body))
     );
     expect(missing, `No dark border under .alphire-admin for:\n${missing.join("\n")}`).toEqual([]);
+    expect(stripped, "the builder's own page card keeps its look").not.toMatch(/\.alphire-admin \.admin-shell,/);
+    expect(stripped, "the shared crash card (app/error.tsx) is drawn outside the frame").not.toMatch(/\.incident-card/);
+    expect(stripped, "the builder's Reminder card keeps its look").not.toMatch(/admin-game-reminder-criterion-card/);
   });
 
   it("sets the values under the frame class, never in :root", () => {
