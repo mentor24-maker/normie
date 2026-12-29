@@ -115,7 +115,7 @@ export function PlayerPasswordResetScreen() {
   }
 
   return (
-    <section className="player-login-shell">
+    <section className="player-login-shell player-password-reset-shell">
       <div className="player-login-card player-password-reset-card">
         <img
           alt="Normie"
