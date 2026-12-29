@@ -142,6 +142,7 @@ checked by reading the code and the styles, with no test behind it.
 | 2.1 No literal colour or size in a rule | Met in `14-alphire-admin.css`; the older files keep literals (exception below) | `alphire-ux.test.ts` ("writes no colour, font size, corner or gap of its own outside the values") |
 | 2.2, 2.3 Same names, same shared values | Met | `alphire-ux.test.ts` (recorded values and fingerprint; every look name has a value) |
 | 2.4 Text readable on its background | Met | `alphire-ux.test.ts` ("keeps text readable on its background") |
+| 2.7 Borders dark enough to see | Met: every ordinary border and dividing line (fields, dialogs, cards, table wraps and row lines, tabs, plain buttons, disabled ones too) uses `--border-strong`, `#415265` in Normie's own palette; `--border-light` is removed | `alphire-ux.test.ts` ("draws every border dark enough to see") |
 | 2.5 One font, dark text on white | Met, in Normie's own font and ink | Read; the look group is Normie's by Dane's choice |
 | 2.6 An app's own tokens in a separate group | Met | `alphire-ux.test.ts` ("gives every look name a value") |
 | 3.1 to 3.6 Four kinds, two heights, shape, disabled, focus | Met | `alphire-ux.test.ts` ("gives every admin button a kind", "uses no kind other than the four") |

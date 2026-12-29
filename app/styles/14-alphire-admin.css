@@ -70,8 +70,7 @@
   --ink-warning: #7a5700;
   --ink-error: var(--btn-danger-flat);
   --link-ink: #0e6880;
-  --border-light: #d5e3ee;
-  --border-strong: #b3c8d8;
+  --border-strong: #415265;
   --border-black: #091018;
   --bg-page: #ffffff;
   --bg-surface: #ffffff;
@@ -106,9 +105,9 @@
   --btn-secondary-ink: var(--ink-primary);
   --btn-secondary-border: var(--border-strong);
   --btn-secondary-hover-bg: var(--bg-hover);
-  --btn-secondary-hover-border: var(--ink-secondary);
+  --btn-secondary-hover-border: var(--ink-primary);
   --btn-secondary-disabled-ink: #8a9aab;
-  --btn-secondary-disabled-border: var(--border-light);
+  --btn-secondary-disabled-border: var(--border-strong);
 
   /* Look: messages and tables. */
   --message-success: #1f7a4b;
@@ -140,7 +139,7 @@
   padding: var(--space-3) var(--space-5);
   font-family: var(--font-sans);
   background: var(--bg-surface);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
 }
 
@@ -380,14 +379,14 @@
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
   background: var(--bg-surface);
   color: var(--ink-primary);
 }
 
 .alphire-admin .alphire-admin-tile:hover {
-  border-color: var(--border-strong);
+  border-color: var(--ink-primary);
   background: var(--bg-hover);
 }
 
@@ -636,7 +635,7 @@
   max-width: 100%;
   min-width: 0;
   padding: var(--field-pad-y) var(--field-pad-x);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
   background: var(--bg-input);
   box-shadow: none;
@@ -741,7 +740,7 @@
   width: var(--field-w-number);
   height: var(--btn-height);
   padding: var(--space-1);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
   background: var(--bg-input);
   cursor: pointer;
@@ -968,7 +967,7 @@
     gap: var(--space-3);
     margin-top: var(--space-2);
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1000,7 +999,7 @@
     gap: var(--space-3);
     margin-top: var(--space-2);
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1032,7 +1031,7 @@
     gap: var(--space-3);
     margin-top: var(--space-2);
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1119,7 +1118,7 @@
     align-items: stretch;
     margin: var(--space-2) 0 0;
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1145,7 +1144,7 @@
     align-items: stretch;
     margin: var(--space-2) 0 0;
     padding: var(--space-4);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-input);
     background: var(--bg-input);
     box-shadow: 0 0 0 1px var(--border-strong);
@@ -1288,7 +1287,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   padding: var(--space-6);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-container);
   background: var(--bg-surface);
   box-shadow: 0 18px 48px color-mix(in srgb, var(--ink-primary) 18%, transparent);
@@ -1404,7 +1403,7 @@
 
 .alphire-admin .alphire-admin-forms .polls-table td {
   padding-block: var(--table-row-pad-y);
-  border-bottom: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-strong);
   background: var(--bg-surface);
   vertical-align: middle;
   max-width: 36ch;
