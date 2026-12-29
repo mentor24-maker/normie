@@ -1159,6 +1159,13 @@
   line-height: 1.08;
 }
 
+.player-password-reset-shell {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-content: center;
+}
+
 .player-password-reset-card {
   justify-items: center;
   text-align: center;
