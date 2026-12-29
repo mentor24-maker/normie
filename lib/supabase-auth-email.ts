@@ -87,7 +87,9 @@ export function buildAuthEmailMergeContext(payload: SupabaseSendEmailPayload): A
   return {
     confirmationUrl: buildSupabaseConfirmationUrl(payload.email_data),
     email: recipient,
-    siteUrl: payload.email_data.site_url || getAuthEmailSiteUrl()
+    // Not payload.email_data.site_url: Supabase puts its own auth server's address
+    // there, so the logo built from it does not load.
+    siteUrl: getAuthEmailSiteUrl()
   };
 }
 
